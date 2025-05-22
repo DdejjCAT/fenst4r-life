@@ -1,126 +1,62 @@
 <!DOCTYPE html>
-<html lang="ru-RU" class="js">
-
+<html>
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-    <meta name="viewport" content="minimal-ui, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
-    <title>Jackbox.FUN | Русский Jackbox</title>
-    <meta name="description" content="Контроллер для входа в игру">
-    <meta name="application-name" content="JackboxFenst4r {разработка}">
-
-    <meta name="og:url" content="https://FENST4R.life/">
-    <meta name="og:title" content="FENST4R.life">
-    <meta name="og:type" content="website">
-    <meta name="og:description" content="Контроллер для входа в игру">
-    <meta name="og:image" content="./src/images/favicon-196x196.png">
-
-    <meta name="mobile-web-app-capable" content="yes">
-
-    <meta name="supported-color-schemes" content="">
-    <meta name="color-scheme" content="#4254F4">
-    <meta name="theme-color" content="#4254F4">
-
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/manifest.webmanifest">
-
+    <title>Выбор страницы</title>
     <style>
-        html {
-            background-color: #0a1420;
-        }
-
-        .loader-status {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 50px;
-            height: 50px;
-            margin-top: -25px;
-            margin-left: -25px;
-            z-index: 1000;
-        }
-
-        .loader-status svg {
-            width: 100%;
-            height: 100%;
-            animation: loader-loading 0.5s alternate infinite ease-in-out;
-        }
-
-        .loader-status p {
-            position: absolute;
-            top: 110%;
-            left: -35px;
-            width: 120px;
+        body {
+            font-family: Arial, sans-serif;
             text-align: center;
-            font-weight: 500;
-            font-size: 11px;
-            line-height: 1.2;
+            margin-top: 50px;
+            background-color: #f5f5f5;
         }
-
-        .loader-status.error p,
-        .loader-status.error svg {
-            cursor: pointer;
-            color: #f5f7f7;
-            fill: #ce4949;
-            animation: none;
+        h2 {
+            color: #333;
+            margin-bottom: 30px;
         }
-
-        /* Стиль для некликабельной надписи "Зеркало" */
-        .mirror-label {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 8px 16px;
-            background: rgba(66, 84, 244, 0.3);
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 15px 30px;
+            background: #4CAF50;
             color: white;
-            border: 1px solid #4254F4;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: 500;
-            z-index: 1000;
-            backdrop-filter: blur(5px);
-            box-shadow: 0 0 15px rgba(66, 84, 244, 0.3);
-            pointer-events: none; /* Делает элемент некликабельным */
-            user-select: none; /* Запрещает выделение текста */
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.3s;
+            min-width: 200px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
-
-        @keyframes loader-loading {
-            0% { fill: #1f2937; }
-            100% { fill: #353f4d; }
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+        }
+        .btn-fenst4r {
+            background: #2196F3;
+        }
+        .btn-fenst4r:hover {
+            background: #0b7dda;
         }
     </style>
-
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-V1QJVQMYF1"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-V1QJVQMYF1');
-    </script>
-    <script type="module" crossorigin src="/script-0.js?v=07042025"></script>
-    <link rel="stylesheet" href="/style-0.css">
 </head>
-
 <body>
-    <div class="loader-status">
-        <svg viewBox="0 0 100 100">
-            <path d="m16 40 31 14v37L16 76V62L0 54l16-14zM84 40 53 54v37l31-15V62l16-8-16-14zM50 10
-                    a18.81 18.81 0 0 1 19 19 49.36 49.36 0 0 1-1 8s1.65-4 3-4c2.6 0 1.4 7 1.4 7L50 50 27.6 40
-                    s-1.2-7 1.4-7c1.35 0 3 4 3 4a49.36 49.36 0 0 1-1-8 18.81 18.81 0 0 1 19-19Z"></path>
-        </svg>
+    <h2>Выберите раздел</h2>
+    
+    <div class="btn-container">
+        <button class="btn btn-fenst4r" onclick="window.location.href='fr/fenst4r.html'">
+            Fenst4r
+        </button>
+        
+        <button class="btn" onclick="window.location.href='jpp/jackbox.html'">
+            JackFenst4r
+        </button>
     </div>
-
-    <!-- Некликабельная надпись "Зеркало" -->
-    <div class="mirror-label">Зеркало FENST4R.life</div>
-
-    <div id="app" class="app"></div>
 </body>
-
 </html>
