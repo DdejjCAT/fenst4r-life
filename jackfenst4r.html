@@ -71,6 +71,7 @@
             animation: none;
         }
 
+        /* Стиль для некликабельной надписи "Зеркало" */
         .mirror-label {
             position: fixed;
             bottom: 20px;
@@ -86,19 +87,26 @@
             z-index: 1000;
             backdrop-filter: blur(5px);
             box-shadow: 0 0 15px rgba(66, 84, 244, 0.3);
-            pointer-events: none;
-            user-select: none;
+            pointer-events: none; /* Делает элемент некликабельным */
+            user-select: none; /* Запрещает выделение текста */
+            opacity: 1 !important; /* Гарантирует, что надпись останется видимой */
         }
 
         @keyframes loader-loading {
             0% { fill: #1f2937; }
             100% { fill: #353f4d; }
         }
-
-        .app {
-            display: none;
-        }
     </style>
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-V1QJVQMYF1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-V1QJVQMYF1');
+    </script>
+    <script type="module" crossorigin src="/script-0.js?v=07042025"></script>
+    <link rel="stylesheet" href="/style-0.css">
 </head>
 
 <body>
@@ -110,58 +118,19 @@
         </svg>
     </div>
 
+    <!-- Некликабельная надпись "Зеркало" -->
     <div class="mirror-label">Зеркало FENST4R.life</div>
 
     <div id="app" class="app"></div>
 
     <script>
-    var Do = Object.defineProperty;
-    var Io = (t, e, r) => e in t ? Do(t, e, {
-        enumerable: !0,
-        configurable: !0,
-        writable: !0,
-        value: r
-    }) : t[e] = r;
-    var Se = (t, e, r) => Io(t, typeof e != "symbol" ? e + "" : e, r);
-    (function() {
-        const e = document.createElement("link").relList;
-        if (e && e.supports && e.supports("modulepreload")) return;
-        for (const s of document.querySelectorAll('link[rel="modulepreload"]')) i(s);
-        new MutationObserver(s => {
-            for (const a of s)
-                if (a.type === "childList")
-                    for (const f of a.addedNodes) f.tagName === "LINK" && f.rel === "modulepreload" && i(f)
-        }).observe(document, {
-            childList: !0,
-            subtree: !0
+        // Гарантируем, что надпись останется после загрузки
+        document.addEventListener('DOMContentLoaded', function() {
+            const mirrorLabel = document.querySelector('.mirror-label');
+            mirrorLabel.style.display = 'block';
+            mirrorLabel.style.opacity = '1';
         });
-
-        function r(s) {
-            const a = {};
-            return s.integrity && (a.integrity = s.integrity), s.referrerPolicy && (a.referrerPolicy = s.referrerPolicy), s.crossOrigin === "use-credentials" ? a.credentials = "include" : s.crossOrigin === "anonymous" ? a.credentials = "omit" : a.credentials = "same-origin", a
-        }
-
-        function i(s) {
-            if (s.ep) return;
-            s.ep = !0;
-            const a = r(s);
-            fetch(s.href, a)
-        }
-    })();
-    
-    // Остальной код script-0.js...
-    // [Здесь должен быть весь остальной JavaScript код из script-0.js]
-    
-    // Инициализация приложения после загрузки
-    document.addEventListener('DOMContentLoaded', function() {
-        // Показываем основное приложение
-        document.getElementById('app').style.display = 'block';
-        
-        // Гарантируем, что надпись "Зеркало" останется видимой
-        document.querySelector('.mirror-label').style.opacity = '1';
-        
-        // Здесь может быть дополнительная инициализация из вашего скрипта
-    });
     </script>
 </body>
+
 </html>
