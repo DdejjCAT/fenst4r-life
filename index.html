@@ -1,62 +1,354 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Выбор страницы</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FENST4R.life</title>
     <style>
+        :root {
+            --primary: #6a3093;
+            --secondary: #9c27b0;
+            --accent: #c78aff;
+            --bg: #1a0525;
+            --text: #e0d0ff;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Arial', sans-serif;
             text-align: center;
-            margin-top: 50px;
-            background-color: #f5f5f5;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
+        
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 800px;
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            animation: fadeIn 1s ease-out;
+        }
+        
         h2 {
-            color: #333;
-            margin-bottom: 30px;
+            color: var(--accent);
+            font-size: clamp(2rem, 8vw, 3rem);
+            margin-bottom: 1.5rem;
+            text-shadow: 0 0 15px rgba(199, 138, 255, 0.7);
+            animation: glow 2s infinite alternate, float 4s ease-in-out infinite;
         }
+        
         .btn-container {
             display: flex;
-            justify-content: center;
-            gap: 20px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 1rem;
+            width: 100%;
+            margin-bottom: 1.5rem;
         }
+        
         .btn {
-            padding: 15px 30px;
-            background: #4CAF50;
+            display: block;
+            padding: 1.2rem;
+            background: linear-gradient(135deg, var(--primary) 0%, #4a148c 100%);
             color: white;
-            text-decoration: none;
-            border-radius: 8px;
+            border-radius: 12px;
             font-weight: bold;
             border: none;
             cursor: pointer;
-            font-size: 18px;
-            transition: all 0.3s;
-            min-width: 200px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 8px rgba(106, 48, 147, 0.3);
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
         }
-        .btn:hover {
-            background: #45a049;
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #7d3fb5 0%, #5c1a9b 100%);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .btn:hover::before, .btn:focus::before {
+            opacity: 1;
+        }
+        
+        .btn:hover, .btn:focus {
             transform: translateY(-3px);
-            box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 20px rgba(106, 48, 147, 0.5);
         }
-        .btn-fenst4r {
-            background: #2196F3;
+        
+        .btn:active {
+            transform: translateY(1px);
         }
-        .btn-fenst4r:hover {
-            background: #0b7dda;
+        
+        .contact-btn {
+            background: linear-gradient(135deg, var(--secondary) 0%, #7b1fa2 100%);
+            font-size: clamp(1rem, 3.5vw, 1.5rem);
+            padding: 1rem;
+        }
+        
+        .contact-btn::before {
+            background: linear-gradient(135deg, #ab47bc 0%, #8e24aa 100%);
+        }
+        
+        .contact-btns {
+            display: flex;
+            gap: 1rem;
+            width: 100%;
+        }
+        
+        .contact-btns .btn {
+            margin-top: 0;
+            flex: 1;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(199, 138, 255, 0.5); }
+            to { text-shadow: 0 0 20px rgba(199, 138, 255, 0.9), 0 0 30px rgba(199, 138, 255, 0.6); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Мобильная оптимизация */
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                padding: 15px;
+            }
+            
+            .btn-container, .contact-btns {
+                gap: 0.8rem;
+            }
+            
+            .btn {
+                padding: 1rem;
+            }
+            
+            .contact-btns {
+                flex-direction: column;
+            }
+        }
+        
+        /* Эффект волны при клике */
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%, -50%);
+            transform-origin: 50% 50%;
+        }
+        
+        .btn:focus:not(:active)::after {
+            animation: ripple 0.6s ease-out;
+        }
+        
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(20, 20);
+                opacity: 0;
+            }
         }
     </style>
 </head>
 <body>
-    <h2>Выберите раздел</h2>
+    <div id="particles-js"></div>
     
-    <div class="btn-container">
-        <button class="btn btn-fenst4r" onclick="window.location.href='fr/fenst4r.html'">
-            Fenst4r
-        </button>
+    <div class="container">
+        <h2>FENST4R.life</h2>
         
-        <button class="btn" onclick="window.location.href='jpp/jackbox.html'">
-            JackFenst4r
-        </button>
+        <div class="btn-container">
+            <button class="btn" onclick="window.location.href='fenst4r.html'">
+                Fenst4r
+            </button>
+            
+            <button class="btn" onclick="window.location.href='jackfenst4r.html'">
+                JackBox
+            </button>
+        </div>
+        
+        <div class="contact-btns">
+            <button class="btn contact-btn" onclick="window.location.href='https://github.com/DdejjCAT'">
+                GitHub
+            </button>
+            
+            <button class="btn contact-btn" onclick="window.location.href='https://t.me/error_kill'">
+                Telegram
+            </button>
+        </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Оптимизированные настройки частиц для мобильных устройств
+            particlesJS('particles-js', {
+                "particles": {
+                    "number": {
+                        "value": window.innerWidth < 600 ? 60 : 100,
+                        "density": {
+                            "enable": true,
+                            "value_area": window.innerWidth < 600 ? 800 : 1000
+                        }
+                    },
+                    "color": {
+                        "value": ["#c78aff", "#9c27b0", "#6a3093"]
+                    },
+                    "shape": {
+                        "type": "circle"
+                    },
+                    "opacity": {
+                        "value": 0.7,
+                        "random": true,
+                        "anim": {
+                            "enable": window.innerWidth > 600,
+                            "speed": 1.5,
+                            "opacity_min": 0.2,
+                            "sync": false
+                        }
+                    },
+                    "size": {
+                        "value": window.innerWidth < 600 ? 3 : 4,
+                        "random": true,
+                        "anim": {
+                            "enable": window.innerWidth > 600,
+                            "speed": 3,
+                            "size_min": 1,
+                            "sync": false
+                        }
+                    },
+                    "line_linked": {
+                        "enable": true,
+                        "distance": window.innerWidth < 600 ? 100 : 150,
+                        "color": "#9c27b0",
+                        "opacity": 0.5,
+                        "width": 1
+                    },
+                    "move": {
+                        "enable": true,
+                        "speed": window.innerWidth < 600 ? 2 : 3,
+                        "direction": "none",
+                        "random": true,
+                        "straight": false,
+                        "out_mode": "out",
+                        "bounce": false,
+                        "attract": {
+                            "enable": true,
+                            "rotateX": 600,
+                            "rotateY": 1200
+                        }
+                    }
+                },
+                "interactivity": {
+                    "detect_on": "window",
+                    "events": {
+                        "onhover": {
+                            "enable": window.innerWidth > 600,
+                            "mode": "grab"
+                        },
+                        "onclick": {
+                            "enable": true,
+                            "mode": "push"
+                        },
+                        "resize": true
+                    },
+                    "modes": {
+                        "grab": {
+                            "distance": 150,
+                            "line_linked": {
+                                "opacity": 0.8
+                            }
+                        },
+                        "bubble": {
+                            "distance": 200,
+                            "size": 6,
+                            "duration": 0.4,
+                            "opacity": 0.8,
+                            "speed": 3
+                        },
+                        "push": {
+                            "particles_nb": window.innerWidth < 600 ? 3 : 6
+                        }
+                    }
+                },
+                "retina_detect": true
+            });
+            
+            // Плавное появление
+            document.body.style.opacity = '0';
+            setTimeout(() => {
+                document.body.style.transition = 'opacity 0.8s ease';
+                document.body.style.opacity = '1';
+            }, 50);
+            
+            // Оптимизация для тач-устройств
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.addEventListener('touchstart', function() {
+                    this.classList.add('active');
+                });
+                
+                btn.addEventListener('touchend', function() {
+                    this.classList.remove('active');
+                });
+            });
+        });
+        
+        // Адаптация частиц при изменении размера
+        window.addEventListener('resize', function() {
+            if (window.pJSDom && window.pJSDom.length > 0) {
+                window.pJSDom[0].pJS.fn.vendors.destroy();
+                window.pJSDom[0].pJS.fn.vendors.init();
+            }
+        });
+    </script>
 </body>
 </html>
