@@ -71,8 +71,8 @@
             animation: none;
         }
 
-        /* Стиль для постоянной надписи "Зеркало" */
-        .mirror-link {
+        /* Стиль для некликабельной надписи "Зеркало" */
+        .mirror-label {
             position: fixed;
             bottom: 20px;
             left: 50%;
@@ -84,16 +84,11 @@
             border-radius: 20px;
             font-size: 14px;
             font-weight: 500;
-            text-decoration: none;
             z-index: 1000;
-            transition: all 0.3s ease;
             backdrop-filter: blur(5px);
             box-shadow: 0 0 15px rgba(66, 84, 244, 0.3);
-        }
-
-        .mirror-link:hover {
-            background: rgba(66, 84, 244, 0.5);
-            transform: translateX(-50%) scale(1.05);
+            pointer-events: none; /* Делает элемент некликабельным */
+            user-select: none; /* Запрещает выделение текста */
         }
 
         @keyframes loader-loading {
@@ -122,18 +117,10 @@
         </svg>
     </div>
 
-    <!-- Постоянная надпись "Зеркало" -->
-    <a href="https://FENST4R.life" class="mirror-link" id="mirrorLink">Зеркало: FENST4R.life</a>
+    <!-- Некликабельная надпись "Зеркало" -->
+    <div class="mirror-label">Зеркало FENST4R.life</div>
 
     <div id="app" class="app"></div>
-
-    <script>
-        // Гарантируем, что надпись останется после загрузки
-        document.addEventListener('DOMContentLoaded', function() {
-            const mirrorLink = document.getElementById('mirrorLink');
-            mirrorLink.style.display = 'block';
-        });
-    </script>
 </body>
 
 </html>
