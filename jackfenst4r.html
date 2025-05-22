@@ -31,7 +31,6 @@
     <link rel="manifest" href="/manifest.webmanifest">
 
     <style>
-        /* Ваши оригинальные стили */
         html {
             background-color: #0a1420;
         }
@@ -71,28 +70,44 @@
             animation: none;
         }
 
+        /* Стиль для надписи "Зеркало" в стиле кнопок */
+        .mirror-button {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            background: rgba(66, 84, 244, 0.2);
+            color: white;
+            border: 2px solid #4254F4;
+            border-radius: 25px;
+            font-family: 'Arial', sans-serif;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            box-shadow: 0 0 15px rgba(66, 84, 244, 0.5);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.5s forwards 1s;
+        }
+
+        .mirror-button:hover {
+            background: #4254F4;
+            transform: translateX(-50%) translateY(-3px);
+            box-shadow: 0 5px 20px rgba(66, 84, 244, 0.8);
+        }
+
         @keyframes loader-loading {
             0% { fill: #1f2937; }
             100% { fill: #353f4d; }
         }
 
-        /* Новый стиль для надписи "Зеркало" */
-        .mirror-notice {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            color: #b388ff;
-            font-family: 'Arial', sans-serif;
-            font-size: 14px;
-            font-weight: bold;
-            text-shadow: 0 0 8px #ff80ab;
-            background: rgba(26, 0, 51, 0.6);
-            padding: 6px 12px;
-            border-radius: 15px;
-            border: 1px solid #7c4dff;
-            opacity: 0;
-            transition: opacity 0.5s ease;
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
     </style>
 
@@ -116,17 +131,10 @@
         </svg>
     </div>
 
-    <!-- Добавленная надпись "Зеркало" -->
-    <div class="mirror-notice" id="mirrorNotice">Зеркало: FENST4R.life</div>
+    <!-- Надпись "Зеркало" в стиле кнопки -->
+    <div class="mirror-button">Зеркало: FENST4R.life</div>
 
     <div id="app" class="app"></div>
-
-    <script>
-        // Показываем надпись через 1 секунду
-        setTimeout(function() {
-            document.getElementById('mirrorNotice').style.opacity = '1';
-        }, 1000);
-    </script>
 </body>
 
 </html>
