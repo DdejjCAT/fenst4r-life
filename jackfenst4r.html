@@ -7,9 +7,31 @@
     <meta name="viewport" content="minimal-ui, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
     <title>Jackbox.FUN | Русский Jackbox</title>
-    <!-- Все предыдущие мета-теги остаются без изменений -->
-    
+    <meta name="description" content="Контроллер для входа в игру">
+    <meta name="application-name" content="JackboxFenst4r {разработка}">
+
+    <meta name="og:url" content="https://FENST4R.life/">
+    <meta name="og:title" content="FENST4R.life">
+    <meta name="og:type" content="website">
+    <meta name="og:description" content="Контроллер для входа в игру">
+    <meta name="og:image" content="./src/images/favicon-196x196.png">
+
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <meta name="supported-color-schemes" content="">
+    <meta name="color-scheme" content="#4254F4">
+    <meta name="theme-color" content="#4254F4">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+
     <style>
+        /* Ваши оригинальные стили */
         html {
             background-color: #0a1420;
         }
@@ -49,47 +71,40 @@
             animation: none;
         }
 
-        /* Новый стиль для зеркала */
-        .mirror-label {
+        @keyframes loader-loading {
+            0% { fill: #1f2937; }
+            100% { fill: #353f4d; }
+        }
+
+        /* Новый стиль для надписи "Зеркало" */
+        .mirror-notice {
             position: fixed;
-            bottom: 30px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
+            color: #b388ff;
             font-family: 'Arial', sans-serif;
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: #9c4dff;
-            text-shadow: 0 0 10px #ff4da6, 0 0 20px rgba(255, 77, 166, 0.7);
-            padding: 8px 20px;
-            border-radius: 30px;
-            background: rgba(28, 10, 40, 0.6);
-            border: 1px solid #6a3093;
-            backdrop-filter: blur(5px);
-            animation: glow-pulse 2s infinite alternate;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 8px #ff80ab;
+            background: rgba(26, 0, 51, 0.6);
+            padding: 6px 12px;
+            border-radius: 15px;
+            border: 1px solid #7c4dff;
             opacity: 0;
             transition: opacity 0.5s ease;
         }
-
-        @keyframes glow-pulse {
-            from {
-                text-shadow: 0 0 10px #ff4da6, 0 0 20px rgba(255, 77, 166, 0.7);
-            }
-            to {
-                text-shadow: 0 0 15px #ff4da6, 0 0 30px rgba(255, 77, 166, 0.9);
-            }
-        }
-
-        @keyframes loader-loading {
-            0% {
-                fill: #1f2937;
-            }
-            100% {
-                fill: #353f4d;
-            }
-        }
     </style>
 
-    <!-- Все предыдущие скрипты остаются без изменений -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-V1QJVQMYF1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-V1QJVQMYF1');
+    </script>
+    <script type="module" crossorigin src="/script-0.js?v=07042025"></script>
+    <link rel="stylesheet" href="/style-0.css">
 </head>
 
 <body>
@@ -101,15 +116,15 @@
         </svg>
     </div>
 
-    <!-- Новый красивый текст зеркала -->
-    <div class="mirror-label" id="mirrorLabel">Зеркало: FENST4R.life</div>
+    <!-- Добавленная надпись "Зеркало" -->
+    <div class="mirror-notice" id="mirrorNotice">Зеркало: FENST4R.life</div>
 
     <div id="app" class="app"></div>
 
     <script>
-        // Показываем текст зеркала с задержкой
+        // Показываем надпись через 1 секунду
         setTimeout(function() {
-            document.getElementById('mirrorLabel').style.opacity = '1';
+            document.getElementById('mirrorNotice').style.opacity = '1';
         }, 1000);
     </script>
 </body>
