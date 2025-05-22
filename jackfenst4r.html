@@ -6,110 +6,134 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="minimal-ui, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-    <title>JackFR | Проект FENST4R</title>
-    <meta name="description" content="Контроллер для входа в игру">
-    <meta name="application-name" content="JackFR by FENST4R">
+    <title>FENST4R.life | Игровой контроллер</title>
+    <meta name="description" content="Игровой контроллер от FENST4R">
+    <meta name="application-name" content="FENST4R.life">
 
     <meta name="og:url" content="https://FENST4R.life/">
-    <meta name="og:title" content="JackFR | FENST4R.life">
+    <meta name="og:title" content="FENST4R.life">
     <meta name="og:type" content="website">
-    <meta name="og:description" content="Контроллер для входа в игру">
-    <meta name="og:image" content="./src/images/favicon-196x196.png">
+    <meta name="og:description" content="Игровой контроллер от FENST4R">
+    <meta name="og:image" content="https://FENST4R.life/assets/og-image.png">
 
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="supported-color-schemes" content="dark light">
     <meta name="color-scheme" content="dark light">
-    <meta name="theme-color" content="#6a0dad" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#ffc0cb" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#FF2D7D" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FF8CB4" media="(prefers-color-scheme: light)">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/manifest.webmanifest">
+    <!-- Розовые ассеты -->
+    <link rel="icon" href="/assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="/assets/favicon-32x32.png" sizes="32x32">
+    <link rel="icon" type="image/png" href="/assets/favicon-64x64.png" sizes="64x64">
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/manifest.webmanifest">
 
     <style>
         :root {
-            --dark-bg: #0a0420;
-            --dark-primary: #6a0dad;
-            --dark-secondary: #9c27b0;
-            --light-bg: #fff0f5;
-            --light-primary: #ff69b4;
-            --light-secondary: #ffc0cb;
+            --dark-bg: #1A0220;
+            --dark-accent: #FF2D7D;
+            --dark-text: #FFA8D0;
+            
+            --light-bg: #FFF0F7;
+            --light-accent: #FF2D7D;
+            --light-text: #A8004E;
+            
+            --error-color: #FF0055;
         }
 
         html {
             background-color: var(--dark-bg);
+            color: var(--dark-text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
         }
 
         @media (prefers-color-scheme: light) {
             html {
                 background-color: var(--light-bg);
-            color: #333;
-            --primary: var(--light-primary);
-                --secondary: var(--light-secondary);
+                color: var(--light-text);
             }
         }
 
-        @media (prefers-color-scheme: dark) {
-            html {
-                --primary: var(--dark-primary);
-                --secondary: var(--dark-secondary);
-            }
-        }
-
-        .loader-status {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 50px;
-            height: 50px;
-            margin-top: -25px;
-            margin-left: -25px;
-        }
-
-        .loader-status svg {
+        .loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
-            animation: loader-loading 0.5s alternate infinite ease-in-out;
-            fill: var(--primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
         }
 
-        .loader-status p {
+        .logo {
+            width: 180px;
+            height: auto;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .loader {
+            width: 80px;
+            height: 4px;
+            background: rgba(255, 45, 125, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader::after {
+            content: '';
             position: absolute;
-            top: 110%;
-            left: -35px;
-            width: 120px;
-            text-align: center;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 40%;
+            background: var(--dark-accent);
+            animation: loading 1.5s ease-in-out infinite;
+        }
+
+        @media (prefers-color-scheme: light) {
+            .loader::after {
+                background: var(--light-accent);
+            }
+        }
+
+        .status-text {
+            font-size: 14px;
             font-weight: 500;
-            font-size: 11px;
-            line-height: 1.2;
-            color: var(--primary);
+            color: var(--dark-text);
+            opacity: 0.8;
         }
 
-        .loader-status.error p,
-        .loader-status.error svg {
-            cursor: pointer;
-            color: #ff4081;
-            fill: #ff4081;
-            animation: none;
-        }
-
-        @keyframes loader-loading {
-            0% {
-                opacity: 0.7;
-                transform: scale(0.95);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1.05);
+        @media (prefers-color-scheme: light) {
+            .status-text {
+                color: var(--light-text);
             }
         }
 
-        .app {
-            color-scheme: dark light;
+        .error .status-text {
+            color: var(--error-color);
+            animation: error-pulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+
+        @keyframes loading {
+            0% { left: -40%; }
+            100% { left: 100%; }
+        }
+
+        @keyframes error-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
         }
     </style>
 
@@ -120,18 +144,31 @@
         gtag('js', new Date());
         gtag('config', 'G-V1QJVQMYF1');
     </script>
-    <script type="module" crossorigin src="/script-0.js?v=07042025"></script>
-    <link rel="stylesheet" href="/style-0.css">
+    <script type="module" crossorigin src="/app.js?v=20240522"></script>
+    <link rel="stylesheet" href="/styles.css?v=20240522">
 </head>
 
 <body>
-    <div class="loader-status">
-        <svg viewBox="0 0 100 100">
-            <path d="m16 40 31 14v37L16 76V62L0 54l16-14zM84 40 53 54v37l31-15V62l16-8-16-14zM50 10
-                    a18.81 18.81 0 0 1 19 19 49.36 49.36 0 0 1-1 8s1.65-4 3-4c2.6 0 1.4 7 1.4 7L50 50 27.6 40
-                    s-1.2-7 1.4-7c1.35 0 3 4 3 4a49.36 49.36 0 0 1-1-8 18.81 18.81 0 0 1 19-19Z"></path>
+    <div class="loader-container">
+        <!-- SVG лого FENST4R.life в розовых тонах -->
+        <svg class="logo" viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="pinkGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#FF2D7D" />
+                    <stop offset="100%" stop-color="#FF8CB4" />
+                </linearGradient>
+            </defs>
+            <style>
+                .logo-text { font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif; font-weight: bold; fill: url(#pinkGradient); }
+                .logo-dot { fill: #FF0055; }
+            </style>
+            <text class="logo-text" x="10" y="80" font-size="80">FENST4R</text>
+            <text class="logo-text" x="240" y="80" font-size="40" font-weight="normal">.life</text>
+            <circle class="logo-dot" cx="230" cy="60" r="8" />
         </svg>
-        <p>JackFR · FENST4R</p>
+        
+        <div class="loader"></div>
+        <div class="status-text">Загрузка...</div>
     </div>
 
     <div id="app" class="app"></div>
