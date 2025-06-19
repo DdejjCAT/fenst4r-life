@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FENST4R.life</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FENST4R XP</title>
   <style>
+    /* ===== ПЕРЕМЕННЫЕ ===== */
     :root {
-      --bg1: #171a21;
-      --bg2: #1b2838;
-      --blue: #66c0f4;
-      --blue-glow: rgba(102, 192, 244, 0.3);
-      --text: #c7d5e0;
+      --bg1: #2b1055;
+      --bg2: #6a3093;
+      --accent: #d471ff;
+      --win-bg: #e0d0ff;
+      --border: #8a2be2;
+      --text: #100028;
     }
 
     * {
@@ -22,171 +24,120 @@
     html, body {
       height: 100%;
       font-family: 'Segoe UI', sans-serif;
-      color: var(--text);
-      background: linear-gradient(135deg, var(--bg1), var(--bg2));
       overflow: hidden;
+      background: linear-gradient(-45deg, var(--bg1), var(--bg2), #41056f, #220038);
+      background-size: 400% 400%;
+      animation: bgMove 20s ease infinite;
     }
 
-    canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      pointer-events: none;
-      z-index: 0;
+    @keyframes bgMove {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
     }
 
-    .menu {
-      position: relative;
-      z-index: 1;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .window {
+      background: var(--win-bg);
+      border: 3px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(212, 113, 255, 0.3);
+      padding: 1rem;
       width: 90%;
-      max-width: 1000px;
-      animation: fadeIn 1.2s ease;
+      max-width: 750px;
+      position: relative;
+      animation: fadeIn 1s ease;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translate(-50%, -55%); }
-      to { opacity: 1; transform: translate(-50%, -50%); }
+    .title-bar {
+      background: linear-gradient(to right, #9a45ff, #6a00b3);
+      padding: 0.5rem 1rem;
+      font-weight: bold;
+      font-size: 1rem;
+      color: white;
+      border-bottom: 2px solid var(--border);
+      border-radius: 5px 5px 0 0;
+      box-shadow: inset 0 0 3px #00000055;
     }
 
     h1 {
-      font-size: 2.8rem;
-      color: var(--blue);
-      text-shadow: 0 0 10px var(--blue-glow);
-      margin-bottom: 2rem;
+      color: var(--text);
+      font-size: 1.5rem;
+      margin: 1rem 0;
+      text-align: center;
     }
 
     .btn-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 1rem;
-      padding: 0 1rem;
+      margin-top: 1rem;
     }
 
-    .btn {
-      background: linear-gradient(to bottom, #2a475e, #1b2838);
-      border: 2px solid var(--blue);
-      color: var(--text);
-      padding: 1.2rem;
-      border-radius: 8px;
-      font-size: 1.2rem;
-      transition: all 0.3s ease;
+    .xp-btn {
+      background: linear-gradient(to bottom, #fff, #e0d0ff);
+      border: 2px outset #aaa;
+      color: #200030;
+      padding: 1rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      box-shadow: inset 0 0 0 #000;
       cursor: pointer;
-      box-shadow: 0 0 10px var(--blue-glow);
-      text-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
     }
 
-    .btn:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 0 20px var(--blue-glow);
-      background-color: rgba(102, 192, 244, 0.1);
+    .xp-btn:hover {
+      animation: glitch 0.4s steps(2, jump-none) infinite;
+      background-color: #f5e1ff;
+      box-shadow: 0 0 10px var(--accent);
+      border-color: var(--border);
     }
 
-    .btn:active {
-      transform: scale(0.98);
+    .xp-btn:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes glitch {
+      0% { transform: translate(0); }
+      20% { transform: translate(-2px, 1px); }
+      40% { transform: translate(2px, -1px); }
+      60% { transform: translate(-1px, 2px); }
+      80% { transform: translate(1px, -2px); }
+      100% { transform: translate(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @media (max-width: 600px) {
-      h1 {
-        font-size: 2rem;
-      }
-
-      .btn {
-        font-size: 1rem;
-        padding: 1rem;
-      }
+      h1 { font-size: 1.2rem; }
+      .xp-btn { font-size: 0.9rem; padding: 0.8rem; }
     }
   </style>
 </head>
 <body>
-  <canvas id="canvas"></canvas>
-
-  <div class="menu">
-    <h1>FENST4R.life</h1>
+  <div class="window">
+    <div class="title-bar">FENST4R XP — Главное меню</div>
+    <h1>Добро пожаловать!</h1>
     <div class="btn-grid">
-      <button class="btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
-      <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
-      <button class="btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
-      <button class="btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
-      <button class="btn" onclick="location.href='https://t.me/error_kill'">Telegram</button>
-      <button class="btn" onclick="location.href='https://fenst4r.life/projects'">Проекты</button>
+      <button class="xp-btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
+      <button class="xp-btn" onclick="location.href='/LiteHack'">LiteHack</button>
+      <button class="xp-btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
+      <button class="xp-btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
+      <button class="xp-btn" onclick="location.href='https://t.me/error_kill'">Telegram</button>
+      <button class="xp-btn" onclick="location.href='https://fenst4r.life/projects'">Проекты</button>
     </div>
   </div>
-
-  <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    class Particle {
-      constructor(x, y, r, vx, vy) {
-        this.x = x;
-        this.y = y;
-        this.r = r;
-        this.vx = vx;
-        this.vy = vy;
-        this.angle = Math.random() * Math.PI * 2;
-        this.rotationSpeed = (Math.random() - 0.5) * 0.05;
-      }
-
-      update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.angle += this.rotationSpeed;
-
-        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-
-        this.vx *= 0.99;
-        this.vy *= 0.99;
-      }
-
-      draw() {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.angle);
-        ctx.beginPath();
-        ctx.arc(0, 0, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#66c0f411';
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function initParticles(count = 60) {
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        const r = Math.random() * 5 + 2;
-        const x = Math.random() * canvas.width;
-        const y = Math.random() * canvas.height;
-        const vx = (Math.random() - 0.5) * 1.2;
-        const vy = (Math.random() - 0.5) * 1.2;
-        particles.push(new Particle(x, y, r, vx, vy));
-      }
-    }
-
-    function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const p of particles) {
-        p.update();
-        p.draw();
-      }
-      requestAnimationFrame(animate);
-    }
-
-    initParticles();
-    animate();
-  </script>
 </body>
 </html>
