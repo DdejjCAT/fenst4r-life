@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Выбор проекта — FENST4R</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: linear-gradient(to right, #2b1055, #6a3093);
+      color: #e0d0ff;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 1.2em;
+      text-shadow: 0 0 20px #c78aff;
+    }
+
+    .project-btn {
+      background: linear-gradient(135deg, #6a3093, #9c27b0);
+      border: none;
+      padding: 15px 30px;
+      font-size: 1.2em;
+      color: white;
+      border-radius: 10px;
+      margin: 10px;
+      cursor: pointer;
+      transition: 0.3s ease;
+      box-shadow: 0 0 10px rgba(199, 138, 255, 0.3);
+    }
+
+    .project-btn:hover {
+      background: linear-gradient(135deg, #8e44ad, #c78aff);
+      box-shadow: 0 0 20px rgba(199, 138, 255, 0.6);
+    }
+
+    .back {
+      margin-top: 2em;
+      font-size: 0.9em;
+      opacity: 0.7;
+    }
+
+    .back a {
+      color: #e0d0ff;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h1>Выберите проект</h1>
+
+  <button class="project-btn" onclick="window.location.href='litehack.html'">
+    💾 LiteHack
+  </button>
+
+  <button class="project-btn" onclick="window.location.href='jackfenst4r.html'">
+    🎮 JackBox (Fenst4r edition)
+  </button>
+
+  <div class="back">
+    <a href="index.html">← Вернуться на главную</a>
+  </div>
+</body>
+</html>
+
