@@ -5,7 +5,6 @@
   <title>Выбор проекта — FENST4R</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Подключение красивого шрифта (по желанию) -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 
   <style>
@@ -29,8 +28,13 @@
       text-shadow: 0 0 20px #c78aff;
     }
 
+    .project {
+      margin: 15px 0;
+      max-width: 260px;
+    }
+
     .project-btn {
-      width: 240px;
+      width: 100%;
       height: 60px;
       background: linear-gradient(135deg, #6a3093, #9c27b0);
       border: none;
@@ -39,16 +43,26 @@
       font-weight: 600;
       color: white;
       border-radius: 12px;
-      margin: 10px;
       cursor: pointer;
       transition: all 0.3s ease;
       box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
     }
 
     .project-btn:hover {
       background: linear-gradient(135deg, #8e44ad, #c78aff);
       box-shadow: 0 0 25px rgba(199, 138, 255, 0.6);
       transform: scale(1.05);
+    }
+
+    .description {
+      font-size: 0.85em;
+      margin-top: 6px;
+      color: #d6bbffcc;
+      font-weight: 400;
     }
 
     .back {
@@ -64,7 +78,6 @@
 
     @media (max-width: 500px) {
       .project-btn {
-        width: 90%;
         font-size: 1em;
       }
 
@@ -77,29 +90,47 @@
 <body>
   <h1>Выберите проект</h1>
 
-  <button class="project-btn" onclick="window.location.href='https://fenst4r.life/litehack'">
-    💾 LiteHack
-  </button>
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/litehack'">
+      🚀 LiteHack
+    </button>
+    <div class="description">Бот для Telegram</div>
+  </div>
 
-  <button class="project-btn" onclick="window.location.href='https://fenst4r.life/jackfenst4r.html'">
-    🎮 JackBox
-  </button>
-  
-  <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/OpenDd'">
-    💻 OpenDd
-  </button>
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/jackfenst4r.html'">
+      🎲 JackBox
+    </button>
+    <div class="description">Кастомный пульт (АЛЬФА)</div>
+  </div>
 
-  <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/DoomPJ'">
-    💻 DoomPJ
-  </button>
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/OpenDd'">
+      🖥️ OpenDd
+    </button>
+    <div class="description">Программа для поиска параметров запуска приложений</div>
+  </div>
 
-  <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
-    💻 GitSearch
-  </button>
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/DoomPJ'">
+      🔫 DoomPJ
+    </button>
+    <div class="description">Фанатский порт Doom</div>
+  </div>
 
-  <button class="project-btn" onclick="window.location.href='https://fenst4r.life/mmp'">
-    💻 MMP
-  </button>
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
+      🔍 GitSearch
+    </button>
+    <div class="description">Поиск по репозиториям GitHub</div>
+  </div>
+
+  <div class="project">
+    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/mmp'">
+      🌐 MMP
+    </button>
+    <div class="description">Просто Музыкальный Плеер</div>
+  </div>
   
   <div class="back">
     <a href="https://fenst4r.life/">← Вернуться на главную</a>
