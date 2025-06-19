@@ -6,9 +6,8 @@
   <title>FENST4R.life</title>
   <style>
     :root {
-      --bg: #11021b;
       --text: #e0d0ff;
-      --accent: #c78aff;
+      --accent: #ff4fd8;
     }
 
     * {
@@ -22,8 +21,16 @@
       height: 100%;
       overflow: hidden;
       font-family: Arial, sans-serif;
-      background-color: var(--bg);
+      background: linear-gradient(-45deg, #ff4fd8, #6a3093, #2b1055, #ff4fd8);
+      background-size: 400% 400%;
+      animation: gradientMove 12s ease infinite;
       color: var(--text);
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
     }
 
     canvas {
@@ -31,6 +38,7 @@
       top: 0;
       left: 0;
       z-index: 0;
+      pointer-events: none;
     }
 
     .container {
@@ -46,6 +54,7 @@
       font-size: 2.5rem;
       color: var(--accent);
       margin-bottom: 1.5rem;
+      text-shadow: 0 0 10px #ff4fd8;
     }
 
     .btn-container, .contact-btns {
@@ -65,11 +74,13 @@
       border-radius: 10px;
       cursor: pointer;
       min-width: 140px;
-      transition: transform 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 0 10px rgba(255, 79, 216, 0.3);
     }
 
     .btn:hover {
       transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(255, 79, 216, 0.6);
     }
 
     @media (max-width: 600px) {
@@ -113,7 +124,7 @@
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     let particles = [];
-    let mouse = { x: -1000, y: -1000 }; // далеко вне экрана
+    let mouse = { x: -1000, y: -1000 };
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
@@ -143,16 +154,13 @@
       }
 
       update() {
-        // движение
         this.x += this.vx;
         this.y += this.vy;
         this.angle += this.rotationSpeed;
 
-        // столкновение с границами
         if (this.x - this.r < 0 || this.x + this.r > canvas.width) this.vx *= -1;
         if (this.y - this.r < 0 || this.y + this.r > canvas.height) this.vy *= -1;
 
-        // отталкивание от мыши
         const dx = this.x - mouse.x;
         const dy = this.y - mouse.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -160,13 +168,12 @@
 
         if (dist < minDist && dist > 0) {
           const force = (minDist - dist) / minDist;
-          const fx = (dx / dist) * force * 2;
-          const fy = (dy / dist) * force * 2;
+          const fx = (dx / dist) * force * 1.5;
+          const fy = (dy / dist) * force * 1.5;
           this.vx += fx;
           this.vy += fy;
         }
 
-        // трение
         this.vx *= 0.98;
         this.vy *= 0.98;
       }
@@ -177,13 +184,13 @@
         ctx.rotate(this.angle);
         ctx.beginPath();
         ctx.arc(0, 0, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#c78aff';
+        ctx.fillStyle = '#ffffff22';
         ctx.fill();
         ctx.restore();
       }
     }
 
-    function initParticles(count = 45) {
+    function initParticles(count = 50) {
       particles = [];
       for (let i = 0; i < count; i++) {
         const r = Math.random() * 6 + 3;
