@@ -2,15 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FENST4R.life</title>
   <style>
     :root {
-      --primary: #6a3093;
-      --secondary: #9c27b0;
-      --accent: #c78aff;
-      --bg: #1a0525;
+      --bg: #11021b;
       --text: #e0d0ff;
+      --accent: #c78aff;
     }
 
     * {
@@ -19,293 +17,138 @@
       padding: 0;
     }
 
-    body {
-      font-family: 'Arial', sans-serif;
-      text-align: center;
-      background-color: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      overflow: hidden;
-      position: relative;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      will-change: opacity;
-    }
-
-    #particles-js {
-      position: fixed;
+    html, body {
       width: 100%;
       height: 100%;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    canvas {
+      position: fixed;
       top: 0;
       left: 0;
       z-index: 0;
     }
 
     .container {
-      width: 90%;
-      max-width: 800px;
       position: relative;
       z-index: 1;
+      text-align: center;
+      top: 50%;
+      transform: translateY(-50%);
       padding: 20px;
-      animation: fadeIn 0.8s ease-out;
     }
 
-    h2 {
+    h1 {
+      font-size: 2.5rem;
       color: var(--accent);
-      font-size: clamp(2rem, 8vw, 3rem);
-      margin-bottom: 1.5rem;
-      text-shadow: 0 0 10px rgba(199, 138, 255, 0.7);
-      animation: glow 2s infinite alternate, float 6s ease-in-out infinite;
-      will-change: transform, text-shadow;
-    }
-
-    .btn-container {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      width: 100%;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
     }
 
     .btn {
-      display: block;
-      padding: 1.2rem;
-      background: linear-gradient(135deg, var(--primary) 0%, #4a148c 100%);
-      color: white;
-      border-radius: 12px;
-      font-weight: bold;
+      padding: 1rem 2rem;
+      font-size: 1.2rem;
+      background: var(--accent);
+      color: #fff;
       border: none;
+      border-radius: 10px;
       cursor: pointer;
-      font-size: clamp(1.2rem, 4vw, 1.8rem);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      box-shadow: 0 4px 8px rgba(106, 48, 147, 0.3);
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-      z-index: 1;
-      will-change: transform;
+      margin: 0.5rem;
+      transition: transform 0.2s ease;
     }
 
-    .btn::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(135deg, #7d3fb5 0%, #5c1a9b 100%);
-      z-index: -1;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .btn:hover::before, .btn:focus::before {
-      opacity: 1;
-    }
-
-    .btn:hover, .btn:focus {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 20px rgba(106, 48, 147, 0.5);
-    }
-
-    .btn:active {
-      transform: translateY(1px);
-    }
-
-    .contact-btn {
-      background: linear-gradient(135deg, var(--secondary) 0%, #7b1fa2 100%);
-      font-size: clamp(1rem, 3.5vw, 1.5rem);
-      padding: 1rem;
-    }
-
-    .contact-btn::before {
-      background: linear-gradient(135deg, #ab47bc 0%, #8e24aa 100%);
-    }
-
-    .contact-btns {
-      display: flex;
-      gap: 1rem;
-      width: 100%;
-      flex-wrap: wrap;
-    }
-
-    .contact-btns .btn {
-      flex: 1;
-      min-width: 120px;
-    }
-
-    @keyframes glow {
-      from { text-shadow: 0 0 10px rgba(199, 138, 255, 0.5); }
-      to { text-shadow: 0 0 20px rgba(199, 138, 255, 0.9), 0 0 30px rgba(199, 138, 255, 0.6); }
-    }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes ripple {
-      0% { transform: scale(0); opacity: 0.5; }
-      100% { transform: scale(20); opacity: 0; }
-    }
-
-    .btn::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 5px;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.5);
-      opacity: 0;
-      border-radius: 100%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-    }
-
-    .btn:focus:not(:active)::after {
-      animation: ripple 0.6s ease-out;
-    }
-
-    @media (max-width: 600px) {
-      .container {
-        width: 95%;
-        padding: 15px;
-      }
-
-      .btn-container, .contact-btns {
-        gap: 0.8rem;
-        flex-direction: column;
-      }
-
-      .btn {
-        padding: 1rem;
-      }
+    .btn:hover {
+      transform: scale(1.05);
     }
   </style>
 </head>
 <body>
-  <div id="particles-js"></div>
+  <canvas id="canvas"></canvas>
 
   <div class="container">
-    <h2>FENST4R.life</h2>
-
-    <div class="btn-container">
-      <button class="btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
-      <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
-      <button class="btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
-    </div>
-
-    <div class="contact-btns">
-      <button class="btn contact-btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
-      <button class="btn contact-btn" onclick="location.href='https://t.me/error_kill'">Telegram</button>
-      <button class="btn contact-btn" onclick="location.href='https://fenst4r.life/projects'">Проекты</button>
-    </div>
+    <h1>FENST4R.life</h1>
+    <button class="btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
+    <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
+    <button class="btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
   <script>
-    function initParticles() {
-      if (window.pJSDom && window.pJSDom.length > 0) {
-        window.pJSDom[0].pJS.fn.vendors.destroy();
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor(x, y, r, vx, vy, color) {
+        this.x = x;
+        this.y = y;
+        this.r = r;
+        this.vx = vx;
+        this.vy = vy;
+        this.angle = Math.random() * 2 * Math.PI;
+        this.rotation = (Math.random() - 0.5) * 0.1;
+        this.color = color;
       }
 
-      particlesJS("particles-js", {
-        particles: {
-          number: {
-            value: window.innerWidth < 600 ? 40 : 80,
-            density: {
-              enable: true,
-              value_area: window.innerWidth < 600 ? 600 : 1000
-            }
-          },
-          color: {
-            value: ["#c78aff", "#9c27b0", "#6a3093"]
-          },
-          shape: { type: "circle" },
-          opacity: {
-            value: 0.6,
-            random: true
-          },
-          size: {
-            value: window.innerWidth < 600 ? 2.5 : 4,
-            random: true
-          },
-          line_linked: {
-            enable: true,
-            distance: 130,
-            color: "#9c27b0",
-            opacity: 0.4,
-            width: 1
-          },
-          move: {
-            enable: true,
-            speed: 1.2,
-            direction: "none",
-            random: true,
-            straight: false,
-            out_mode: "out"
-          }
-        },
-        interactivity: {
-          detect_on: "canvas",
-          events: {
-            onhover: {
-              enable: window.innerWidth > 600,
-              mode: "grab"
-            },
-            onclick: {
-              enable: true,
-              mode: "push"
-            },
-            resize: true
-          },
-          modes: {
-            grab: {
-              distance: 140,
-              line_linked: {
-                opacity: 0.7
-              }
-            },
-            push: {
-              particles_nb: window.innerWidth < 600 ? 2 : 4
-            }
-          }
-        },
-        retina_detect: true
-      });
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.angle += this.rotation;
+
+        // столкновение со стенами
+        if (this.x - this.r < 0 || this.x + this.r > canvas.width) this.vx *= -1;
+        if (this.y - this.r < 0 || this.y + this.r > canvas.height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.beginPath();
+        ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      document.body.style.opacity = "0";
-      setTimeout(() => {
-        document.body.style.transition = "opacity 0.8s ease";
-        document.body.style.opacity = "1";
-      }, 30);
+    function randomColor() {
+      const colors = ['#c78aff', '#9c27b0', '#6a3093'];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
 
-      initParticles();
+    function initParticles(count = 40) {
+      particles = [];
+      for (let i = 0; i < count; i++) {
+        let r = Math.random() * 8 + 4;
+        let x = Math.random() * (canvas.width - 2 * r) + r;
+        let y = Math.random() * (canvas.height - 2 * r) + r;
+        let vx = (Math.random() - 0.5) * 2;
+        let vy = (Math.random() - 0.5) * 2;
+        particles.push(new Particle(x, y, r, vx, vy, randomColor()));
+      }
+    }
 
-      document.querySelectorAll('.btn').forEach(btn => {
-        btn.addEventListener('touchstart', () => btn.classList.add('active'));
-        btn.addEventListener('touchend', () => btn.classList.remove('active'));
-      });
-    });
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let p of particles) {
+        p.update();
+        p.draw();
+      }
+      requestAnimationFrame(loop);
+    }
 
-    window.addEventListener("resize", () => {
-      clearTimeout(window._resizeTimer);
-      window._resizeTimer = setTimeout(() => {
-        initParticles();
-      }, 300);
-    });
+    initParticles();
+    loop();
   </script>
 </body>
 </html>
