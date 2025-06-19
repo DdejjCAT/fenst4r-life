@@ -2,142 +2,147 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FENST4R XP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FENST4R XP Desktop</title>
   <style>
-    /* ===== ПЕРЕМЕННЫЕ ===== */
-    :root {
-      --bg1: #2b1055;
-      --bg2: #6a3093;
-      --accent: #d471ff;
-      --win-bg: #e0d0ff;
-      --border: #8a2be2;
-      --text: #100028;
-    }
-
-    * {
-      box-sizing: border-box;
+    body {
       margin: 0;
       padding: 0;
-    }
-
-    html, body {
-      height: 100%;
-      font-family: 'Segoe UI', sans-serif;
+      background: url('https://win98icons.alexmeub.com/icons/png/background-2.png') no-repeat center center fixed;
+      background-size: cover;
+      font-family: 'Tahoma', sans-serif;
       overflow: hidden;
-      background: linear-gradient(-45deg, var(--bg1), var(--bg2), #41056f, #220038);
-      background-size: 400% 400%;
-      animation: bgMove 20s ease infinite;
     }
 
-    @keyframes bgMove {
-      0% {background-position: 0% 50%;}
-      50% {background-position: 100% 50%;}
-      100% {background-position: 0% 50%;}
+    .desktop-icon {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 70px;
+      text-align: center;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
     }
 
-    body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 2rem;
+    .desktop-icon img {
+      width: 32px;
+      height: 32px;
+      display: block;
+      margin: 0 auto 5px;
     }
 
     .window {
-      background: var(--win-bg);
-      border: 3px solid var(--border);
-      border-radius: 8px;
-      box-shadow: 0 0 20px rgba(212, 113, 255, 0.3);
-      padding: 1rem;
-      width: 90%;
-      max-width: 750px;
-      position: relative;
-      animation: fadeIn 1s ease;
+      position: absolute;
+      background-color: #d4d0c8;
+      border: 2px solid #000;
+      width: 300px;
+      box-shadow: 5px 5px 0 #888;
+      z-index: 1;
     }
 
     .title-bar {
-      background: linear-gradient(to right, #9a45ff, #6a00b3);
-      padding: 0.5rem 1rem;
-      font-weight: bold;
-      font-size: 1rem;
+      background: linear-gradient(to right, #0a246a, #316ac5);
       color: white;
-      border-bottom: 2px solid var(--border);
-      border-radius: 5px 5px 0 0;
-      box-shadow: inset 0 0 3px #00000055;
-    }
-
-    h1 {
-      color: var(--text);
-      font-size: 1.5rem;
-      margin: 1rem 0;
-      text-align: center;
-    }
-
-    .btn-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .xp-btn {
-      background: linear-gradient(to bottom, #fff, #e0d0ff);
-      border: 2px outset #aaa;
-      color: #200030;
-      padding: 1rem;
-      border-radius: 6px;
-      font-size: 1rem;
+      padding: 4px 8px;
       font-weight: bold;
-      box-shadow: inset 0 0 0 #000;
+      cursor: move;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-btn {
+      width: 16px;
+      height: 16px;
+      background: red;
+      color: white;
+      text-align: center;
+      line-height: 16px;
+      font-weight: bold;
       cursor: pointer;
-      transition: all 0.25s ease;
-      position: relative;
-      overflow: hidden;
     }
 
-    .xp-btn:hover {
-      animation: glitch 0.4s steps(2, jump-none) infinite;
-      background-color: #f5e1ff;
-      box-shadow: 0 0 10px var(--accent);
-      border-color: var(--border);
+    .content {
+      padding: 10px;
     }
 
-    .xp-btn:active {
-      transform: scale(0.96);
+    .hidden {
+      display: none;
     }
 
-    @keyframes glitch {
-      0% { transform: translate(0); }
-      20% { transform: translate(-2px, 1px); }
-      40% { transform: translate(2px, -1px); }
-      60% { transform: translate(-1px, 2px); }
-      80% { transform: translate(1px, -2px); }
-      100% { transform: translate(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @media (max-width: 600px) {
-      h1 { font-size: 1.2rem; }
-      .xp-btn { font-size: 0.9rem; padding: 0.8rem; }
+    canvas {
+      image-rendering: pixelated;
+      width: 100%;
+      height: auto;
+      border: 1px solid black;
     }
   </style>
 </head>
 <body>
-  <div class="window">
-    <div class="title-bar">FENST4R XP — Главное меню</div>
-    <h1>Добро пожаловать!</h1>
-    <div class="btn-grid">
-      <button class="xp-btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
-      <button class="xp-btn" onclick="location.href='/LiteHack'">LiteHack</button>
-      <button class="xp-btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
-      <button class="xp-btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
-      <button class="xp-btn" onclick="location.href='https://t.me/error_kill'">Telegram</button>
-      <button class="xp-btn" onclick="location.href='https://fenst4r.life/projects'">Проекты</button>
+
+  <!-- ЯРЛЫК -->
+  <div class="desktop-icon" onclick="openWindow('minesweeper')">
+    <img src="https://win98icons.alexmeub.com/icons/png/mshearts-4.png" alt="Minesweeper" />
+    Сапёр
+  </div>
+
+  <!-- ОКНО САПЁРА -->
+  <div class="window hidden" id="minesweeper" style="top: 100px; left: 100px; width: 260px;">
+    <div class="title-bar" onmousedown="dragStart(event, this.parentElement)">
+      Сапёр
+      <div class="close-btn" onclick="closeWindow('minesweeper')">✕</div>
+    </div>
+    <div class="content">
+      <iframe src="https://winxp.vercel.app/minesweeper/" width="230" height="300" style="border:none;"></iframe>
     </div>
   </div>
+
+  <!-- ДРУГОЕ ОКНО (пример кнопки Fenst4r) -->
+  <div class="window hidden" id="fenst4r" style="top: 200px; left: 150px;">
+    <div class="title-bar" onmousedown="dragStart(event, this.parentElement)">
+      Fenst4r
+      <div class="close-btn" onclick="closeWindow('fenst4r')">✕</div>
+    </div>
+    <div class="content">
+      <p>Это окно Fenst4r.</p>
+      <button onclick="location.href='fenst4r/index.html'">Перейти</button>
+    </div>
+  </div>
+
+  <script>
+    // ПЕРЕМЕЩЕНИЕ ОКОН
+    let offsetX, offsetY, activeWindow = null;
+
+    function dragStart(e, el) {
+      activeWindow = el;
+      offsetX = e.clientX - el.offsetLeft;
+      offsetY = e.clientY - el.offsetTop;
+      document.onmousemove = dragMove;
+      document.onmouseup = () => {
+        document.onmousemove = null;
+        activeWindow = null;
+      };
+      // bring to front
+      document.querySelectorAll('.window').forEach(w => w.style.zIndex = 1);
+      el.style.zIndex = 10;
+    }
+
+    function dragMove(e) {
+      if (!activeWindow) return;
+      activeWindow.style.left = (e.clientX - offsetX) + 'px';
+      activeWindow.style.top = (e.clientY - offsetY) + 'px';
+    }
+
+    // ОТКРЫТЬ/ЗАКРЫТЬ ОКНА
+    function openWindow(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).style.zIndex = 10;
+    }
+
+    function closeWindow(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+  </script>
 </body>
 </html>
