@@ -1,485 +1,205 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>FENST4R XP Desktop</title>
-<style>
-  body {
-    margin: 0;
-    background: url('https://win98icons.alexmeub.com/icons/png/background-2.png') center/cover no-repeat;
-    font-family: Tahoma, sans-serif;
-    overflow: hidden;
-    user-select: none;
-  }
-  /* Рабочий стол */
-  #desktop {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-  }
-  /* Ярлыки */
-  .desktop-icon {
-    position: absolute;
-    width: 70px;
-    color: white;
-    font-size: 12px;
-    text-align: center;
-    cursor: pointer;
-  }
-  .desktop-icon img {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 4px;
-  }
-  /* Окна */
-  .window {
-    position: absolute;
-    background: #d4d0c8;
-    border: 2px solid #000;
-    box-shadow: 5px 5px 0 #888;
-    width: 280px;
-    user-select: text;
-    display: none;
-    flex-direction: column;
-  }
-  .window.active {
-    display: flex;
-    z-index: 1000;
-  }
-  .title-bar {
-    background: linear-gradient(to right, #0a246a, #316ac5);
-    color: white;
-    padding: 4px 8px;
-    font-weight: bold;
-    cursor: move;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    user-select: none;
-  }
-  .title-bar .close-btn {
-    width: 18px;
-    height: 18px;
-    background: red;
-    color: white;
-    text-align: center;
-    line-height: 18px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  .content {
-    background: #eee;
-    padding: 10px;
-    height: 320px;
-    overflow: auto;
-    font-size: 14px;
-  }
-  /* Меню Пуск */
-  #taskbar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    height: 40px;
-    width: 100%;
-    background: linear-gradient(to right, #0a246a, #316ac5);
-    display: flex;
-    align-items: center;
-    padding: 0 10px;
-    box-shadow: 0 -2px 4px rgba(0,0,0,0.5);
-    user-select: none;
-  }
-  #start-button {
-    width: 80px;
-    height: 32px;
-    background: #d4d0c8;
-    border: 2px outset #fff;
-    color: black;
-    font-weight: bold;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    user-select: none;
-  }
-  #start-menu {
-    position: fixed;
-    bottom: 40px;
-    left: 10px;
-    width: 220px;
-    background: #d4d0c8;
-    border: 2px solid #000;
-    box-shadow: 5px 5px 0 #888;
-    display: none;
-    flex-direction: column;
-    font-size: 14px;
-    user-select: none;
-  }
-  #start-menu.active {
-    display: flex;
-  }
-  #start-menu button {
-    background: #eee;
-    border: 1px solid #888;
-    padding: 8px;
-    cursor: pointer;
-    text-align: left;
-  }
-  #start-menu button:hover {
-    background: #ccc;
-  }
-  /* Сапёр сетка */
-  #minesweeper-board {
-    display: grid;
-    grid-template-columns: repeat(9, 30px);
-    grid-template-rows: repeat(9, 30px);
-    gap: 2px;
-  }
-  .cell {
-    width: 30px;
-    height: 30px;
-    background: #c0c0c0;
-    border: 2px outset #fff;
-    box-sizing: border-box;
-    cursor: pointer;
-    text-align: center;
-    line-height: 30px;
-    font-weight: bold;
-    font-size: 18px;
-    user-select: none;
-    position: relative;
-  }
-  .cell.open {
-    background: #e0e0e0;
-    border: 1px solid #888;
-    cursor: default;
-  }
-  .cell.mine {
-    background: red;
-  }
-  .cell.flagged::after {
-    content: \"🚩\";
-    position: absolute;
-    top: 2px;
-    left: 6px;
-    font-size: 18px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FENST4R.life</title>
+  <style>
+    :root {
+      --accent: #ff4fd8;
+      --text: #fceeff;
+      --glow: rgba(255, 79, 216, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(-45deg, #ff4fd8, #6a3093, #2b1055, #ff4fd8);
+      background-size: 400% 400%;
+      animation: gradientMove 12s ease infinite;
+      overflow: hidden;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .menu {
+      position: relative;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      animation: fadeIn 1.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -60%);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    h1 {
+      font-size: 3rem;
+      color: var(--accent);
+      text-shadow: 0 0 20px var(--glow);
+      margin-bottom: 2rem;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 2px solid var(--accent);
+      padding: 1.2rem;
+      font-size: 1.3rem;
+      border-radius: 15px;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px var(--glow);
+      backdrop-filter: blur(5px);
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 25px var(--glow);
+      background-color: rgba(255, 79, 216, 0.2);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 15px var(--glow);
+    }
+
+    @media (max-width: 600px) {
+      h1 {
+        font-size: 2rem;
+      }
+
+      .btn {
+        font-size: 1.1rem;
+        padding: 1rem;
+      }
+    }
+  </style>
 </head>
 <body>
+  <canvas id="canvas"></canvas>
 
-<div id=\"desktop\">
-  <!-- Ярлыки -->
-  <div class=\"desktop-icon\" style=\"top: 20px; left: 20px;\" data-window=\"fenst4r\">
-    <img src=\"https://win98icons.alexmeub.com/icons/png/folder-documents-4.png\" alt=\"Fenst4r\">
-    Fenst4r
-  </div>
-  <div class=\"desktop-icon\" style=\"top: 20px; left: 110px;\" data-window=\"litehack\">
-    <img src=\"https://win98icons.alexmeub.com/icons/png/folder-downloads-4.png\" alt=\"LiteHack\">
-    LiteHack
-  </div>
-  <div class=\"desktop-icon\" style=\"top: 20px; left: 200px;\" data-window=\"jackbox\">
-    <img src=\"https://win98icons.alexmeub.com/icons/png/folder-music-4.png\" alt=\"JackBox\">
-    JackBox
-  </div>
-  <div class=\"desktop-icon\" style=\"top: 20px; left: 290px;\" data-window=\"minesweeper\">
-    <img src=\"https://win98icons.alexmeub.com/icons/png/mshearts-4.png\" alt=\"Сапёр\">
-    Сапёр
-  </div>
-
-  <!-- Окна -->
-  <div class=\"window\" id=\"fenst4r\" style=\"top:100px; left:100px;\">
-    <div class=\"title-bar\">
-      Fenst4r
-      <div class=\"close-btn\">✕</div>
-    </div>
-    <div class=\"content\">
-      <p>Это окно Fenst4r.</p>
-      <button onclick=\"window.open('fenst4r/index.html','_blank')\">Перейти</button>
+  <div class="menu">
+    <h1>FENST4R.life</h1>
+    <div class="btn-grid">
+      <button class="btn" onclick="location.href='fenst4r/index.html'">Fenst4r</button>
+      <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
+      <button class="btn" onclick="location.href='jackfenst4r.html'">JackBox</button>
+      <button class="btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
+      <button class="btn" onclick="location.href='https://t.me/error_kill'">Telegram</button>
+      <button class="btn" onclick="location.href='https://fenst4r.life/projects'">Проекты</button>
     </div>
   </div>
 
-  <div class=\"window\" id=\"litehack\" style=\"top:120px; left:150px;\">
-    <div class=\"title-bar\">
-      LiteHack
-      <div class=\"close-btn\">✕</div>
-    </div>
-    <div class=\"content\">
-      <p>Это окно LiteHack.</p>
-      <button onclick=\"window.open('/LiteHack','_blank')\">Перейти</button>
-    </div>
-  </div>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
 
-  <div class=\"window\" id=\"jackbox\" style=\"top:140px; left:200px;\">
-    <div class=\"title-bar\">
-      JackBox
-      <div class=\"close-btn\">✕</div>
-    </div>
-    <div class=\"content\">
-      <p>Это окно JackBox.</p>
-      <button onclick=\"window.open('jackfenst4r.html','_blank')\">Перейти</button>
-    </div>
-  </div>
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
 
-  <div class=\"window\" id=\"minesweeper\" style=\"top:160px; left:250px; width: 280px; height: 400px; display: flex; flex-direction: column;\">
-    <div class=\"title-bar\">
-      Сапёр
-      <div class=\"close-btn\">✕</div>
-    </div>
-    <div class=\"content\">
-      <div id=\"minesweeper-board\"></div>
-      <p id=\"status\" style=\"margin-top: 10px; font-weight: bold;\"></p>
-    </div>
-  </div>
-</div>
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-<!-- Панель задач -->
-<div id=\"taskbar\">
-  <div id=\"start-button\">Пуск</div>
-</div>
-
-<!-- Меню Пуск -->
-<div id=\"start-menu\">
-  <button data-window=\"fenst4r\">Fenst4r</button>
-  <button data-window=\"litehack\">LiteHack</button>
-  <button data-window=\"jackbox\">JackBox</button>
-  <button data-window=\"minesweeper\">Сапёр</button>
-</div>
-
-<script>
-  // Открытие окон через ярлыки и меню
-  const desktopIcons = document.querySelectorAll('.desktop-icon');
-  const startMenuButtons = document.querySelectorAll('#start-menu button');
-  const windows = document.querySelectorAll('.window');
-  const startButton = document.getElementById('start-button');
-  const startMenu = document.getElementById('start-menu');
-
-  function openWindow(id) {
-    windows.forEach(w => {
-      if (w.id === id) {
-        w.classList.add('active');
-        bringToFront(w);
-      } else {
-        //w.classList.remove('active'); // Можно оставить окна открытыми одновременно
+    class Particle {
+      constructor(x, y, r, vx, vy) {
+        this.x = x;
+        this.y = y;
+        this.r = r;
+        this.vx = vx;
+        this.vy = vy;
+        this.angle = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.05;
       }
-    });
-    startMenu.classList.remove('active');
-  }
 
-  desktopIcons.forEach(icon => {
-    icon.addEventListener('dblclick', () => openWindow(icon.dataset.window));
-  });
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.angle += this.rotationSpeed;
 
-  startMenuButtons.forEach(btn => {
-    btn.addEventListener('click', () => openWindow(btn.dataset.window));
-  });
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
 
-  // Переключение меню Пуск
-  startButton.addEventListener('click', () => {
-    startMenu.classList.toggle('active');
-  });
+        this.vx *= 0.99;
+        this.vy *= 0.99;
+      }
 
-  // Закрытие окон
-  windows.forEach(win => {
-    win.querySelector('.close-btn').addEventListener('click', () => {
-      win.classList.remove('active');
-    });
-  });
-
-  // Перетаскивание окон
-  let dragData = null;
-  windows.forEach(win => {
-    const titleBar = win.querySelector('.title-bar');
-    titleBar.addEventListener('mousedown', e => {
-      dragData = {
-        win,
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: win.offsetLeft,
-        origY: win.offsetTop
-      };
-      bringToFront(win);
-      e.preventDefault();
-    });
-  });
-  document.addEventListener('mouseup', () => dragData = null);
-  document.addEventListener('mousemove', e => {
-    if (!dragData) return;
-    let newX = dragData.origX + (e.clientX - dragData.startX);
-    let newY = dragData.origY + (e.clientY - dragData.startY);
-    // Ограничения по экрану
-    newX = Math.min(Math.max(0, newX), window.innerWidth - dragData.win.offsetWidth);
-    newY = Math.min(Math.max(0, newY), window.innerHeight - dragData.win.offsetHeight - 40);
-    dragData.win.style.left = newX + 'px';
-    dragData.win.style.top = newY + 'px';
-  });
-
-  // Управление z-index
-  function bringToFront(win) {
-    let maxZ = 1;
-    windows.forEach(w => {
-      const z = parseInt(window.getComputedStyle(w).zIndex) || 1;
-      if (z > maxZ) maxZ = z;
-    });
-    win.style.zIndex = maxZ + 1;
-  }
-
-  // --- Сапёр ---
-
-  const rows = 9;
-  const cols = 9;
-  const minesCount = 10;
-  let board = [];
-  let minePositions = new Set();
-  let revealedCount = 0;
-  let flagsCount = 0;
-  let gameOver = false;
-
-  const boardElem = document.getElementById('minesweeper-board');
-  const statusElem = document.getElementById('status');
-
-  function initBoard() {
-    boardElem.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
-    boardElem.style.gridTemplateRows = `repeat(${rows}, 30px)`;
-    boardElem.innerHTML = '';
-    board = [];
-    minePositions.clear();
-    revealedCount = 0;
-    flagsCount = 0;
-    gameOver = false;
-    statusElem.textContent = '';
-
-    // Создаем клетки
-    for (let r = 0; r < rows; r++) {
-      board[r] = [];
-      for (let c = 0; c < cols; c++) {
-        const cell = document.createElement('div');
-        cell.classList.add('cell');
-        cell.dataset.row = r;
-        cell.dataset.col = c;
-        cell.oncontextmenu = e => {
-          e.preventDefault();
-          if (gameOver || cell.classList.contains('open')) return;
-          if (cell.classList.contains('flagged')) {
-            cell.classList.remove('flagged');
-            flagsCount--;
-          } else {
-            if (flagsCount < minesCount) {
-              cell.classList.add('flagged');
-              flagsCount++;
-            }
-          }
-          updateStatus();
-        };
-        cell.onclick = () => {
-          if (gameOver || cell.classList.contains('flagged') || cell.classList.contains('open')) return;
-          revealCell(r, c);
-          updateStatus();
-        };
-        boardElem.appendChild(cell);
-        board[r][c] = cell;
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.beginPath();
+        ctx.arc(0, 0, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff22';
+        ctx.fill();
+        ctx.restore();
       }
     }
 
-    // Установить мины
-    while (minePositions.size < minesCount) {
-      const pos = Math.floor(Math.random() * rows * cols);
-      minePositions.add(pos);
-    }
-  }
-
-  function revealCell(r, c) {
-    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
-    const cell = board[r][c];
-    if (cell.classList.contains('open') || cell.classList.contains('flagged')) return;
-    cell.classList.add('open');
-    revealedCount++;
-
-    const pos = r * cols + c;
-    if (minePositions.has(pos)) {
-      cell.style.backgroundColor = 'red';
-      cell.textContent = '💣';
-      gameOver = true;
-      revealAllMines();
-      statusElem.textContent = 'Вы проиграли! 😞';
-      return;
-    }
-
-    // Подсчитать количество соседних мин
-    let count = 0;
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-          if (minePositions.has(nr * cols + nc)) count++;
-        }
+    function initParticles(count = 60) {
+      particles = [];
+      for (let i = 0; i < count; i++) {
+        const r = Math.random() * 5 + 2;
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * canvas.height;
+        const vx = (Math.random() - 0.5) * 1.2;
+        const vy = (Math.random() - 0.5) * 1.2;
+        particles.push(new Particle(x, y, r, vx, vy));
       }
     }
 
-    if (count > 0) {
-      cell.textContent = count;
-      cell.style.color = getNumberColor(count);
-    } else {
-      // Если ноль, раскрыть соседние клетки рекурсивно
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          revealCell(r + dr, c + dc);
-        }
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.update();
+        p.draw();
       }
+      requestAnimationFrame(animate);
     }
 
-    checkWin();
-  }
-
-  function getNumberColor(num) {
-    switch (num) {
-      case 1: return 'blue';
-      case 2: return 'green';
-      case 3: return 'red';
-      case 4: return 'darkblue';
-      case 5: return 'brown';
-      case 6: return 'cyan';
-      case 7: return 'black';
-      case 8: return 'gray';
-      default: return 'black';
-    }
-  }
-
-  function revealAllMines() {
-    minePositions.forEach(pos => {
-      const r = Math.floor(pos / cols);
-      const c = pos % cols;
-      const cell = board[r][c];
-      if (!cell.classList.contains('open')) {
-        cell.classList.add('open');
-        cell.textContent = '💣';
-        cell.style.backgroundColor = 'red';
-      }
-    });
-  }
-
-  function checkWin() {
-    if (gameOver) return;
-    if (revealedCount === rows * cols - minesCount) {
-      gameOver = true;
-      statusElem.textContent = 'Вы выиграли! 🎉';
-      revealAllMines();
-    }
-  }
-
-  function updateStatus() {
-    statusElem.textContent = `Мин: ${minesCount} | Флагов: ${flagsCount}`;
-  }
-
-  // Инициализация при загрузке
-  initBoard();
-
-  // Открываем окно сапёра сразу для демонстрации
-  document.getElementById('minesweeper').classList.add('active');
-
-</script>
+    initParticles();
+    animate();
+  </script>
 </body>
 </html>
