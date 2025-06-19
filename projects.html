@@ -4,54 +4,73 @@
   <meta charset="UTF-8">
   <title>Выбор проекта — FENST4R</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Подключение красивого шрифта (по желанию) -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
   <style>
     body {
       background: linear-gradient(to right, #2b1055, #6a3093);
       color: #e0d0ff;
-      font-family: 'Segoe UI', sans-serif;
+      font-family: 'Poppins', 'Segoe UI', sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
       padding: 20px;
     }
 
     h1 {
       font-size: 2.5em;
-      margin-bottom: 1.2em;
+      margin-bottom: 1.5em;
       text-shadow: 0 0 20px #c78aff;
     }
 
     .project-btn {
+      width: 240px;
+      height: 60px;
       background: linear-gradient(135deg, #6a3093, #9c27b0);
       border: none;
-      padding: 15px 30px;
-      font-size: 1.2em;
+      padding: 10px 20px;
+      font-size: 1.1em;
+      font-weight: 600;
       color: white;
-      border-radius: 10px;
+      border-radius: 12px;
       margin: 10px;
       cursor: pointer;
-      transition: 0.3s ease;
-      box-shadow: 0 0 10px rgba(199, 138, 255, 0.3);
+      transition: all 0.3s ease;
+      box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
     }
 
     .project-btn:hover {
       background: linear-gradient(135deg, #8e44ad, #c78aff);
-      box-shadow: 0 0 20px rgba(199, 138, 255, 0.6);
+      box-shadow: 0 0 25px rgba(199, 138, 255, 0.6);
+      transform: scale(1.05);
     }
 
     .back {
       margin-top: 2em;
       font-size: 0.9em;
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     .back a {
       color: #e0d0ff;
       text-decoration: underline;
+    }
+
+    @media (max-width: 500px) {
+      .project-btn {
+        width: 90%;
+        font-size: 1em;
+      }
+
+      h1 {
+        font-size: 2em;
+      }
     }
   </style>
 </head>
@@ -77,7 +96,7 @@
   <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
     💻 GitSearch
   </button>
-  
+
   <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/MMP'">
     💻 MMP
   </button>
@@ -87,4 +106,3 @@
   </div>
 </body>
 </html>
-
