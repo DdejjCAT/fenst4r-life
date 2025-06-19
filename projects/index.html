@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>Выбор проекта — FENST4R</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
   <style>
     body {
       background: linear-gradient(to right, #2b1055, #6a3093);
@@ -15,8 +13,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      text-align: center;
+      text-align: left;
       min-height: 100vh;
       margin: 0;
       padding: 20px;
@@ -26,15 +23,22 @@
       font-size: 2.5em;
       margin-bottom: 1.5em;
       text-shadow: 0 0 20px #c78aff;
+      text-align: center;
+      width: 100%;
     }
 
     .project {
-      margin: 15px 0;
-      max-width: 260px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      max-width: 600px;
+      margin: 12px 0;
+      width: 100%;
     }
 
     .project-btn {
-      width: 100%;
+      flex-shrink: 0;
+      width: 200px;
       height: 60px;
       background: linear-gradient(135deg, #6a3093, #9c27b0);
       border: none;
@@ -49,7 +53,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
     }
 
     .project-btn:hover {
@@ -59,16 +62,19 @@
     }
 
     .description {
-      font-size: 0.85em;
-      margin-top: 6px;
+      font-size: 1em;
       color: #d6bbffcc;
       font-weight: 400;
+      flex-grow: 1;
     }
 
     .back {
       margin-top: 2em;
       font-size: 0.9em;
       opacity: 0.8;
+      width: 100%;
+      max-width: 600px;
+      text-align: center;
     }
 
     .back a {
@@ -76,13 +82,21 @@
       text-decoration: underline;
     }
 
-    @media (max-width: 500px) {
-      .project-btn {
-        font-size: 1em;
+    @media (max-width: 700px) {
+      .project {
+        flex-direction: column;
+        align-items: flex-start;
       }
-
-      h1 {
-        font-size: 2em;
+      .project-btn {
+        width: 100%;
+        height: 50px;
+      }
+      .description {
+        margin-top: 6px;
+        width: 100%;
+      }
+      .back {
+        text-align: center;
       }
     }
   </style>
@@ -131,7 +145,7 @@
     </button>
     <div class="description">Просто Музыкальный Плеер</div>
   </div>
-  
+
   <div class="back">
     <a href="https://fenst4r.life/">← Вернуться на главную</a>
   </div>
