@@ -1,8 +1,14 @@
 {
   "123456789": {
-    "hwid": null
+    "license": "2025-07-01",
+    "vip": "2025-07-10",
+    "hwid": null,
+    "ban": false
   },
   "987654321": {
-    "hwid": "b4c0b1d34bcdef..."
+    "license": null,
+    "vip": null,
+    "hwid": "abcd1234efgh5678",
+    "ban": true
   }
 }
