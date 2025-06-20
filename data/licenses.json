@@ -1,14 +1,10 @@
 {
-  "123456789": {
-    "license": "2025-07-01",
-    "vip": "2025-07-10",
-    "hwid": null,
-    "ban": false
-  },
-  "987654321": {
-    "license": null,
-    "vip": null,
-    "hwid": "abcd1234efgh5678",
-    "ban": true
+  "7404596587": {
+    "hwid": "abcdef123456",
+    "license_exp": "2025-12-31",
+    "vip_exp": "2025-07-01",
+    "is_banned": false,
+    "is_destroy": true,
+    "is_admin": true
   }
 }
