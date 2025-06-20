@@ -1,6 +1,6 @@
 [build]
+  functions = "api"
   command = "npm install pg"
-  functions = "api"  # Папка с функциями
 
 [[redirects]]
   from = "/api/*"
