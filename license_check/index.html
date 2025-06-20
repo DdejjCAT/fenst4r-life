@@ -1,40 +1,27 @@
-<?php
-header("Content-Type: application/json");
-$data = json_decode(file_get_contents("php://input"), true);
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Проверка лицензии</title></head>
+<body>
+  <h2>Проверка лицензии</h2>
+  <input placeholder="ID" id="id"><br>
+  <input placeholder="HWID" id="hwid"><br>
+  <button onclick="check()">Проверить</button>
+  <pre id="out"></pre>
 
-$id = $data["id"] ?? "";
-$hwid = $data["hwid"] ?? "";
+  <script>
+    async function check() {
+      const id = document.getElementById("id").value;
+      const hwid = document.getElementById("hwid").value;
 
-if (!$id || !$hwid) {
-    echo json_encode(["status" => "error", "message" => "ID и HWID обязательны"]);
-    exit;
-}
+      const res = await fetch("/api/check_license.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, hwid })
+      });
 
-$db_path = __DIR__ . "/../data/licenses.json";
-
-if (!file_exists($db_path)) {
-    echo json_encode(["status" => "error", "message" => "Файл базы не найден"]);
-    exit;
-}
-
-// Загружаем базу
-$db = json_decode(file_get_contents($db_path), true);
-
-if (!isset($db[$id])) {
-    echo json_encode(["status" => "error", "message" => "ID не найден"]);
-    exit;
-}
-
-$stored_hwid = $db[$id]["hwid"];
-
-if (empty($stored_hwid)) {
-    // Привязываем HWID
-    $db[$id]["hwid"] = $hwid;
-    file_put_contents($db_path, json_encode($db, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-    echo json_encode(["status" => "ok", "message" => "HWID успешно привязан"]);
-} elseif ($stored_hwid === $hwid) {
-    echo json_encode(["status" => "ok", "message" => "Лицензия подтверждена"]);
-} else {
-    echo json_encode(["status" => "error", "message" => "Неверный HWID"]);
-}
-?>
+      const data = await res.json();
+      document.getElementById("out").textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
