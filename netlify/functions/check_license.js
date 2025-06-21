@@ -50,12 +50,18 @@ exports.handler = async (event) => {
       };
     }
 
-    if (action === "check_vip") {
-      return {
-        statusCode: 200,
-        body: JSON.stringify(baseResponse)
-      };
-    }
+  if (action === "check_vip") {
+    return {
+      statusCode: 200,
+      body: JSON.stringify({
+        status: "ok",
+        is_vip: license.is_vip,  // <-- ЭТО ВАЖНО!
+        is_admin: license.is_admin,
+        is_banned: license.is_banned,
+        license_exp: license.expiry_date
+      })
+    };
+  }
 
     return {
       statusCode: 400,
