@@ -1,17 +1,22 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>LiteHack — FENST4R.life</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body {
       background: linear-gradient(to right, #1a0525, #4b0082);
       color: #e0d0ff;
       font-family: 'Segoe UI', sans-serif;
-      text-align: center;
       margin: 0;
-      padding: 40px 20px;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
     }
 
     h1 {
@@ -58,29 +63,28 @@
     .back a:hover {
       text-decoration: underline;
     }
+
+    .tg-link {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      text-shadow: 0 0 5px #a64cff, 0 0 10px #a64cff, 0 0 15px #a64cff;
+      transition: 0.3s;
+    }
+
+    .tg-link:hover {
+      text-shadow: 0 0 8px #d580ff, 0 0 16px #d580ff;
+    }
   </style>
 </head>
 <body>
   <h1>LiteHack</h1>
   <p>LiteHack — это бесплатный и мощный Telegram-инструмент для ежедневных задач.</p>
   <p>Подходит как для новичков, так и для опытных пользователей.</p>
-  <style>
-  .tg-link {
-    color: white;
-    text-decoration: none;
-    font-weight: bold;
-    text-shadow: 0 0 5px #a64cff, 0 0 10px #a64cff, 0 0 15px #a64cff;
-    transition: 0.3s;
-  }
 
-  .tg-link:hover {
-    text-shadow: 0 0 8px #d580ff, 0 0 16px #d580ff;
-  }
-</style>
-
-<p>🚀 Версия: <b>17</b><br>
-🔧 Автор: <a href="https://t.me/error_kill" class="tg-link" target="_blank">@error_kill</a></p>
-
+  <p>🚀 Версия: <b>17</b><br />
+    🔧 Автор: <a href="https://t.me/error_kill" class="tg-link" target="_blank">@error_kill</a>
+  </p>
 
   <button class="btn" onclick="window.location.href='https://fenst4r.life/litehack/download/'">
     ⬇ Скачать LiteHack
