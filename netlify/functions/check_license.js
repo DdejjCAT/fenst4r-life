@@ -1,4 +1,4 @@
-const fetch = require('node-fetch');
+const { Client } = require('pg');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -6,63 +6,69 @@ exports.handler = async (event) => {
   }
 
   const { user_id, hwid, action } = JSON.parse(event.body);
-  console.log(`🔍 Запрос лицензии: user_id=${user_id}, hwid=${hwid}, action=${action}`);
+  console.log(`▶️ Action: ${action}, user_id: ${user_id}, hwid: ${hwid}`);
+
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
+  });
 
   try {
-    // Загружаем JSON с лицензиями
-    const response = await fetch('https://raw.githubusercontent.com/ваш-аккаунт/репозиторий/main/licenses.json');
-    let licenses = await response.json();
+    await client.connect();
 
-    if (!licenses[user_id]) {
-      console.log(`❌ Пользователь ${user_id} не найден`);
-      return { statusCode: 404, body: JSON.stringify({ status: "error", message: "Лицензия не найдена" }) };
+    const res = await client.query('SELECT * FROM licenses WHERE user_id = $1', [user_id]);
+    if (res.rowCount === 0) {
+      return {
+        statusCode: 404,
+        body: JSON.stringify({ status: "error", message: "Лицензия не найдена" })
+      };
     }
 
-    const userLicense = licenses[user_id];
-    const now = new Date();
-    const expiryDate = new Date(userLicense.expiry);
+    const license = res.rows[0];
+    console.log("🧾 LICENSE DATA:", license);  // <-- отладка
 
-    if (expiryDate < now) {
-      console.log(`⌛ Лицензия ${user_id} истекла`);
-      return { statusCode: 403, body: JSON.stringify({ status: "error", message: "Лицензия истекла" }) };
-    }
+    // Общая структура ответа
+    const baseResponse = {
+      status: "ok",
+      is_vip: license.is_vip,
+      is_admin: license.is_admin,
+      is_banned: license.is_banned,
+      license_exp: license.expiry_date
+    };
 
-    switch (action) {
-      case 'check_license':
-        // Проверка HWID
-        if (!userLicense.allowed_hwid.includes(hwid)) {
-          console.log(`❌ HWID ${hwid} не привязан`);
-          return { statusCode: 403, body: JSON.stringify({ status: "error", message: "HWID не совпадает" }) };
-        }
+    if (action === "check_license") {
+      if (license.hwid !== hwid) {
         return {
-          statusCode: 200,
-          body: JSON.stringify({
-            status: "ok",
-            is_vip: userLicense.is_vip,
-            license_exp: userLicense.expiry,
-            is_admin: userLicense.is_admin,
-            is_banned: userLicense.is_banned || false
-          })
+          statusCode: 403,
+          body: JSON.stringify({ status: "error", message: "HWID не совпадает", hwid_match: false })
         };
+      }
 
-      case 'check_vip':
-        // VIP проверка (игнорируем HWID, если хотите, или проверяйте тоже)
-        return {
-          statusCode: 200,
-          body: JSON.stringify({
-            status: "ok",
-            is_vip: userLicense.is_vip,
-            license_exp: userLicense.expiry,
-            is_banned: userLicense.is_banned || false,
-            is_admin: userLicense.is_admin
-          })
-        };
-
-      default:
-        return { statusCode: 400, body: JSON.stringify({ status: "error", message: "Неизвестное действие" }) };
+      return {
+        statusCode: 200,
+        body: JSON.stringify({ ...baseResponse, hwid_match: true })
+      };
     }
+
+    if (action === "check_vip") {
+      return {
+        statusCode: 200,
+        body: JSON.stringify(baseResponse)
+      };
+    }
+
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ status: "error", message: "Неизвестный action" })
+    };
+
   } catch (err) {
-    console.error(`🔥 Ошибка: ${err.message}`);
-    return { statusCode: 500, body: JSON.stringify({ status: "error", message: err.message }) };
+    console.error("🔥 Ошибка:", err);
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ status: "error", message: err.message })
+    };
+  } finally {
+    await client.end();
   }
 };
