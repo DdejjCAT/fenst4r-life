@@ -1,5 +1,13 @@
 const { Client } = require('pg');
 
+// Преобразование snake_case → camelCase (например: is_vip → isVip)
+const camelize = (obj) =>
+  Object.fromEntries(
+    Object.entries(obj).map(([k, v]) =>
+      [k.replace(/_([a-z])/g, (_, char) => char.toUpperCase()), v]
+    )
+  );
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
@@ -24,45 +32,42 @@ exports.handler = async (event) => {
       };
     }
 
-    const license = res.rows[0];
+    // Преобразуем поля из snake_case в camelCase
+    const license = camelize(res.rows[0]);
     console.log("🧾 LICENSE DATA:", license);  // <-- отладка
 
-    // Общая структура ответа
     const baseResponse = {
       status: "ok",
-      is_vip: license.is_vip,
-      is_admin: license.is_admin,
-      is_banned: license.is_banned,
-      license_exp: license.expiry_date
+      isVip: license.isVip,
+      isAdmin: license.isAdmin,
+      isBanned: license.isBanned,
+      licenseExp: license.expiryDate
     };
 
+    // Проверка полной лицензии
     if (action === "check_license") {
       if (license.hwid !== hwid) {
         return {
           statusCode: 403,
-          body: JSON.stringify({ status: "error", message: "HWID не совпадает", hwid_match: false })
+          body: JSON.stringify({ status: "error", message: "HWID не совпадает", hwidMatch: false })
         };
       }
 
       return {
         statusCode: 200,
-        body: JSON.stringify({ ...baseResponse, hwid_match: true })
+        body: JSON.stringify({ ...baseResponse, hwidMatch: true })
       };
     }
 
-  if (action === "check_vip") {
-    return {
-      statusCode: 200,
-      body: JSON.stringify({
-        status: "ok",
-        is_vip: license.is_vip,  // <-- ЭТО ВАЖНО!
-        is_admin: license.is_admin,
-        is_banned: license.is_banned,
-        license_exp: license.expiry_date
-      })
-    };
-  }
+    // Проверка VIP статуса
+    if (action === "check_vip") {
+      return {
+        statusCode: 200,
+        body: JSON.stringify(baseResponse)
+      };
+    }
 
+    // Неизвестное действие
     return {
       statusCode: 400,
       body: JSON.stringify({ status: "error", message: "Неизвестный action" })
