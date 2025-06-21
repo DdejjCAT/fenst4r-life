@@ -38,8 +38,8 @@ exports.handler = async (event) => {
           statusCode: 200,
           body: JSON.stringify({
             status: "ok",
-            license_exp: userLicense.expiry,
             is_vip: userLicense.is_vip,
+            license_exp: userLicense.expiry,
             is_admin: userLicense.is_admin,
             is_banned: userLicense.is_banned || false
           })
