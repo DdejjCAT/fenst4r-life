@@ -1,72 +1,87 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Contact FENST4R</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Связь с FENST4R</title>
   <style>
-    body {
-      margin: 0;
-      padding: 0;
-      background: linear-gradient(135deg, #6a00ff, #cc66ff);
-      font-family: 'Segoe UI', sans-serif;
-      color: white;
-      overflow-x: hidden;
-      animation: fadeIn 1s ease-in;
+    /* Анимированный фон - плавный градиент */
+    @keyframes animatedBackground {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
+    body, html {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: white;
+      background: linear-gradient(270deg, #6a00ff, #cc66ff, #ff99cc, #6a00ff);
+      background-size: 800% 800%;
+      animation: animatedBackground 20s ease infinite;
+      overflow-x: hidden;
     }
 
     h1 {
       text-align: center;
-      font-size: 3em;
-      margin-top: 50px;
-      animation: fadeIn 1s ease forwards;
+      margin-top: 60px;
+      font-size: 3.2em;
+      text-shadow: 0 0 10px rgba(255, 0, 255, 0.7);
+      animation: fadeIn 1.2s ease forwards;
     }
 
     .contact-block {
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(10px);
-      border-radius: 20px;
       max-width: 600px;
-      margin: 30px auto;
-      padding: 30px;
-      box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+      background: rgba(0,0,0,0.25);
+      backdrop-filter: blur(12px);
+      margin: 40px auto 60px;
+      padding: 30px 40px;
+      border-radius: 25px;
+      box-shadow: 0 0 30px rgba(255, 0, 255, 0.3);
       animation: fadeIn 1.5s ease forwards;
       text-align: center;
     }
 
     .contact-block div {
-      margin: 15px 0;
-      font-size: 1.2em;
+      margin: 18px 0;
+      font-size: 1.25em;
+      line-height: 1.4em;
+      user-select: text;
     }
 
     a {
-      color: #ffccff;
+      color: #ffb3e6;
       text-decoration: none;
+      font-weight: 600;
     }
 
     a:hover {
       text-decoration: underline;
     }
 
+    /* Глитч-кнопка */
     .glitch-button {
       position: relative;
       display: inline-block;
-      margin-top: 20px;
-      padding: 12px 30px;
-      font-size: 1.1em;
-      font-weight: bold;
+      margin-top: 25px;
+      padding: 14px 38px;
+      font-size: 1.2em;
+      font-weight: 700;
       color: #fff;
       background: #9900ff;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       cursor: pointer;
       overflow: hidden;
-      transition: background 0.3s;
+      transition: background 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
 
     .glitch-button::before,
@@ -76,15 +91,23 @@
       top: 0; left: 0;
       width: 100%;
       height: 100%;
-      background: #ff00ff;
-      opacity: 0.2;
+      opacity: 0.25;
       mix-blend-mode: screen;
       animation: glitch 2s infinite linear;
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .glitch-button::before {
+      background: #ff00ff;
+      animation-delay: 0s;
+      clip-path: polygon(0 2%, 100% 0, 100% 25%, 0 22%);
     }
 
     .glitch-button::after {
       background: #00ffff;
       animation-delay: 1s;
+      clip-path: polygon(0 80%, 100% 85%, 100% 100%, 0 100%);
     }
 
     @keyframes glitch {
@@ -96,35 +119,42 @@
       100% { transform: translate(0); }
     }
 
+    /* Появление */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
     .footer {
       text-align: center;
-      margin: 50px 0;
-      color: #ddd;
-      font-size: 0.9em;
+      color: #e0c5f8;
+      margin-bottom: 40px;
+      font-size: 0.95em;
+      user-select: none;
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
     }
   </style>
 </head>
 <body>
-  <h1>Contact FENST4R</h1>
+  <h1>Связь с FENST4R</h1>
   <div class="contact-block">
     <div>📧 Email: <a href="mailto:fr@fenst4r.life">fr@fenst4r.life</a></div>
 
-    <div>💬 Telegram: <a href="https://t.me/error_kill" target="_blank">@error_kill</a></div>
-    <div>🌐 Telegram Unban: <a href="http://t.me/anonaskbot?start=65o0q" target="_blank">t.me/anonaskbot?start=65o0q</a></div>
+    <div>💬 Telegram / Discord: <strong>@error_kill</strong></div>
 
-    <div>🕹️ Discord: <a href="https://discord.com/users/error_kill" target="_blank">@error_kill</a></div>
+    <div>🚫 Если вы не можете написать напрямую пользователям, свяжитесь через бота: <br>
+      <a href="http://t.me/anonaskbot?start=65o0q" target="_blank">t.me/anonaskbot?start=65o0q</a>
+    </div>
 
-    <div>🟣 Other Emails:<br>
+    <div>🟣 Другие email:<br>
       <a href="mailto:fenst4r@fenst4r.life">fenst4r@fenst4r.life</a><br>
       <a href="mailto:hi@fenst4r.life">hi@fenst4r.life</a><br>
       <a href="mailto:my@fenst4r.life">my@fenst4r.life</a>
     </div>
 
-    <a href="mailto:fr@fenst4r.life">
-      <button class="glitch-button">Write Email</button>
-    </a>
+    <button class="glitch-button" onclick="location.href='mailto:fr@fenst4r.life'">Написать письмо</button>
   </div>
 
-  <div class="footer">© FENST4R — All rights reserved</div>
+  <div class="footer">© FENST4R — Все права защищены</div>
 </body>
 </html>
