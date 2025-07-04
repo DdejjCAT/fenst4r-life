@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Видео → ASCII (Ultimate)</title>
+<title>Видео → ASCII (Оптимизированный)</title>
 <style>
   :root {
     --fg: #00ff00;
@@ -100,7 +100,6 @@
 
 <script>
 (() => {
-  /* ---------- DOM */
   const $ = id=>document.getElementById(id);
   const canvas = $("asciiCanvas");
   const ctx = canvas.getContext("2d");
@@ -120,7 +119,6 @@
   const copyBtn       = $("copyBtn");
   const fileInput     = $("videoFile");
 
-  /* ---------- Presets */
   const presets = {
     std:    '@"%#*+=-:. ',
     blocks: '█▓▒░ ',
@@ -134,16 +132,13 @@
     mix:    '#¥$¤Ø%§∑≠÷+‑· ',
   };
 
-  /* ---------- State */
   let asciiChars = charsInput.value;
   let fontSize   = +fontSizeRange.value;
   let scale      = +scaleRange.value;
   let monoColor  = colorPicker.value;
   let colorMode  = false;
   let lastAscii  = '';
-
-  /* ---------- Helpers */
-  const escapeHTML = s=>s.replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;','\'':'&#39;'}[m]));
+  const aspectRatio = 0.55; // оптимальное соотношение для шрифта monospace
 
   function resize() {
     canvas.width  = innerWidth;
@@ -153,7 +148,6 @@
   }
   addEventListener('resize',resize);
 
-  /* ---------- Controls */
   presetSelect.onchange = () => {
     const key = presetSelect.value;
     if(key!=='custom'){
@@ -196,51 +190,44 @@
   };
   video.onloadedmetadata = resize;
 
-  /* ---------- Render */
   function render() {
     if(video.paused||video.ended){ requestAnimationFrame(render); return; }
 
-    const charW = Math.floor(canvas.width  / fontSize / scale);
-    const charH = Math.floor(canvas.height / (fontSize*2) / scale)*2;
+    const charW = Math.floor(canvas.width / (fontSize * scale));
+    const charH = Math.floor(canvas.height / (fontSize * aspectRatio * scale));
 
     off.width = charW;
-    off.height= charH;
-    offCtx.drawImage(video,0,0,charW,charH);
-    const data = offCtx.getImageData(0,0,charW,charH).data;
+    off.height = charH;
+    offCtx.drawImage(video, 0, 0, charW, charH);
+    const data = offCtx.getImageData(0, 0, charW, charH).data;
 
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.font = `${fontSize}px monospace`;
 
     const len = asciiChars.length-1;
-    let yPos = 0;
     let asciiStr = '';
 
-    for(let y=0;y<charH;y+=2){
+    for(let y=0;y<charH;y++){
       let rowStr = '';
-      let xPos = 0;
       for(let x=0;x<charW;x++){
-        const idx = (y*charW+x)*4;
-        const r = data[idx], g = data[idx+1], b = data[idx+2];
-        const brightness = (0.299*r+0.587*g+0.114*b);
-        const ch = asciiChars[Math.floor(brightness/255*len)];
+        const i = (y*charW + x)*4;
+        const r = data[i], g = data[i+1], b = data[i+2];
+        const brightness = 0.299*r + 0.587*g + 0.114*b;
+        const ch = asciiChars[Math.floor(brightness/255*len)] || ' ';
         if(colorMode){
           ctx.fillStyle = `rgb(${r},${g},${b})`;
-          ctx.fillText(ch, xPos, yPos);
-        }else{
+        } else {
           ctx.fillStyle = monoColor;
-          ctx.fillText(ch, xPos, yPos);
         }
-        xPos += fontSize*scale;
+        ctx.fillText(ch, x * fontSize * scale, y * fontSize * aspectRatio * scale);
         rowStr += ch;
       }
       asciiStr += rowStr + '\n';
-      yPos += fontSize*scale/2;
     }
     lastAscii = asciiStr;
     requestAnimationFrame(render);
   }
   video.onplay = () => { ctx.fillStyle = monoColor; render(); };
-
 })();
 </script>
 
