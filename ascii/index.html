@@ -5,7 +5,7 @@
 <title>Видео в ASCII</title>
 <style>
   body {
-    background: #000;
+    background: black;
     color: #0f0;
     font-family: monospace;
     white-space: pre;
@@ -18,64 +18,64 @@
 </style>
 </head>
 <body>
+
+<input type="file" id="videoFile" accept="video/*" />
 <pre id="ascii"></pre>
 
 <script>
-(async () => {
-  const video = document.createElement('video');
-  video.autoplay = true;
-  video.width = 120;
-  video.height = 90;
+const asciiChars = "@#8&$%*o!;:,. ";
 
-  // Получаем доступ к вебкамере
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-    video.srcObject = stream;
-  } catch (e) {
-    alert('Не удалось получить доступ к камере');
-    return;
-  }
+const asciiElement = document.getElementById('ascii');
 
-  // Канвас для обработки кадров
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+const video = document.createElement('video');
+video.crossOrigin = "anonymous";
+video.muted = true;
+video.playsInline = true;
+video.style.display = "none";
+document.body.appendChild(video);
 
-  canvas.width = video.width;
-  canvas.height = video.height;
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
 
-  // Символы для ASCII (чем темнее, тем "плотнее" символ)
-  const asciiChars = "@#8&$%*o!;:,. ";
+document.getElementById('videoFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  video.play();
+});
 
-  const asciiElement = document.getElementById('ascii');
+video.addEventListener('play', () => {
+  canvas.width = 120;  // Ширина ASCII вывода (регулируй)
+  canvas.height = 90;  // Высота ASCII вывода (регулируй)
+  drawAscii();
+});
 
-  function frameToAscii() {
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let ascii = '';
+function drawAscii() {
+  if (video.paused || video.ended) return;
 
-    for (let y = 0; y < canvas.height; y += 2) { // y += 2 чтобы учесть высоту символа
-      for (let x = 0; x < canvas.width; x++) {
-        const offset = (y * canvas.width + x) * 4;
-        const r = frame.data[offset];
-        const g = frame.data[offset + 1];
-        const b = frame.data[offset + 2];
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let ascii = '';
 
-        // Конвертируем в яркость
-        const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
-        const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
-        ascii += asciiChars.charAt(charIndex);
-      }
-      ascii += '\n';
+  for (let y = 0; y < canvas.height; y += 2) {
+    for (let x = 0; x < canvas.width; x++) {
+      const offset = (y * canvas.width + x) * 4;
+      const r = frame.data[offset];
+      const g = frame.data[offset + 1];
+      const b = frame.data[offset + 2];
+
+      const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+      const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
+      ascii += asciiChars.charAt(charIndex);
     }
-
-    asciiElement.textContent = ascii;
-    requestAnimationFrame(frameToAscii);
+    ascii += '\n';
   }
 
-  video.addEventListener('play', () => {
-    frameToAscii();
-  });
-})();
+  asciiElement.textContent = ascii;
+  requestAnimationFrame(drawAscii);
+}
 </script>
+
 </body>
 </html>
