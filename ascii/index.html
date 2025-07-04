@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Видео → ASCII (живой просмотр)</title>
+<title>Видео → ASCII (оптимизированный режим)</title>
 <style>
   :root {
     --fg: #00ff00;
@@ -111,12 +111,13 @@
     <option value="custom">Свои…</option>
   </select></label>
   <label>Символы <input type="text" id="charsInput" value='@"%#*+=-:. '></label>
-  <label>Шрифт <input type="range" id="fontSize" min="6" max="20" value="14"><span id="fsVal">14</span>px</label>
+  <label>Шрифт <input type="range" id="fontSize" min="6" max="20" value="12"><span id="fsVal">12</span>px</label>
   <label>Разрешение <input type="range" id="scale" min="0.5" max="2" step="0.1" value="1"><span id="scVal">1.0×</span></label>
   <label>Цвет <input type="color" id="colorPicker" value="#00ff00"></label>
   <button id="colorToggle">Цвет: OFF</button>
   <button id="copyBtn">Копия</button>
   <button id="soundToggle">Звук: ВЫКЛ</button>
+  <button id="optimizeBtn" title="Применить оптимизированные настройки">Оптимизированные настройки</button>
 </div>
 
 <script>
@@ -136,7 +137,6 @@
   });
   document.body.appendChild(video);
 
-  // Контролы
   const presetSelect = $("presetSelect"),
     charsInput = $("charsInput"),
     fontSizeR = $("fontSize"),
@@ -147,7 +147,8 @@
     colorBtn = $("colorToggle"),
     copyBtn = $("copyBtn"),
     fileIn = $("videoFile"),
-    soundToggle = $("soundToggle");
+    soundToggle = $("soundToggle"),
+    optimizeBtn = $("optimizeBtn");
 
   const presets = {
     std: '@"%#*+=-:. ',
@@ -224,6 +225,23 @@
   soundToggle.onclick = () => {
     video.muted = !video.muted;
     soundToggle.textContent = "Звук: " + (video.muted ? "ВЫКЛ" : "ВКЛ");
+  };
+
+  optimizeBtn.onclick = () => {
+    // Оптимизированные настройки
+    asciiChars = '@"%#*+=-:. '; // читаемый и простой набор
+    charsInput.value = asciiChars;
+    fontSize = 12;
+    fontSizeR.value = fontSize;
+    fsVal.textContent = fontSize;
+    scale = 1;
+    scaleR.value = scale;
+    scVal.textContent = scale.toFixed(1) + "×";
+    colorMode = false;
+    colorBtn.textContent = "Цвет: OFF";
+    colorBtn.classList.remove("active");
+    ctx.fillStyle = monoColor;
+    resize();
   };
 
   video.onloadedmetadata = resize;
