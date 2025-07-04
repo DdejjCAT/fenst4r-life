@@ -2,105 +2,190 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Видео в ASCII (крупнее и растяжение)</title>
+<title>Видео в ASCII — Кастомизация</title>
 <style>
-  body {
+  body, html {
+    margin: 0; padding: 0; height: 100%;
     background: black;
     color: #0f0;
     font-family: monospace;
-    white-space: pre;
-    font-size: 12px;    /* Шрифт крупнее */
-    line-height: 12px;
-    margin: 0;
-    overflow-x: hidden;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #controls {
+    background: #111;
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    color: #0f0;
+  }
+  label {
+    font-size: 14px;
+  }
+  input[type="text"] {
+    font-family: monospace;
+    font-size: 14px;
+    background: black;
+    color: #0f0;
+    border: 1px solid #0f0;
+    padding: 4px 8px;
+    width: 220px;
+  }
+  input[type="range"] {
+    cursor: pointer;
+  }
+  input[type="color"] {
+    cursor: pointer;
+    width: 36px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    background: transparent;
   }
   #ascii {
+    flex-grow: 1;
+    white-space: pre;
+    overflow: auto;
+    padding: 5px;
     user-select: none;
-    max-width: 100vw;
-    overflow-x: auto;
   }
   #videoFile {
-    position: fixed;
-    top: 5px;
-    left: 5px;
-    z-index: 10;
     background: #111;
     color: #0f0;
     border: 1px solid #0f0;
     padding: 5px;
+    cursor: pointer;
   }
 </style>
 </head>
 <body>
 
-<input type="file" id="videoFile" accept="video/*" />
+<div id="controls">
+  <label>Видео: <input type="file" id="videoFile" accept="video/*"></label>
+  <label>Символы ASCII:
+    <input type="text" id="charsInput" title="Введите символы для ASCII от темного к светлому" 
+           value="@#8&$%*o!;:,. " />
+  </label>
+  <label>Размер шрифта:
+    <input type="range" id="fontSizeRange" min="6" max="20" value="12" />
+    <span id="fontSizeValue">12</span> px
+  </label>
+  <label>Цвет текста:
+    <input type="color" id="colorPicker" value="#00ff00" />
+  </label>
+</div>
 
 <pre id="ascii"></pre>
 
 <script>
-const asciiChars = "@#8&$%*o!;:,. ";
+(() => {
+  const asciiElement = document.getElementById('ascii');
+  const videoFile = document.getElementById('videoFile');
+  const charsInput = document.getElementById('charsInput');
+  const fontSizeRange = document.getElementById('fontSizeRange');
+  const fontSizeValue = document.getElementById('fontSizeValue');
+  const colorPicker = document.getElementById('colorPicker');
 
-const asciiElement = document.getElementById('ascii');
+  let asciiChars = charsInput.value;
+  let fontSize = parseInt(fontSizeRange.value);
+  let color = colorPicker.value;
 
-const video = document.createElement('video');
-video.crossOrigin = "anonymous";
-video.muted = true;
-video.playsInline = true;
-video.style.display = "none";
-document.body.appendChild(video);
+  const video = document.createElement('video');
+  video.crossOrigin = "anonymous";
+  video.muted = true;
+  video.playsInline = true;
+  video.style.display = "none";
+  document.body.appendChild(video);
 
-const canvas = document.createElement('canvas');
-const ctx = canvas.getContext('2d');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
 
-let asciiWidth = 160;   // ширина ASCII (больше для крупного вывода)
-let asciiHeight;
+  let asciiWidth;
+  let asciiHeight;
 
-document.getElementById('videoFile').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  video.src = url;
-  video.play();
-});
-
-video.addEventListener('loadedmetadata', () => {
-  // Рассчитаем высоту исходя из пропорций видео, но с учётом того,
-  // что высота ASCII-сообщения выводится с шагом 2 пикселя (y += 2)
-  const aspectRatio = video.videoHeight / video.videoWidth;
-  asciiHeight = Math.floor(asciiWidth * aspectRatio);
-  canvas.width = asciiWidth;
-  canvas.height = asciiHeight;
-});
-
-video.addEventListener('play', () => {
-  drawAscii();
-});
-
-function drawAscii() {
-  if (video.paused || video.ended) return;
-
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  let ascii = '';
-
-  // y += 2, чтобы вертикальное "растяжение" было нормальным
-  for (let y = 0; y < canvas.height; y += 2) {
-    for (let x = 0; x < canvas.width; x++) {
-      const offset = (y * canvas.width + x) * 4;
-      const r = frame.data[offset];
-      const g = frame.data[offset + 1];
-      const b = frame.data[offset + 2];
-
-      const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
-      const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
-      ascii += asciiChars.charAt(charIndex);
-    }
-    ascii += '\n';
+  function resizeAsciiDimensions() {
+    // Рассчитаем, сколько символов по ширине в зависимости от размера шрифта и ширины окна
+    asciiWidth = Math.floor(window.innerWidth / fontSize);
+    // Высота символа примерно в 2 раза больше ширины, поэтому высота будет с шагом 2
+    asciiHeight = Math.floor(window.innerHeight / (fontSize * 2)) * 2;
+    canvas.width = asciiWidth;
+    canvas.height = asciiHeight;
   }
 
-  asciiElement.textContent = ascii;
-  requestAnimationFrame(drawAscii);
-}
+  // При загрузке метаданных видео рассчитываем высоту с учетом пропорций видео
+  video.addEventListener('loadedmetadata', () => {
+    // Мы растягиваем под весь экран, поэтому игнорируем пропорции видео,
+    // если хочешь можно добавить ограничение по пропорциям
+    resizeAsciiDimensions();
+  });
+
+  // При ресайзе окна пересчитываем размеры
+  window.addEventListener('resize', () => {
+    resizeAsciiDimensions();
+  });
+
+  videoFile.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    video.play();
+  });
+
+  charsInput.addEventListener('input', e => {
+    asciiChars = e.target.value.length > 0 ? e.target.value : " @#8&$%*o!;:,. ";
+  });
+
+  fontSizeRange.addEventListener('input', e => {
+    fontSize = parseInt(e.target.value);
+    fontSizeValue.textContent = fontSize;
+    asciiElement.style.fontSize = fontSize + "px";
+    asciiElement.style.lineHeight = fontSize + "px";
+    resizeAsciiDimensions();
+  });
+
+  colorPicker.addEventListener('input', e => {
+    color = e.target.value;
+    asciiElement.style.color = color;
+  });
+
+  function drawAscii() {
+    if (video.paused || video.ended) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let ascii = '';
+
+    // y += 2 для вертикального растяжения (символы не квадратные)
+    for (let y = 0; y < canvas.height; y += 2) {
+      for (let x = 0; x < canvas.width; x++) {
+        const offset = (y * canvas.width + x) * 4;
+        const r = frame.data[offset];
+        const g = frame.data[offset + 1];
+        const b = frame.data[offset + 2];
+
+        const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+        const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
+        ascii += asciiChars.charAt(charIndex);
+      }
+      ascii += '\n';
+    }
+
+    asciiElement.textContent = ascii;
+    requestAnimationFrame(drawAscii);
+  }
+
+  video.addEventListener('play', () => {
+    asciiElement.style.fontSize = fontSize + "px";
+    asciiElement.style.lineHeight = fontSize + "px";
+    asciiElement.style.color = color;
+    resizeAsciiDimensions();
+    drawAscii();
+  });
+})();
 </script>
 
 </body>
