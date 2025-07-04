@@ -1,243 +1,185 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<title>Видео в ASCII с цветом символов</title>
+<meta charset="UTF-8">
+<title>Видео ➜ ASCII (полная кастомизация)</title>
 <style>
-  body, html {
-    margin: 0; padding: 0; height: 100%;
-    background: black;
-    font-family: monospace;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+  :root {
+    --fg: #0f0;
+    --bg: #000;
   }
-  #controls {
-    background: #111;
-    padding: 10px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    color: #0f0;
-    user-select: none;
-  }
-  label {
-    font-size: 14px;
-  }
-  input[type="text"] {
-    font-family: monospace;
-    font-size: 14px;
-    background: black;
-    color: #0f0;
-    border: 1px solid #0f0;
-    padding: 4px 8px;
-    width: 200px;
-  }
-  input[type="range"] {
-    cursor: pointer;
-  }
-  input[type="color"] {
-    cursor: pointer;
-    width: 36px;
-    height: 26px;
-    padding: 0;
-    border: none;
-    background: transparent;
-  }
-  button {
-    background: #111;
-    color: #0f0;
-    border: 1px solid #0f0;
-    padding: 6px 12px;
-    cursor: pointer;
-    font-size: 14px;
-    user-select: none;
-  }
-  button.active {
-    background: #0f0;
-    color: black;
-  }
-  #ascii {
-    flex-grow: 1;
-    white-space: pre;
-    overflow: auto;
-    padding: 5px;
-    user-select: none;
-    color: #0f0;
-  }
-  #videoFile {
-    background: #111;
-    color: #0f0;
-    border: 1px solid #0f0;
-    padding: 5px;
-    cursor: pointer;
-  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:monospace;overflow:hidden;display:flex;flex-direction:column}
+  #controls{background:#111;padding:10px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;user-select:none}
+  label{font-size:14px}
+  input[type="text"],select,button{font-family:monospace;font-size:14px;background:#000;color:var(--fg);border:1px solid var(--fg);padding:4px 8px}
+  input[type="range"]{cursor:pointer}
+  input[type="color"]{cursor:pointer;width:36px;height:26px;border:none;background:transparent;padding:0}
+  button{cursor:pointer}
+  button.active{background:var(--fg);color:#000}
+  #ascii{flex:1;white-space:pre;overflow:auto;padding:6px;font-size:14px;line-height:14px}
 </style>
 </head>
 <body>
 
 <div id="controls">
   <label>Видео: <input type="file" id="videoFile" accept="video/*"></label>
-  <label>Символы ASCII:
-    <input type="text" id="charsInput" title="Введите символы для ASCII от темного к светлому" 
-           value='@"%#*+=-:. ' />
+
+  <label>Пресет:
+    <select id="presetSelect">
+      <option value='@"%#*+=-:. '>Стандарт (10 симв.)</option>
+      <option value='█▓▒░ '>Блоки</option>
+      <option value='$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`&#39;. '>Классика ANSI (70+)</option>
+      <option value='@#. '>Минимал</option>
+      <option value='custom'>Свои…</option>
+    </select>
   </label>
-  <label>Размер шрифта:
-    <input type="range" id="fontSizeRange" min="6" max="20" value="14" />
-    <span id="fontSizeValue">14</span> px
-  </label>
-  <label>Цвет текста:
-    <input type="color" id="colorPicker" value="#00ff00" />
-  </label>
-  <button id="colorModeBtn" title="Цвет символов по оригинальному цвету видео">Цвет символов по видео: OFF</button>
+
+  <label>Символы: <input type="text" id="charsInput" value='@"%#*+=-:. ' title="От самого тёмного к самому светлому"></label>
+
+  <label>Шрифт: <input type="range" id="fontSize" min="6" max="20" value="14"><span id="fsVal">14</span> px</label>
+
+  <label>Разрешение: <input type="range" id="scale" min="0.5" max="2" step="0.1" value="1"><span id="scVal">1.0×</span></label>
+
+  <label>Цвет: <input type="color" id="colorPicker" value="#00ff00"></label>
+
+  <button id="colorToggle">Цвет по видео: OFF</button>
+  <button id="copyBtn">Скопировать</button>
 </div>
 
 <pre id="ascii"></pre>
 
 <script>
 (() => {
-  const asciiElement = document.getElementById('ascii');
-  const videoFile = document.getElementById('videoFile');
-  const charsInput = document.getElementById('charsInput');
-  const fontSizeRange = document.getElementById('fontSizeRange');
-  const fontSizeValue = document.getElementById('fontSizeValue');
-  const colorPicker = document.getElementById('colorPicker');
-  const colorModeBtn = document.getElementById('colorModeBtn');
+  /* ‑‑‑ DOM ---------------------------------------------------------- */
+  const el = id => document.getElementById(id);
+  const ascii     = el('ascii');
+  const vFile     = el('videoFile');
+  const presetSel = el('presetSelect');
+  const charsIn   = el('charsInput');
+  const fSize     = el('fontSize');
+  const fsVal     = el('fsVal');
+  const scaleR    = el('scale');
+  const scVal     = el('scVal');
+  const colorPick = el('colorPicker');
+  const colorBtn  = el('colorToggle');
+  const copyBtn   = el('copyBtn');
 
-  let asciiChars = charsInput.value;
-  let fontSize = parseInt(fontSizeRange.value);
-  let color = colorPicker.value;
-  let colorMode = false; // false — один цвет; true — цвет по пикселям
+  /* ‑‑‑ state -------------------------------------------------------- */
+  let asciiChars = charsIn.value;
+  let fontSize   = +fSize.value;
+  let scale      = +scaleR.value;
+  let monoColor  = colorPick.value;
+  let colorMode  = false;    // false → один цвет, true → цвет по пикселям
 
-  const video = document.createElement('video');
-  video.crossOrigin = "anonymous";
-  video.muted = true;
-  video.playsInline = true;
-  video.style.display = "none";
+  /* ‑‑‑ presets map -------------------------------------------------- */
+  const presets = {
+    '@"%#*+=-:. ': '@"%#*+=-:. ',
+    '█▓▒░ ':        '█▓▒░ ',
+    '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'._ ': '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'._ ',
+    '@#. ':         '@#. '
+  };
+
+  /* ‑‑‑ video & canvas ---------------------------------------------- */
+  const video  = Object.assign(document.createElement('video'), {muted:true,playsInline:true,crossOrigin:'anonymous',style:'display:none'});
   document.body.appendChild(video);
-
   const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx    = canvas.getContext('2d');
 
-  let asciiWidth;
-  let asciiHeight;
+  let wChar, hChar; // canvas size in characters
 
-  function resizeAsciiDimensions() {
-    asciiWidth = Math.floor(window.innerWidth / fontSize);
-    asciiHeight = Math.floor(window.innerHeight / (fontSize * 2)) * 2;
-    canvas.width = asciiWidth;
-    canvas.height = asciiHeight;
+  /* ‑‑‑ helpers ------------------------------------------------------ */
+  const escapeHTML = str => str.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+  function resize() {
+    wChar = Math.floor(window.innerWidth / fontSize * scale);
+    hChar = Math.floor(window.innerHeight / (fontSize*2) * scale)*2;
+    canvas.width  = wChar;
+    canvas.height = hChar;
   }
 
-  window.addEventListener('resize', () => {
-    resizeAsciiDimensions();
-  });
+  /* ‑‑‑ controls listeners ------------------------------------------ */
+  presetSel.onchange = () => {
+    const val = presetSel.value;
+    if (val !== 'custom') {
+      charsIn.value = presets[val];
+      asciiChars    = charsIn.value;
+    }
+  };
 
-  videoFile.addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    video.src = url;
-    video.play();
-  });
+  charsIn.oninput = () => asciiChars = charsIn.value || '@"%#*+=-:. ';
 
-  charsInput.addEventListener('input', e => {
-    asciiChars = e.target.value.length > 0 ? e.target.value : '@"%#*+=-:. ';
-  });
+  fSize.oninput = () => {
+    fontSize = +fSize.value; fsVal.textContent = fontSize;
+    ascii.style.fontSize = ascii.style.lineHeight = fontSize+'px';
+    resize();
+  };
 
-  fontSizeRange.addEventListener('input', e => {
-    fontSize = parseInt(e.target.value);
-    fontSizeValue.textContent = fontSize;
-    asciiElement.style.fontSize = fontSize + "px";
-    asciiElement.style.lineHeight = fontSize + "px";
-    resizeAsciiDimensions();
-  });
+  scaleR.oninput = () => { scale = +scaleR.value; scVal.textContent = scale.toFixed(1)+'×'; resize(); };
 
-  colorPicker.addEventListener('input', e => {
-    color = e.target.value;
-    if (!colorMode) asciiElement.style.color = color;
-  });
+  colorPick.oninput = () => { monoColor = colorPick.value; if(!colorMode) ascii.style.color = monoColor; };
 
-  colorModeBtn.addEventListener('click', () => {
+  colorBtn.onclick = () => {
     colorMode = !colorMode;
-    if (colorMode) {
-      colorModeBtn.textContent = 'Цвет символов по видео: ON';
-      colorModeBtn.classList.add('active');
-      asciiElement.style.color = null; // сброс одноцветного цвета
-    } else {
-      colorModeBtn.textContent = 'Цвет символов по видео: OFF';
-      colorModeBtn.classList.remove('active');
-      asciiElement.style.color = color;
-    }
-  });
+    colorBtn.textContent = `Цвет по видео: ${colorMode?'ON':'OFF'}`;
+    colorBtn.classList.toggle('active',colorMode);
+    ascii.style.color = colorMode ? '' : monoColor;
+  };
 
-  function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;")
-               .replace(/</g, "&lt;")
-               .replace(/>/g, "&gt;");
-  }
+  copyBtn.onclick = () => {
+    const textToCopy = ascii.innerText || ascii.textContent;
+    navigator.clipboard.writeText(textToCopy)
+      .then(()=>copyBtn.textContent='✔ Скопировано')
+      .catch(()=>copyBtn.textContent='Ошибка копирования')
+      .finally(()=>setTimeout(()=>copyBtn.textContent='Скопировать',1500));
+  };
 
-  function drawAscii() {
-    if (video.paused || video.ended) return;
+  window.onresize = resize;
 
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let ascii = '';
+  vFile.onchange = e=>{
+    const file = e.target.files[0]; if(!file) return;
+    video.src = URL.createObjectURL(file); video.play();
+  };
 
-    if (!colorMode) {
-      // Одноцветный режим (простой текст)
-      for (let y = 0; y < canvas.height; y += 2) {
-        for (let x = 0; x < canvas.width; x++) {
-          const offset = (y * canvas.width + x) * 4;
-          const r = frame.data[offset];
-          const g = frame.data[offset + 1];
-          const b = frame.data[offset + 2];
+  video.onloadedmetadata = resize;
+  video.onplay = () => { ascii.style.color = monoColor; draw(); };
 
-          const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
-          const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
-          ascii += asciiChars.charAt(charIndex);
+  /* ‑‑‑ рендер ------------------------------------------------------- */
+  const draw = () => {
+    if(video.paused||video.ended) return;
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const len  = asciiChars.length-1;
+    let html='';
+    if(!colorMode){
+      let row='';
+      for(let y=0;y<hChar;y+=2){
+        row='';
+        for(let x=0;x<wChar;x++){
+          const i=(y*wChar+x)*4;
+          const bright=(data[i]*0.299+data[i+1]*0.587+data[i+2]*0.114);
+          row+=asciiChars[~~(bright/255*len)];
         }
-        ascii += '\n';
+        html+=row+'\n';
       }
-      asciiElement.textContent = ascii;
-
-    } else {
-      // Цветной режим - оборачиваем каждый символ в <span style="color:#xxxxxx">
-      ascii = '<span style="white-space: pre; font-family: monospace;">';
-      for (let y = 0; y < canvas.height; y += 2) {
-        for (let x = 0; x < canvas.width; x++) {
-          const offset = (y * canvas.width + x) * 4;
-          const r = frame.data[offset];
-          const g = frame.data[offset + 1];
-          const b = frame.data[offset + 2];
-
-          const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
-          const charIndex = Math.floor((brightness / 255) * (asciiChars.length - 1));
-          const char = asciiChars.charAt(charIndex);
-
-          const colorHex = `rgb(${r},${g},${b})`;
-          // Экранируем спецсимволы HTML
-          const safeChar = escapeHtml(char);
-          ascii += `<span style="color:${colorHex}">${safeChar}</span>`;
+      ascii.textContent=html;
+    }else{
+      html='<span style="white-space:pre">';
+      for(let y=0;y<hChar;y+=2){
+        for(let x=0;x<wChar;x++){
+          const i=(y*wChar+x)*4;
+          const r=data[i],g=data[i+1],b=data[i+2];
+          const bright=(r*0.299+g*0.587+b*0.114);
+          const ch=escapeHTML(asciiChars[~~(bright/255*len)]);
+          html+=`<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
         }
-        ascii += '<br>';
+        html+='<br>';
       }
-      ascii += '</span>';
-
-      asciiElement.innerHTML = ascii;
+      html+='</span>';
+      ascii.innerHTML=html;
     }
-
-    requestAnimationFrame(drawAscii);
-  }
-
-  video.addEventListener('play', () => {
-    asciiElement.style.fontSize = fontSize + "px";
-    asciiElement.style.lineHeight = fontSize + "px";
-    if (!colorMode) asciiElement.style.color = color;
-    resizeAsciiDimensions();
-    drawAscii();
-  });
+    requestAnimationFrame(draw);
+  };
 })();
 </script>
 
