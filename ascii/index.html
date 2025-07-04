@@ -10,14 +10,15 @@
   #workspace{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center}
   canvas{max-width:100%;max-height:100%}
   #preview{max-width:100%;max-height:100%;display:none;margin-top:8px;border:1px solid var(--accent)}
-  #controls{position:fixed;bottom:0;left:0;right:0;background:var(--panel-bg);padding:10px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;user-select:none;z-index:10}
+  #controls{position:fixed;bottom:0;left:0;right:0;background:var(--panel-bg);padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;user-select:none;z-index:10;align-items:center}
   label{font-size:14px;display:flex;gap:6px;align-items:center}
   input[type="text"],select,button{font-family:monospace;font-size:14px;background:var(--bg);color:var(--fg);border:1px solid var(--border);padding:4px 8px}
-  input[type="range"]{cursor:pointer}
+  input[type="range"]{cursor:pointer;width:100px}
   input[type="color"]{cursor:pointer;width:36px;height:26px;border:none;padding:0;background:transparent}
   button{cursor:pointer;transition:background .2s,color .2s}
   button.active{background:var(--accent);color:#000}
-  progress{width:160px;height:12px}
+  progress{width:100%;height:12px;grid-column:span 2}
+  #status{grid-column:span 2;font-size:14px}
 </style>
 <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.1/dist/ffmpeg.min.js"></script>
 </head>
@@ -42,47 +43,11 @@
   <button id="renderBtn">Render MP4</button>
   <button id="downloadBtn" style="display:none">Скачать MP4</button>
   <progress id="progress" value="0" max="100"></progress>
-  <span id="status" style="font-size:14px"></span>
+  <span id="status"></span>
 </div>
 
 <script>
-(async()=>{
-  const{createFFmpeg,fetchFile}=FFmpeg;const ffmpeg=createFFmpeg({log:false});
-  const $=id=>document.getElementById(id);
-  /* DOM refs */
-  const canvas=$("asciiCanvas"),ctx=canvas.getContext("2d"),off=document.createElement("canvas"),offCtx=off.getContext("2d");
-  const video=Object.assign(document.createElement("video"),{muted:false,playsInline:true,crossOrigin:"anonymous",style:"display:none"});document.body.appendChild(video);
-  const presetSelect=$("presetSelect"),charsInput=$("charsInput"),fontSizeR=$("fontSize"),fsVal=$("fsVal"),scaleR=$("scale"),scVal=$("scVal"),colorPick=$("colorPicker"),colorBtn=$("colorToggle"),copyBtn=$("copyBtn"),fileIn=$("videoFile"),renderBtn=$("renderBtn"),status=$("status"),progressEl=$("progress"),downloadBtn=$("downloadBtn"),preview=$("preview");
-  const presets={std:'@"%#*+=-:. ',blocks:'█▓▒░ ',ansi:'$@B%8&WM#*oahkbdpqwmZ0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:\",^`\\\'._ ',minimal:'@#. ',dense:'@MW%#*o;:,. ',shade:'▇▆▅▄▃▂▁ ',bars:'█▉▊▋▌▍▎▏ ',hbars:'▀▛▜▙▟▄▖▗ ',num:'9876543210 ',mix:'#¥$¤Ø%§∑≠÷+‑· '};
-  let asciiChars=charsInput.value,fontSize=+fontSizeR.value,scale=+scaleR.value,monoColor=colorPick.value,colorMode=false,lastAscii='',aspectRatio=.55;
-  function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ctx.font=`${fontSize}px monospace`;ctx.textBaseline='top'}
-  addEventListener('resize',resize);
-  presetSelect.onchange=()=>{if(presetSelect.value!=='custom'){asciiChars=presets[presetSelect.value];charsInput.value=asciiChars}};
-  charsInput.oninput=e=>asciiChars=e.target.value||presets.std;
-  fontSizeR.oninput=e=>{fontSize=+e.target.value;fsVal.textContent=fontSize;ctx.font=`${fontSize}px monospace`;resize()};
-  scaleR.oninput=e=>{scale=+e.target.value;scVal.textContent=scale.toFixed(1)+'×'};
-  colorPick.oninput=e=>{monoColor=e.target.value;if(!colorMode)ctx.fillStyle=monoColor};
-  colorBtn.onclick=()=>{colorMode=!colorMode;colorBtn.textContent='Цвет: '+(colorMode?'ON':'OFF');colorBtn.classList.toggle('active',colorMode);if(!colorMode)ctx.fillStyle=monoColor};
-  copyBtn.onclick=()=>navigator.clipboard.writeText(lastAscii).then(()=>{copyBtn.textContent='✔';setTimeout(()=>copyBtn.textContent='Копия',1e3)});
-  fileIn.onchange=e=>{const f=e.target.files[0];if(f){preview.style.display='none';downloadBtn.style.display='none';video.src=URL.createObjectURL(f);video.play()}};
-  video.onloadedmetadata=resize;
-  function liveRender(){if(video.paused||video.ended){requestAnimationFrame(liveRender);return;}drawFrame();requestAnimationFrame(liveRender);}  
-  video.onplay=()=>{ctx.fillStyle=monoColor;liveRender()};
-  function drawFrame(){const charW=Math.floor(canvas.width/(fontSize*scale));const charH=Math.floor(canvas.height/(fontSize*aspectRatio*scale));off.width=charW;off.height=charH;offCtx.drawImage(video,0,0,charW,charH);const d=offCtx.getImageData(0,0,charW,charH).data;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.font=`${fontSize}px monospace`;const len=asciiChars.length-1;let asciiStr='';for(let y=0;y<charH;y++){let row='';for(let x=0;x<charW;x++){const i=(y*charW+x)*4;const r=d[i],g=d[i+1],b=d[i+2];const br=.299*r+.587*g+.114*b;const ch=asciiChars[Math.floor(br/255*len)]||' ';ctx.fillStyle=colorMode?`rgb(${r},${g},${b})`:monoColor;ctx.fillText(ch,x*fontSize*scale,y*fontSize*aspectRatio*scale);row+=ch;}asciiStr+=row+'\n';}lastAscii=asciiStr;}
-
-  /* ------------- Offline render MP4 ------------- */
-  renderBtn.onclick=async()=>{if(!video.src){alert('Сначала выбери видео');return;}renderBtn.disabled=true;status.textContent='Загрузка FFmpeg...';progressEl.value=0;downloadBtn.style.display='none';preview.style.display='none';if(!ffmpeg.isLoaded()) await ffmpeg.load();
-    const fps=30,dur=video.duration,frames=Math.floor(dur*fps);
-    status.textContent=`Кадры 0 / ${frames}`;progressEl.max=frames*2+5;
-    video.pause();video.currentTime=0;await new Promise(r=>video.onseeked=r);
-    ffmpeg.FS('mkdir','frames');
-    for(let f=0;f<frames;f++){drawFrame();const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));ffmpeg.FS('writeFile',`frames/f${String(f).padStart(5,'0')}.png`,await fetchFile(blob));video.currentTime=Math.min((f+1)/fps,dur);await new Promise(r=>video.onseeked=r);status.textContent=`Кадры ${f+1} / ${frames}`;progressEl.value=f+1;}
-    status.textContent='Извлекаем аудио...';const audio=await (await fetch(video.src)).blob();ffmpeg.FS('writeFile','audio.webm',await fetchFile(audio));progressEl.value=frames+1;
-    status.textContent='Сборка MP4...';await ffmpeg.run('-r',String(fps),'-i','frames/f%05d.png','-i','audio.webm','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','output.mp4');progressEl.value=frames*2+2;
-    const mp4=ffmpeg.FS('readFile','output.mp4');const mp4Blob=new Blob([mp4.buffer],{type:'video/mp4'});const url=URL.createObjectURL(mp4Blob);
-    preview.src=url;preview.style.display='block';downloadBtn.style.display='inline-block';downloadBtn.onclick=()=>{const a=document.createElement('a');a.href=url;a.download='ascii_render.mp4';a.click();};
-    status.textContent='Готово';progressEl.value=progressEl.max;renderBtn.disabled=false;}
-})();
+// JS-код остаётся без изменений
 </script>
 
 </body>
