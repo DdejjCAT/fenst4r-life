@@ -11,11 +11,7 @@
       --glow: rgba(255, 79, 216, 0.7);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       height: 100%;
@@ -35,8 +31,7 @@
 
     canvas {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       pointer-events: none;
       z-index: 0;
     }
@@ -53,8 +48,8 @@
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translate(-50%, -60%); }
-      to   { opacity: 1; transform: translate(-50%, -50%); }
+      from { opacity: 0; transform: translate(-50%, -60%);} 
+      to   { opacity: 1; transform: translate(-50%, -50%);} 
     }
 
     h1 {
@@ -62,8 +57,8 @@
       color: var(--accent);
       text-shadow: 0 0 20px var(--glow);
       margin-bottom: 2rem;
-      position: relative;
       display: inline-block;
+      position: relative;
     }
 
     .letter {
@@ -75,8 +70,9 @@
       cursor: grab;
       user-select: none;
       z-index: 2;
+      transform: translate(-50%, -50%);
+      will-change: transform, left, top;
     }
-
     .letter:active { cursor: grabbing; }
 
     .btn-grid {
@@ -89,7 +85,7 @@
     }
 
     .btn {
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255,255,255,0.07);
       border: 2px solid var(--accent);
       padding: 1.2rem;
       font-size: 1.3rem;
@@ -100,23 +96,13 @@
       box-shadow: 0 0 10px var(--glow);
       backdrop-filter: blur(5px);
       z-index: 1;
+      position: relative;
     }
+    .btn:hover   { transform: scale(1.05); box-shadow: 0 0 25px var(--glow); background-color: rgba(255,79,216,0.2);} 
+    .btn:active  { transform: scale(0.97); box-shadow: 0 0 15px var(--glow);} 
 
-    .btn:hover {
-      transform: scale(1.05);
-      box-shadow: 0 0 25px var(--glow);
-      background-color: rgba(255, 79, 216, 0.2);
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-      box-shadow: 0 0 15px var(--glow);
-    }
-
-    @media (max-width: 600px) {
-      h1 { font-size: 2rem; }
-      .letter { font-size: 2rem; }
-      .btn { font-size: 1.1rem; padding: 1rem; }
+    @media (max-width:600px){
+      h1{font-size:2rem;} .letter{font-size:2rem;} .btn{font-size:1.1rem;padding:1rem;}
     }
   </style>
 </head>
@@ -136,157 +122,200 @@
   </div>
 
   <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-    let letters = [];
-    let bounds = { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+  /** -------------- utils & globals -------------- */
+  const canvas = document.getElementById('canvas');
+  const ctx     = canvas.getContext('2d');
+  let particles = [];
+  let letters   = [];
+  let buttonRects = [];
+  let bounds   = {left:0, right:window.innerWidth, top:0, bottom:window.innerHeight};
 
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      bounds.right = canvas.width;
-      bounds.bottom = canvas.height;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+  /** -------------- resize / bounds -------------- */
+  function resizeCanvas(){
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    bounds.right  = canvas.width;
+    bounds.bottom = canvas.height;
+    updateButtonRects();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
 
-    class Particle {
-      constructor(x, y, r, vx, vy) {
-        this.x = x;
-        this.y = y;
-        this.r = r;
-        this.vx = vx;
-        this.vy = vy;
-        this.angle = Math.random() * Math.PI * 2;
-        this.rotationSpeed = (Math.random() - 0.5) * 0.05;
-      }
+  function updateButtonRects(){
+    buttonRects = Array.from(document.querySelectorAll('.btn')).map(btn=>btn.getBoundingClientRect());
+  }
 
-      update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.angle += this.rotationSpeed;
+  /** -------------- FlyingLetter -------------- */
+  class FlyingLetter{
+    constructor(el){
+      this.el = el;
+      const rect = el.getBoundingClientRect();
+      this.w = rect.width; this.h = rect.height;
+      this.radius = Math.max(this.w, this.h)/2;
+      this.x = rect.left + this.w/2 + window.scrollX;
+      this.y = rect.top +  this.h/2 + window.scrollY;
+      this.vx = (Math.random()-0.5)*20;
+      this.vy = (Math.random()-0.5)*20;
+      this.rotation = 0;
+      this.rotationSpeed = (Math.random()-0.5)*0.3;
+      this.dragging=false;
+      this.offX=0; this.offY=0;
+      this.updatePosition();
 
-        if (this.x - this.r < bounds.left || this.x + this.r > bounds.right) this.vx *= -1;
-        if (this.y - this.r < bounds.top || this.y + this.r > bounds.bottom) this.vy *= -1;
-
-        this.vx *= 0.99;
-        this.vy *= 0.99;
-      }
-
-      draw() {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.angle);
-        ctx.beginPath();
-        ctx.arc(0, 0, this.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff22';
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    function initParticles(count = 60) {
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        const r = Math.random() * 5 + 2;
-        const x = Math.random() * canvas.width;
-        const y = Math.random() * canvas.height;
-        const vx = (Math.random() - 0.5) * 1.2;
-        const vy = (Math.random() - 0.5) * 1.2;
-        particles.push(new Particle(x, y, r, vx, vy));
-      }
-    }
-
-    class FlyingLetter {
-      constructor(element) {
-        this.el = element;
-        const rect = element.getBoundingClientRect();
-        this.x = rect.left + rect.width / 2 + window.scrollX;
-        this.y = rect.top + rect.height / 2 + window.scrollY;
-        this.vx = (Math.random() - 0.5) * 10;
-        this.vy = (Math.random() - 0.5) * 10;
-        this.rotation = 0;
-        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
-        this.dragging = false;
-        this.offsetX = 0;
-        this.offsetY = 0;
+      el.addEventListener('pointerdown', e=>{
+        this.dragging=true;
+        this.offX = e.clientX - this.x;
+        this.offY = e.clientY - this.y;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointerup', e=>{
+        this.dragging=false;
+        el.releasePointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', e=>{
+        if(!this.dragging) return;
+        this.x = e.clientX - this.offX;
+        this.y = e.clientY - this.offY;
+        this.vx = e.movementX;
+        this.vy = e.movementY;
         this.updatePosition();
+      });
+    }
 
-        element.addEventListener('mousedown', (e) => {
-          this.dragging = true;
-          this.offsetX = e.clientX - this.x;
-          this.offsetY = e.clientY - this.y;
-        });
+    updatePosition(){
+      this.el.style.left = this.x+'px';
+      this.el.style.top  = this.y+'px';
+      this.el.style.transform = `translate(-50%, -50%) rotate(${this.rotation}rad)`;
+    }
 
-        document.addEventListener('mouseup', () => {
-          this.dragging = false;
-        });
+    handleWallCollision(){
+      if (this.x - this.radius < bounds.left){ this.x = bounds.left + this.radius; this.vx *= -0.9; }
+      if (this.x + this.radius > bounds.right){ this.x = bounds.right - this.radius; this.vx *= -0.9; }
+      if (this.y - this.radius < bounds.top){ this.y = bounds.top + this.radius; this.vy *= -0.9; }
+      if (this.y + this.radius > bounds.bottom){ this.y = bounds.bottom - this.radius; this.vy *= -0.9; }
+    }
 
-        document.addEventListener('mousemove', (e) => {
-          if (this.dragging) {
-            this.x = e.clientX - this.offsetX;
-            this.y = e.clientY - this.offsetY;
-            this.vx = e.movementX;
-            this.vy = e.movementY;
-            this.updatePosition();
+    handleButtonCollision(){
+      for(const rect of buttonRects){
+        // nearest point in rect to circle center
+        const nearestX = Math.max(rect.left, Math.min(this.x, rect.right));
+        const nearestY = Math.max(rect.top,  Math.min(this.y, rect.bottom));
+        const dx = this.x - nearestX;
+        const dy = this.y - nearestY;
+        if (dx*dx + dy*dy < this.radius*this.radius){
+          // push out along smallest penetration axis
+          if(Math.abs(dx) > Math.abs(dy)){
+            // left/right collision
+            this.vx *= -0.9;
+            this.x += dx>0? (this.radius-Math.abs(dx)) : -(this.radius-Math.abs(dx));
+          }else{
+            // top/bottom collision
+            this.vy *= -0.9;
+            this.y += dy>0? (this.radius-Math.abs(dy)) : -(this.radius-Math.abs(dy));
           }
-        });
-      }
-
-      updatePosition() {
-        this.el.style.left = this.x + 'px';
-        this.el.style.top = this.y + 'px';
-        this.el.style.transform = `translate(-50%, -50%) rotate(${this.rotation}rad)`;
-      }
-
-      update() {
-        if (!this.dragging) {
-          this.x += this.vx;
-          this.y += this.vy;
-          this.rotation += this.rotationSpeed;
-
-          if (this.x < bounds.left || this.x > bounds.right) this.vx *= -1;
-          if (this.y < bounds.top || this.y > bounds.bottom) this.vy *= -1;
-
-          this.vx *= 0.98;
-          this.vy *= 0.98;
-          this.updatePosition();
         }
       }
     }
 
-    function explodeLogo() {
-      const logo = document.getElementById('logo');
-      const text = logo.textContent.replace(/\s+/g, '');
-      logo.style.visibility = 'hidden';
-
-      letters = text.split('').map((char, index) => {
-        const span = document.createElement('span');
-        span.textContent = char;
-        span.className = 'letter';
-        document.body.appendChild(span);
-        return new FlyingLetter(span);
-      });
+    updatePhysics(){
+      this.vy += 0.25; // gravity
+      this.x += this.vx;
+      this.y += this.vy;
+      this.rotation += this.rotationSpeed;
+      this.handleWallCollision();
+      this.handleButtonCollision();
+      this.vx *= 0.985;
+      this.vy *= 0.985;
+      this.updatePosition();
     }
+  }
 
-    let clickCount = 0;
-    document.getElementById('logo').addEventListener('click', () => {
-      clickCount++;
-      if (clickCount >= 5) explodeLogo();
+  /** -------------- letter‑letter collisions -------------- */
+  function resolveLetterCollisions(){
+    for(let i=0;i<letters.length;i++){
+      for(let j=i+1;j<letters.length;j++){
+        const a=letters[i], b=letters[j];
+        const dx=b.x-a.x, dy=b.y-a.y;
+        const dist = Math.hypot(dx,dy);
+        const minDist = a.radius + b.radius;
+        if(dist>0 && dist < minDist){
+          const nx = dx/dist, ny = dy/dist;
+          const overlap = minDist - dist;
+          // separate
+          a.x -= nx*overlap/2; a.y -= ny*overlap/2;
+          b.x += nx*overlap/2; b.y += ny*overlap/2;
+          // bounce (elastic, equal mass)
+          const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
+          const vn = dvx*nx + dvy*ny;
+          if(vn>0) continue;
+          const restitution = 0.9;
+          const impulse = (-(1+restitution)*vn)/2;
+          a.vx -= impulse*nx; a.vy -= impulse*ny;
+          b.vx += impulse*nx; b.vy += impulse*ny;
+        }
+      }
+    }
+  }
+
+  /** -------------- background particles -------------- */
+  class Particle{
+    constructor(x,y,r,vx,vy){
+      this.x=x; this.y=y; this.r=r; this.vx=vx; this.vy=vy;
+      this.angle=Math.random()*Math.PI*2; this.vr=(Math.random()-0.5)*0.05;
+    }
+    update(){
+      this.x+=this.vx; this.y+=this.vy; this.angle+=this.vr;
+      if(this.x-this.r<bounds.left||this.x+this.r>bounds.right) this.vx*=-1;
+      if(this.y-this.r<bounds.top||this.y+this.r>bounds.bottom) this.vy*=-1;
+      this.vx*=0.99; this.vy*=0.99;
+    }
+    draw(){
+      ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(this.angle);
+      ctx.beginPath(); ctx.arc(0,0,this.r,0,Math.PI*2);
+      ctx.fillStyle="#ffffff22"; ctx.fill(); ctx.restore();
+    }
+  }
+  function initParticles(count=60){
+    particles=[];
+    for(let i=0;i<count;i++){
+      const r=Math.random()*5+2;
+      const x=Math.random()*canvas.width;
+      const y=Math.random()*canvas.height;
+      const vx=(Math.random()-0.5)*1.2;
+      const vy=(Math.random()-0.5)*1.2;
+      particles.push(new Particle(x,y,r,vx,vy));
+    }
+  }
+
+  /** -------------- explosion & setup -------------- */
+  function explodeLogo(){
+    const logo = document.getElementById('logo');
+    const text = logo.textContent.replace(/\s+/g,'');
+    const rect = logo.getBoundingClientRect();
+    logo.style.visibility='hidden';
+    letters = text.split('').map((ch,i)=>{
+      const span=document.createElement('span'); span.textContent=ch; span.className='letter';
+      document.body.appendChild(span);
+      const offset = (i - text.length/2)*30;
+      span.style.left = (rect.left + rect.width/2 + offset)+'px';
+      span.style.top  = (rect.top  + rect.height/2)+'px';
+      return new FlyingLetter(span);
     });
+  }
+  let clicks=0;
+  document.getElementById('logo').addEventListener('click',()=>{ if(++clicks>=5) explodeLogo(); });
 
-    function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach(p => {
-        p.update();
-        p.draw();
-      });
-      letters.forEach(l => l.update());
-      requestAnimationFrame(animate);
-    }
-    initParticles();
-    animate();
+  /** -------------- main loop -------------- */
+  function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{p.update(); p.draw();});
+    letters.forEach(l=>l.updatePhysics());
+    if(letters.length>1) resolveLetterCollisions();
+    requestAnimationFrame(animate);
+  }
+
+  initParticles();
+  animate();
   </script>
 </body>
 </html>
