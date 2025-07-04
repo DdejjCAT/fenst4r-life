@@ -73,16 +73,11 @@
       color: var(--accent);
       text-shadow: 0 0 20px var(--glow);
       cursor: grab;
-      transition: opacity 0.6s ease;
       user-select: none;
       z-index: 2;
     }
 
     .letter:active { cursor: grabbing; }
-
-    .life { transition: opacity 1s ease; }
-
-    .hidden { opacity: 0; pointer-events: none; }
 
     .btn-grid {
       display: grid;
@@ -202,7 +197,96 @@
         particles.push(new Particle(x, y, r, vx, vy));
       }
     }
+
+    class FlyingLetter {
+      constructor(element) {
+        this.el = element;
+        const rect = element.getBoundingClientRect();
+        this.x = rect.left + rect.width / 2 + window.scrollX;
+        this.y = rect.top + rect.height / 2 + window.scrollY;
+        this.vx = (Math.random() - 0.5) * 10;
+        this.vy = (Math.random() - 0.5) * 10;
+        this.rotation = 0;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.2;
+        this.dragging = false;
+        this.offsetX = 0;
+        this.offsetY = 0;
+        this.updatePosition();
+
+        element.addEventListener('mousedown', (e) => {
+          this.dragging = true;
+          this.offsetX = e.clientX - this.x;
+          this.offsetY = e.clientY - this.y;
+        });
+
+        document.addEventListener('mouseup', () => {
+          this.dragging = false;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+          if (this.dragging) {
+            this.x = e.clientX - this.offsetX;
+            this.y = e.clientY - this.offsetY;
+            this.vx = e.movementX;
+            this.vy = e.movementY;
+            this.updatePosition();
+          }
+        });
+      }
+
+      updatePosition() {
+        this.el.style.left = this.x + 'px';
+        this.el.style.top = this.y + 'px';
+        this.el.style.transform = `translate(-50%, -50%) rotate(${this.rotation}rad)`;
+      }
+
+      update() {
+        if (!this.dragging) {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.rotation += this.rotationSpeed;
+
+          if (this.x < bounds.left || this.x > bounds.right) this.vx *= -1;
+          if (this.y < bounds.top || this.y > bounds.bottom) this.vy *= -1;
+
+          this.vx *= 0.98;
+          this.vy *= 0.98;
+          this.updatePosition();
+        }
+      }
+    }
+
+    function explodeLogo() {
+      const logo = document.getElementById('logo');
+      const text = logo.textContent.replace(/\s+/g, '');
+      logo.style.visibility = 'hidden';
+
+      letters = text.split('').map((char, index) => {
+        const span = document.createElement('span');
+        span.textContent = char;
+        span.className = 'letter';
+        document.body.appendChild(span);
+        return new FlyingLetter(span);
+      });
+    }
+
+    let clickCount = 0;
+    document.getElementById('logo').addEventListener('click', () => {
+      clickCount++;
+      if (clickCount >= 5) explodeLogo();
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      letters.forEach(l => l.update());
+      requestAnimationFrame(animate);
+    }
     initParticles();
+    animate();
   </script>
 </body>
 </html>
