@@ -72,6 +72,7 @@
       z-index: 2;
       transform: translate(-50%, -50%);
       will-change: transform, left, top;
+      transition: left 0.8s ease, top 0.8s ease, transform 0.8s ease;
     }
     .letter:active { cursor: grabbing; }
 
@@ -104,6 +105,36 @@
     @media (max-width:600px){
       h1{font-size:2rem;} .letter{font-size:2rem;} .btn{font-size:1.1rem;padding:1rem;}
     }
+
+    #errorBox {
+      display:none; 
+      position:fixed; 
+      top:50%; 
+      left:50%; 
+      transform:translate(-50%,-50%);
+      z-index:10; 
+      text-align:center; 
+      color:var(--text); 
+      font-size:1.5rem; 
+      background-color:rgba(0,0,0,0.6); 
+      padding:2rem; 
+      border-radius:20px; 
+      box-shadow:0 0 30px var(--glow); 
+      backdrop-filter:blur(10px);
+      user-select:none;
+    }
+    #errorBox p {
+      margin-bottom:1.5rem;
+    }
+    #fixButton {
+      padding:1rem 2rem; 
+      font-size:1.2rem; 
+      color:white; 
+      background-color:orange; 
+      border:none; 
+      border-radius:12px; 
+      cursor:pointer;
+    }
   </style>
 </head>
 <body>
@@ -121,20 +152,23 @@
     </div>
   </div>
 
-  <script>
-  /** -------------- utils & globals -------------- */
-  const canvas = document.getElementById('canvas');
-  const ctx     = canvas.getContext('2d');
-  let particles = [];
-  let letters   = [];
-  let buttonRects = [];
-  let bounds   = {left:0, right:window.innerWidth, top:0, bottom:window.innerHeight};
+  <div id="errorBox">
+    <p>ну и нахуя ты сломал это?)))<br>иди теперь чини</p>
+    <button id="fixButton">Починить</button>
+  </div>
 
-  /** -------------- resize / bounds -------------- */
+  <script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let letters = [];
+  let buttonRects = [];
+  let bounds = {left:0, right:window.innerWidth, top:0, bottom:window.innerHeight};
+
   function resizeCanvas(){
-    canvas.width  = window.innerWidth;
+    canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
-    bounds.right  = canvas.width;
+    bounds.right = canvas.width;
     bounds.bottom = canvas.height;
     updateButtonRects();
   }
@@ -145,7 +179,6 @@
     buttonRects = Array.from(document.querySelectorAll('.btn')).map(btn=>btn.getBoundingClientRect());
   }
 
-  /** -------------- FlyingLetter -------------- */
   class FlyingLetter{
     constructor(el){
       this.el = el;
@@ -153,7 +186,7 @@
       this.w = rect.width; this.h = rect.height;
       this.radius = Math.max(this.w, this.h)/2;
       this.x = rect.left + this.w/2 + window.scrollX;
-      this.y = rect.top +  this.h/2 + window.scrollY;
+      this.y = rect.top + this.h/2 + window.scrollY;
       this.vx = (Math.random()-0.5)*20;
       this.vy = (Math.random()-0.5)*20;
       this.rotation = 0;
@@ -184,7 +217,7 @@
 
     updatePosition(){
       this.el.style.left = this.x+'px';
-      this.el.style.top  = this.y+'px';
+      this.el.style.top = this.y+'px';
       this.el.style.transform = `translate(-50%, -50%) rotate(${this.rotation}rad)`;
     }
 
@@ -197,19 +230,15 @@
 
     handleButtonCollision(){
       for(const rect of buttonRects){
-        // nearest point in rect to circle center
         const nearestX = Math.max(rect.left, Math.min(this.x, rect.right));
-        const nearestY = Math.max(rect.top,  Math.min(this.y, rect.bottom));
+        const nearestY = Math.max(rect.top, Math.min(this.y, rect.bottom));
         const dx = this.x - nearestX;
         const dy = this.y - nearestY;
         if (dx*dx + dy*dy < this.radius*this.radius){
-          // push out along smallest penetration axis
           if(Math.abs(dx) > Math.abs(dy)){
-            // left/right collision
             this.vx *= -0.9;
             this.x += dx>0? (this.radius-Math.abs(dx)) : -(this.radius-Math.abs(dx));
           }else{
-            // top/bottom collision
             this.vy *= -0.9;
             this.y += dy>0? (this.radius-Math.abs(dy)) : -(this.radius-Math.abs(dy));
           }
@@ -218,6 +247,7 @@
     }
 
     updatePhysics(){
+      if(this.dragging) return; // no physics when dragging
       this.vy += 0.25; // gravity
       this.x += this.vx;
       this.y += this.vy;
@@ -230,21 +260,19 @@
     }
   }
 
-  /** -------------- letter‑letter collisions -------------- */
   function resolveLetterCollisions(){
-    for(let i=0;i<letters.length;i++){
-      for(let j=i+1;j<letters.length;j++){
+    for(let i=0; i<letters.length; i++){
+      for(let j=i+1; j<letters.length; j++){
         const a=letters[i], b=letters[j];
         const dx=b.x-a.x, dy=b.y-a.y;
         const dist = Math.hypot(dx,dy);
         const minDist = a.radius + b.radius;
-        if(dist>0 && dist < minDist){
+        if(dist > 0 && dist < minDist){
           const nx = dx/dist, ny = dy/dist;
           const overlap = minDist - dist;
-          // separate
           a.x -= nx*overlap/2; a.y -= ny*overlap/2;
           b.x += nx*overlap/2; b.y += ny*overlap/2;
-          // bounce (elastic, equal mass)
+
           const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
           const vn = dvx*nx + dvy*ny;
           if(vn>0) continue;
@@ -257,7 +285,6 @@
     }
   }
 
-  /** -------------- background particles -------------- */
   class Particle{
     constructor(x,y,r,vx,vy){
       this.x=x; this.y=y; this.r=r; this.vx=vx; this.vy=vy;
@@ -287,30 +314,81 @@
     }
   }
 
-  /** -------------- explosion & setup -------------- */
+  // Explosion & setup
+  let originalLogoText = "";
+  let originalLogoRect = null;
+  let exploded = false;
+
   function explodeLogo(){
+    if(exploded) return;
+    exploded = true;
     const logo = document.getElementById('logo');
-    const text = logo.textContent.replace(/\s+/g,'');
-    const rect = logo.getBoundingClientRect();
-    logo.style.visibility='hidden';
-    letters = text.split('').map((ch,i)=>{
-      const span=document.createElement('span'); span.textContent=ch; span.className='letter';
+    originalLogoText = logo.textContent.replace(/\s+/g,'');
+    originalLogoRect = logo.getBoundingClientRect();
+    logo.style.visibility = 'hidden';
+    letters = originalLogoText.split('').map((ch,i)=>{
+      const span = document.createElement('span');
+      span.textContent = ch;
+      span.className = 'letter';
       document.body.appendChild(span);
-      const offset = (i - text.length/2)*30;
-      span.style.left = (rect.left + rect.width/2 + offset)+'px';
-      span.style.top  = (rect.top  + rect.height/2)+'px';
+      const offset = (i - originalLogoText.length/2) * 30;
+      span.style.left = (originalLogoRect.left + originalLogoRect.width/2 + offset) + 'px';
+      span.style.top = (originalLogoRect.top + originalLogoRect.height/2) + 'px';
       return new FlyingLetter(span);
     });
+    document.getElementById('errorBox').style.display = 'block';
   }
-  let clicks=0;
-  document.getElementById('logo').addEventListener('click',()=>{ if(++clicks>=5) explodeLogo(); });
 
-  /** -------------- main loop -------------- */
+  function fixLogo(){
+    if(!exploded) return;
+    document.getElementById('errorBox').style.display = 'none';
+    const logo = document.getElementById('logo');
+    logo.style.visibility = 'visible';
+
+    // Animate letters back to original positions & remove after animation
+    letters.forEach((letter, i) => {
+      const offset = (i - originalLogoText.length/2) * 30;
+      const targetX = originalLogoRect.left + originalLogoRect.width/2 + offset;
+      const targetY = originalLogoRect.top + originalLogoRect.height/2;
+
+      letter.dragging = false; // stop dragging
+      letter.vx = 0;
+      letter.vy = 0;
+      letter.rotationSpeed = 0;
+      letter.rotation = 0;
+
+      // Use transition for smooth animation (CSS transitions on left/top/transform already set)
+      letter.el.style.left = targetX + 'px';
+      letter.el.style.top = targetY + 'px';
+      letter.el.style.transform = `translate(-50%, -50%) rotate(0rad)`;
+    });
+
+    // After animation (say 900ms), remove letters from DOM and reset variables
+    setTimeout(() => {
+      letters.forEach(letter => {
+        letter.el.remove();
+      });
+      letters = [];
+      exploded = false;
+    }, 900);
+  }
+
+  let clicks = 0;
+  document.getElementById('logo').addEventListener('click', () => {
+    clicks++;
+    if(clicks >= 5) {
+      explodeLogo();
+      clicks = 0;
+    }
+  });
+
+  document.getElementById('fixButton').addEventListener('click', fixLogo);
+
   function animate(){
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    particles.forEach(p=>{p.update(); p.draw();});
-    letters.forEach(l=>l.updatePhysics());
-    if(letters.length>1) resolveLetterCollisions();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    letters.forEach(l => l.updatePhysics());
+    if(letters.length > 1) resolveLetterCollisions();
     requestAnimationFrame(animate);
   }
 
