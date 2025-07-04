@@ -2,184 +2,149 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Видео ➜ ASCII (полная кастомизация)</title>
+<title>Цветной ASCII (оптимизация)</title>
 <style>
-  :root {
-    --fg: #0f0;
-    --bg: #000;
+  html,body {
+    margin: 0; padding: 0;
+    background: black;
+    overflow: hidden;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:monospace;overflow:hidden;display:flex;flex-direction:column}
-  #controls{background:#111;padding:10px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;user-select:none}
-  label{font-size:14px}
-  input[type="text"],select,button{font-family:monospace;font-size:14px;background:#000;color:var(--fg);border:1px solid var(--fg);padding:4px 8px}
-  input[type="range"]{cursor:pointer}
-  input[type="color"]{cursor:pointer;width:36px;height:26px;border:none;background:transparent;padding:0}
-  button{cursor:pointer}
-  button.active{background:var(--fg);color:#000}
-  #ascii{flex:1;white-space:pre;overflow:auto;padding:6px;font-size:14px;line-height:14px}
+  #controls {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.8);
+    padding: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: #0f0;
+    font-family: monospace;
+    z-index: 10;
+  }
+  input, select {
+    background: black;
+    color: #0f0;
+    border: 1px solid #0f0;
+    padding: 4px;
+    font-family: monospace;
+  }
+  canvas {
+    display: block;
+  }
 </style>
 </head>
 <body>
 
 <div id="controls">
   <label>Видео: <input type="file" id="videoFile" accept="video/*"></label>
-
-  <label>Пресет:
-    <select id="presetSelect">
-      <option value='@"%#*+=-:. '>Стандарт (10 симв.)</option>
-      <option value='█▓▒░ '>Блоки</option>
-      <option value='$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`&#39;. '>Классика ANSI (70+)</option>
-      <option value='@#. '>Минимал</option>
-      <option value='custom'>Свои…</option>
-    </select>
-  </label>
-
-  <label>Символы: <input type="text" id="charsInput" value='@"%#*+=-:. ' title="От самого тёмного к самому светлому"></label>
-
-  <label>Шрифт: <input type="range" id="fontSize" min="6" max="20" value="14"><span id="fsVal">14</span> px</label>
-
-  <label>Разрешение: <input type="range" id="scale" min="0.5" max="2" step="0.1" value="1"><span id="scVal">1.0×</span></label>
-
-  <label>Цвет: <input type="color" id="colorPicker" value="#00ff00"></label>
-
-  <button id="colorToggle">Цвет по видео: OFF</button>
-  <button id="copyBtn">Скопировать</button>
+  <label>Символы: <input type="text" id="chars" value="@%#*+=-:. "></label>
+  <label>Размер шрифта: <input type="range" id="fontSize" min="6" max="20" value="12"> <span id="fsVal">12</span>px</label>
+  <label>Масштаб: <input type="range" id="scale" min="0.5" max="2" step="0.1" value="1"> <span id="scaleVal">1</span>x</label>
 </div>
 
-<pre id="ascii"></pre>
+<canvas id="asciiCanvas"></canvas>
 
 <script>
 (() => {
-  /* ‑‑‑ DOM ---------------------------------------------------------- */
-  const el = id => document.getElementById(id);
-  const ascii     = el('ascii');
-  const vFile     = el('videoFile');
-  const presetSel = el('presetSelect');
-  const charsIn   = el('charsInput');
-  const fSize     = el('fontSize');
-  const fsVal     = el('fsVal');
-  const scaleR    = el('scale');
-  const scVal     = el('scVal');
-  const colorPick = el('colorPicker');
-  const colorBtn  = el('colorToggle');
-  const copyBtn   = el('copyBtn');
+  const canvas = document.getElementById('asciiCanvas');
+  const ctx = canvas.getContext('2d');
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.crossOrigin = 'anonymous';
+  video.style.display = 'none';
+  document.body.appendChild(video);
 
-  /* ‑‑‑ state -------------------------------------------------------- */
-  let asciiChars = charsIn.value;
-  let fontSize   = +fSize.value;
-  let scale      = +scaleR.value;
-  let monoColor  = colorPick.value;
-  let colorMode  = false;    // false → один цвет, true → цвет по пикселям
-
-  /* ‑‑‑ presets map -------------------------------------------------- */
-  const presets = {
-    '@"%#*+=-:. ': '@"%#*+=-:. ',
-    '█▓▒░ ':        '█▓▒░ ',
-    '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'._ ': '$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'._ ',
-    '@#. ':         '@#. '
+  const controls = {
+    videoFile: document.getElementById('videoFile'),
+    chars: document.getElementById('chars'),
+    fontSize: document.getElementById('fontSize'),
+    scale: document.getElementById('scale'),
+    fsVal: document.getElementById('fsVal'),
+    scaleVal: document.getElementById('scaleVal'),
   };
 
-  /* ‑‑‑ video & canvas ---------------------------------------------- */
-  const video  = Object.assign(document.createElement('video'), {muted:true,playsInline:true,crossOrigin:'anonymous',style:'display:none'});
-  document.body.appendChild(video);
-  const canvas = document.createElement('canvas');
-  const ctx    = canvas.getContext('2d');
+  let asciiChars = controls.chars.value;
+  let fontSize = +controls.fontSize.value;
+  let scale = +controls.scale.value;
 
-  let wChar, hChar; // canvas size in characters
+  const offscreen = document.createElement('canvas');
+  const offCtx = offscreen.getContext('2d');
 
-  /* ‑‑‑ helpers ------------------------------------------------------ */
-  const escapeHTML = str => str.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-
-  function resize() {
-    wChar = Math.floor(window.innerWidth / fontSize * scale);
-    hChar = Math.floor(window.innerHeight / (fontSize*2) * scale)*2;
-    canvas.width  = wChar;
-    canvas.height = hChar;
+  function updateSize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.font = `${fontSize}px monospace`;
+    ctx.textBaseline = 'top';
   }
 
-  /* ‑‑‑ controls listeners ------------------------------------------ */
-  presetSel.onchange = () => {
-    const val = presetSel.value;
-    if (val !== 'custom') {
-      charsIn.value = presets[val];
-      asciiChars    = charsIn.value;
+  window.addEventListener('resize', updateSize);
+
+  controls.fontSize.addEventListener('input', () => {
+    fontSize = +controls.fontSize.value;
+    controls.fsVal.textContent = fontSize;
+    updateSize();
+  });
+
+  controls.scale.addEventListener('input', () => {
+    scale = +controls.scale.value;
+    controls.scaleVal.textContent = scale;
+    updateSize();
+  });
+
+  controls.chars.addEventListener('input', () => {
+    asciiChars = controls.chars.value || '@%#*+=-:. ';
+  });
+
+  controls.videoFile.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.play();
     }
-  };
+  });
 
-  charsIn.oninput = () => asciiChars = charsIn.value || '@"%#*+=-:. ';
+  video.addEventListener('loadedmetadata', () => {
+    updateSize();
+  });
 
-  fSize.oninput = () => {
-    fontSize = +fSize.value; fsVal.textContent = fontSize;
-    ascii.style.fontSize = ascii.style.lineHeight = fontSize+'px';
-    resize();
-  };
+  function draw() {
+    if (video.paused || video.ended) return;
 
-  scaleR.oninput = () => { scale = +scaleR.value; scVal.textContent = scale.toFixed(1)+'×'; resize(); };
+    const charWidth = Math.floor(canvas.width / fontSize / scale);
+    const charHeight = Math.floor(canvas.height / (fontSize * 2) / scale) * 2;
 
-  colorPick.oninput = () => { monoColor = colorPick.value; if(!colorMode) ascii.style.color = monoColor; };
+    offscreen.width = charWidth;
+    offscreen.height = charHeight;
 
-  colorBtn.onclick = () => {
-    colorMode = !colorMode;
-    colorBtn.textContent = `Цвет по видео: ${colorMode?'ON':'OFF'}`;
-    colorBtn.classList.toggle('active',colorMode);
-    ascii.style.color = colorMode ? '' : monoColor;
-  };
+    offCtx.drawImage(video, 0, 0, charWidth, charHeight);
+    const frame = offCtx.getImageData(0, 0, charWidth, charHeight).data;
 
-  copyBtn.onclick = () => {
-    const textToCopy = ascii.innerText || ascii.textContent;
-    navigator.clipboard.writeText(textToCopy)
-      .then(()=>copyBtn.textContent='✔ Скопировано')
-      .catch(()=>copyBtn.textContent='Ошибка копирования')
-      .finally(()=>setTimeout(()=>copyBtn.textContent='Скопировать',1500));
-  };
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = `${fontSize}px monospace`;
 
-  window.onresize = resize;
+    const len = asciiChars.length - 1;
 
-  vFile.onchange = e=>{
-    const file = e.target.files[0]; if(!file) return;
-    video.src = URL.createObjectURL(file); video.play();
-  };
+    for (let y = 0; y < charHeight; y += 2) {
+      for (let x = 0; x < charWidth; x++) {
+        const i = (y * charWidth + x) * 4;
+        const r = frame[i], g = frame[i + 1], b = frame[i + 2];
+        const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+        const char = asciiChars[Math.floor((brightness / 255) * len)];
 
-  video.onloadedmetadata = resize;
-  video.onplay = () => { ascii.style.color = monoColor; draw(); };
-
-  /* ‑‑‑ рендер ------------------------------------------------------- */
-  const draw = () => {
-    if(video.paused||video.ended) return;
-    ctx.drawImage(video,0,0,canvas.width,canvas.height);
-    const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
-    const len  = asciiChars.length-1;
-    let html='';
-    if(!colorMode){
-      let row='';
-      for(let y=0;y<hChar;y+=2){
-        row='';
-        for(let x=0;x<wChar;x++){
-          const i=(y*wChar+x)*4;
-          const bright=(data[i]*0.299+data[i+1]*0.587+data[i+2]*0.114);
-          row+=asciiChars[~~(bright/255*len)];
-        }
-        html+=row+'\n';
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillText(char, x * fontSize * scale, y * fontSize * scale / 2);
       }
-      ascii.textContent=html;
-    }else{
-      html='<span style="white-space:pre">';
-      for(let y=0;y<hChar;y+=2){
-        for(let x=0;x<wChar;x++){
-          const i=(y*wChar+x)*4;
-          const r=data[i],g=data[i+1],b=data[i+2];
-          const bright=(r*0.299+g*0.587+b*0.114);
-          const ch=escapeHTML(asciiChars[~~(bright/255*len)]);
-          html+=`<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
-        }
-        html+='<br>';
-      }
-      html+='</span>';
-      ascii.innerHTML=html;
     }
+
     requestAnimationFrame(draw);
-  };
+  }
+
+  video.addEventListener('play', () => {
+    updateSize();
+    draw();
+  });
 })();
 </script>
 
