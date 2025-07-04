@@ -49,17 +49,12 @@
       transform: translate(-50%, -50%);
       text-align: center;
       animation: fadeIn 1.5s ease;
+      user-select: none;
     }
 
     @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translate(-50%, -60%);
-      }
-      to {
-        opacity: 1;
-        transform: translate(-50%, -50%);
-      }
+      from { opacity: 0; transform: translate(-50%, -60%); }
+      to   { opacity: 1; transform: translate(-50%, -50%); }
     }
 
     h1 {
@@ -67,7 +62,27 @@
       color: var(--accent);
       text-shadow: 0 0 20px var(--glow);
       margin-bottom: 2rem;
+      position: relative;
+      display: inline-block;
     }
+
+    .letter {
+      position: absolute;
+      display: inline-block;
+      font-size: 3rem;
+      color: var(--accent);
+      text-shadow: 0 0 20px var(--glow);
+      cursor: grab;
+      transition: opacity 0.6s ease;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .letter:active { cursor: grabbing; }
+
+    .life { transition: opacity 1s ease; }
+
+    .hidden { opacity: 0; pointer-events: none; }
 
     .btn-grid {
       display: grid;
@@ -89,6 +104,7 @@
       transition: all 0.3s ease;
       box-shadow: 0 0 10px var(--glow);
       backdrop-filter: blur(5px);
+      z-index: 1;
     }
 
     .btn:hover {
@@ -103,14 +119,9 @@
     }
 
     @media (max-width: 600px) {
-      h1 {
-        font-size: 2rem;
-      }
-
-      .btn {
-        font-size: 1.1rem;
-        padding: 1rem;
-      }
+      h1 { font-size: 2rem; }
+      .letter { font-size: 2rem; }
+      .btn { font-size: 1.1rem; padding: 1rem; }
     }
   </style>
 </head>
@@ -118,7 +129,7 @@
   <canvas id="canvas"></canvas>
 
   <div class="menu">
-    <h1>FENST4R.life</h1>
+    <h1 id="logo">FENST4R.life</h1>
     <div class="btn-grid">
       <button class="btn" onclick="location.href='fenst4r/'">Fenst4r</button>
       <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
@@ -130,6 +141,7 @@
   </div>
 
   <script>
+    /* ------------ background particles ------------ */
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     let particles = [];
@@ -138,33 +150,23 @@
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
     }
-
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
     class Particle {
       constructor(x, y, r, vx, vy) {
-        this.x = x;
-        this.y = y;
-        this.r = r;
-        this.vx = vx;
-        this.vy = vy;
+        this.x = x; this.y = y; this.r = r;
+        this.vx = vx; this.vy = vy;
         this.angle = Math.random() * Math.PI * 2;
         this.rotationSpeed = (Math.random() - 0.5) * 0.05;
       }
-
       update() {
-        this.x += this.vx;
-        this.y += this.vy;
+        this.x += this.vx; this.y += this.vy;
         this.angle += this.rotationSpeed;
-
         if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
         if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-
-        this.vx *= 0.99;
-        this.vy *= 0.99;
+        this.vx *= 0.99; this.vy *= 0.99;
       }
-
       draw() {
         ctx.save();
         ctx.translate(this.x, this.y);
@@ -188,18 +190,169 @@
         particles.push(new Particle(x, y, r, vx, vy));
       }
     }
+    initParticles();
 
-    function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const p of particles) {
-        p.update();
-        p.draw();
+    /* ------------ interactive letters ------------ */
+    const GRAVITY = 0.25;
+    const logo = document.getElementById('logo');
+    const fullText = 'FENST4R';
+    const suffixText = '.life';
+    let clickCount = 0;
+    let exploded = false;
+    let letters = []; // array of letter objects
+
+    function prepareLogo() {
+      // build inner HTML
+      logo.innerHTML = '';
+      // create main letters
+      for (const ch of fullText) {
+        const span = document.createElement('span');
+        span.className = 'letter';
+        span.textContent = ch;
+        logo.appendChild(span);
       }
-      requestAnimationFrame(animate);
+      // suffix
+      const suffix = document.createElement('span');
+      suffix.className = 'life';
+      suffix.textContent = suffixText;
+      logo.appendChild(suffix);
+
+      // convert positioned letters to absolute
+      const letterSpans = [...logo.querySelectorAll('.letter')];
+      letterSpans.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const obj = {
+          element: el,
+          x: r.left,
+          y: r.top,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          vr: 0,
+          baseX: r.left,
+          baseY: r.top,
+          floatPhase: Math.random() * Math.PI * 2,
+          isDragging: false
+        };
+        el.style.position = 'absolute';
+        el.style.left = '0px';
+        el.style.top = '0px';
+        el.style.transform = `translate(${obj.x}px, ${obj.y}px)`;
+        letters.push(obj);
+        addDragEvents(obj);
+      });
+
+      logo.addEventListener('click', handleLogoClick);
+      setTimeout(() => suffix.classList.add('hidden'), 2500);
+      setTimeout(moveLettersToCenter, 3500);
     }
 
-    initParticles();
-    animate();
+    function handleLogoClick() {
+      if (exploded) return;
+      clickCount++;
+      if (clickCount >= 5) explodeLetters();
+    }
+
+    function moveLettersToCenter() {
+      const totalWidth = letters.reduce((sum, l) => sum + l.element.offsetWidth, 0);
+      let startX = (window.innerWidth - totalWidth) / 2;
+      const targetY = window.innerHeight * 0.25;
+      letters.forEach((l) => {
+        l.destX = startX;
+        l.destY = targetY;
+        startX += l.element.offsetWidth;
+        l.moving = true;
+      });
+    }
+
+    function explodeLetters() {
+      exploded = true;
+      letters.forEach((l) => {
+        l.vx = (Math.random() - 0.5) * 15;
+        l.vy = (Math.random() - 0.8) * 15;
+        l.vr = (Math.random() - 0.5) * 0.4;
+      });
+    }
+
+    function addDragEvents(letter) {
+      let lastX = 0, lastY = 0, lastT = 0;
+      const onPointerDown = (e) => {
+        letter.isDragging = true;
+        letter.dragOffsetX = e.clientX - letter.x;
+        letter.dragOffsetY = e.clientY - letter.y;
+        lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
+        document.addEventListener('pointermove', onPointerMove);
+        document.addEventListener('pointerup', onPointerUp);
+      };
+      const onPointerMove = (e) => {
+        if (!letter.isDragging) return;
+        letter.x = e.clientX - letter.dragOffsetX;
+        letter.y = e.clientY - letter.dragOffsetY;
+        const now = performance.now();
+        const dt = now - lastT || 16;
+        letter.vx = (e.clientX - lastX) / dt * 16;
+        letter.vy = (e.clientY - lastY) / dt * 16;
+        const centerX = letter.x + letter.element.offsetWidth / 2;
+        const centerY = letter.y + letter.element.offsetHeight / 2;
+        const offX = e.clientX - centerX;
+        const offY = e.clientY - centerY;
+        letter.vr = (offX + offY) * 0.001;
+        lastX = e.clientX; lastY = e.clientY; lastT = now;
+      };
+      const onPointerUp = () => {
+        letter.isDragging = false;
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
+      };
+      letter.element.addEventListener('pointerdown', onPointerDown);
+    }
+
+    /* ------------ animation loop ------------ */
+    let lastTime = performance.now();
+    function animateScene(now = performance.now()) {
+      const dt = now - lastTime;
+      lastTime = now;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+
+      letters.forEach(l => {
+        if (l.moving) {
+          const dx = l.destX - l.x;
+          const dy = l.destY - l.y;
+          l.x += dx * 0.08;
+          l.y += dy * 0.08;
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+            l.moving = false;
+            l.baseX = l.x;
+            l.baseY = l.y;
+            l.floatPhase = Math.random() * Math.PI * 2;
+          }
+        } else if (!exploded && !l.isDragging) {
+          l.floatPhase += dt * 0.002;
+          l.y = l.baseY + Math.sin(l.floatPhase) * 6;
+        } else if (exploded && !l.isDragging) {
+          l.vy += GRAVITY;
+          l.x += l.vx;
+          l.y += l.vy;
+          l.angle += l.vr;
+          const w = l.element.offsetWidth;
+          const h = l.element.offsetHeight;
+          if (l.x < 0) { l.x = 0; l.vx *= -0.7; }
+          if (l.x + w > window.innerWidth) { l.x = window.innerWidth - w; l.vx *= -0.7; }
+          if (l.y < 0) { l.y = 0; l.vy *= -0.7; }
+          if (l.y + h > window.innerHeight) { l.y = window.innerHeight - h; l.vy *= -0.7; }
+        }
+        l.element.style.transform = `translate(${l.x}px, ${l.y}px) rotate(${l.angle}rad)`;
+      });
+
+      requestAnimationFrame(animateScene);
+    }
+
+    window.addEventListener('load', () => {
+      prepareLogo();
+      animateScene();
+    });
   </script>
 </body>
 </html>
