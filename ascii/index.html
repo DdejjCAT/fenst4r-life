@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Видео → ASCII (Живой просмотр + Оптимизированный рендер MP4)</title>
+<title>Видео → ASCII (Живой просмотр + Рендер MP4)</title>
 <style>
   :root {
     --fg: #00ff00;
@@ -110,7 +110,6 @@
 
 <div id="workspace">
   <canvas id="asciiCanvas"></canvas>
-  <video id="preview" controls></video>
 </div>
 
 <div id="controls">
@@ -134,6 +133,7 @@
   <label>Цвет <input type="color" id="colorPicker" value="#00ff00"></label>
   <button id="colorToggle">Цвет: OFF</button>
   <button id="copyBtn">Копия</button>
+  <button id="soundToggle">Звук: ВЫКЛ</button>
   <label>Качество рендера
     <select id="qualitySelect">
       <option value="low">Низкое (320px ширина, CRF 28)</option>
@@ -156,8 +156,9 @@
     ctx = canvas.getContext("2d"),
     off = document.createElement("canvas"),
     offCtx = off.getContext("2d");
+
   const video = Object.assign(document.createElement("video"), {
-    muted: false,
+    muted: true,
     playsInline: true,
     crossOrigin: "anonymous",
     style: "display:none"
@@ -179,10 +180,9 @@
     status = $("status"),
     progressEl = $("progress"),
     downloadBtn = $("downloadBtn"),
-    preview = $("preview"),
-    qualitySelect = $("qualitySelect");
+    qualitySelect = $("qualitySelect"),
+    soundToggle = $("soundToggle");
 
-  // Presets
   const presets = {
     std: '@"%#*+=-:. ',
     blocks: "█▓▒░ ",
@@ -197,7 +197,6 @@
     mix: "#¥$¤Ø%§∑≠÷+‑· "
   };
 
-  // State vars
   let asciiChars = charsInput.value,
     fontSize = +fontSizeR.value,
     scale = +scaleR.value,
@@ -250,11 +249,17 @@
   fileIn.onchange = e => {
     const f = e.target.files[0];
     if (f) {
-      preview.style.display = "none";
       downloadBtn.style.display = "none";
+      preview.style.display = "none";
       video.src = URL.createObjectURL(f);
+      video.muted = true;
       video.play();
     }
+  };
+
+  soundToggle.onclick = () => {
+    video.muted = !video.muted;
+    soundToggle.textContent = "Звук: " + (video.muted ? "ВЫКЛ" : "ВКЛ");
   };
 
   video.onloadedmetadata = resize;
@@ -272,22 +277,21 @@
     liveRender();
   };
 
-  function drawFrame(customWidth) {
-    // Если передано customWidth, используем его для оффскрин
-    const widthToUse = customWidth || Math.floor(canvas.width / (fontSize * scale));
-    const heightToUse = Math.floor(canvas.height / (fontSize * aspectRatio * scale));
-    off.width = widthToUse;
-    off.height = heightToUse;
-    offCtx.drawImage(video, 0, 0, widthToUse, heightToUse);
-    const d = offCtx.getImageData(0, 0, widthToUse, heightToUse).data;
+  function drawFrame() {
+    const charW = Math.floor(canvas.width / (fontSize * scale));
+    const charH = Math.floor(canvas.height / (fontSize * aspectRatio * scale));
+    off.width = charW;
+    off.height = charH;
+    offCtx.drawImage(video, 0, 0, charW, charH);
+    const d = offCtx.getImageData(0, 0, charW, charH).data;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = `${fontSize}px monospace`;
     const len = asciiChars.length - 1;
     let asciiStr = "";
-    for (let y = 0; y < heightToUse; y++) {
+    for (let y = 0; y < charH; y++) {
       let row = "";
-      for (let x = 0; x < widthToUse; x++) {
-        const i = (y * widthToUse + x) * 4;
+      for (let x = 0; x < charW; x++) {
+        const i = (y * charW + x) * 4;
         const r = d[i],
           g = d[i + 1],
           b = d[i + 2];
@@ -302,7 +306,7 @@
     lastAscii = asciiStr;
   }
 
-  // ------------- Offline render MP4 -------------
+  // Оставляем рендер MP4 как раньше, без изменений
   renderBtn.onclick = async () => {
     if (!video.src) {
       alert("Сначала выбери видео");
@@ -310,13 +314,11 @@
     }
     renderBtn.disabled = true;
     downloadBtn.style.display = "none";
-    preview.style.display = "none";
     status.textContent = "Загрузка FFmpeg...";
     progressEl.value = 0;
 
     if (!ffmpeg.isLoaded()) await ffmpeg.load();
 
-    // Определяем качество рендера
     const quality = qualitySelect.value;
     let maxWidth, crf;
     if (quality === "low") {
@@ -340,7 +342,7 @@
     ffmpeg.FS("mkdir", "frames");
 
     for (let f = 0; f < frames; f++) {
-      drawFrame(Math.floor(maxWidth / fontSize)); // кадры с ограниченной шириной (в символах)
+      drawFrame(Math.floor(maxWidth / fontSize)); // с ограниченной шириной в символах
       const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
       ffmpeg.FS(
         "writeFile",
