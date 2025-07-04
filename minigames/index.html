@@ -2,478 +2,102 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>fenst4r.life / Python & Minigames</title>
+<title>Простой Динозаврик</title>
 <style>
-  body,html {
-    margin:0; padding:0; height:100%;
-    font-family: 'Courier New', Courier, monospace;
-    background: #070014;
-    overflow: hidden;
-    color: #eee;
-  }
-  #container {
-    display: flex;
-    height: 100vh;
-    width: 100vw;
-  }
-  #leftPanel {
-    width: 50%;
-    display: flex;
-    flex-direction: column;
-    background: #1c0f3a;
-    padding: 10px;
-    box-sizing: border-box;
-  }
-  #codeArea {
-    flex-grow: 1;
-    background: #090624;
-    color: #b66fff;
-    font-size: 16px;
-    padding: 10px;
-    border-radius: 8px;
-    resize: none;
-    border: none;
-    outline: none;
-    font-family: 'Courier New', monospace;
-  }
-  #runButton {
-    margin-top: 10px;
-    padding: 12px;
-    font-size: 16px;
-    font-weight: bold;
-    background: linear-gradient(135deg, #b66fff, #e053ff);
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    color: white;
-    box-shadow: 0 0 10px #b66fff;
-    transition: transform 0.2s;
-  }
-  #runButton:hover {
-    transform: scale(1.05);
-  }
-
-  #rightPanel {
-    width: 50%;
-    display: flex;
-    flex-direction: column;
-    background: #12093b;
-    padding: 10px;
-    box-sizing: border-box;
-  }
-
-  #outputArea {
-    background: #1c0f3a;
-    color: #d8b3ff;
-    flex-grow: 1;
-    padding: 10px;
-    border-radius: 8px;
-    font-size: 16px;
-    white-space: pre-wrap;
-    overflow-y: auto;
-    margin-bottom: 10px;
-  }
-
-  #gamesMenu {
-    display: flex;
-    gap: 15px;
-    margin-bottom: 8px;
-  }
-  #gamesMenu button {
-    flex-grow: 1;
-    padding: 8px;
-    background: linear-gradient(135deg, #b66fff, #e053ff);
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: 'Courier New', monospace;
-    transition: transform 0.15s;
-  }
-  #gamesMenu button:hover {
-    transform: scale(1.1);
-  }
-  #gamesMenu button.active {
-    background: #ff4cf7;
-  }
-
-  #gameArea {
-    flex-grow: 2;
-    background: #090624;
-    color: #d8b3ff;
-    padding: 10px;
-    border-radius: 8px;
-    font-family: monospace;
-    white-space: pre;
-    overflow-y: auto;
-    font-size: 14px;
-    line-height: 1.1;
-  }
-
-  /* Фон canvas поверх всей страницы */
-  #backgroundCanvas {
-    position: fixed;
-    top:0; left:0; width:100%; height:100%;
-    pointer-events:none;
-    z-index: 0;
-  }
-
-  /* Панели поверх */
-  #container > div {
-    position: relative;
-    z-index: 10;
-  }
+  body { font-family: monospace; background: #111; color: #eee; }
+  pre { font-size: 20px; line-height: 1; }
 </style>
 </head>
 <body>
-
-<canvas id="backgroundCanvas"></canvas>
-
-<div id="container">
-  <div id="leftPanel">
-    <textarea id="codeArea" spellcheck="false" placeholder="# Введите Python код сюда..."></textarea>
-    <button id="runButton">Запустить</button>
-  </div>
-  <div id="rightPanel">
-    <div id="outputArea" spellcheck="false"></div>
-    <div id="gamesMenu">
-      <button data-game="dino" class="active">Динозаврик</button>
-      <button data-game="pinball">Пинбол</button>
-      <button data-game="nyancat">Nyancat</button>
-    </div>
-    <pre id="gameArea"></pre>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<h2>Динозаврик (нажми пробел, чтобы прыгнуть)</h2>
+<pre id="screen"></pre>
 
 <script>
-  // ========== Фон с летающими символами (Alpha-0 стиль) ==========
-  const canvas = document.getElementById('backgroundCanvas');
-  const ctx = canvas.getContext('2d');
-  let width, height;
-  let symbols = ['*', '+', '.', 'o', '0', '@', '#', '$', '%', '&', '?', '^', '~', '≡', '≠', '∆', '∞'];
-  const particleCount = 150;
-  let particles = [];
+const screen = document.getElementById('screen');
+const width = 30;
+const height = 7;
+const ground = height - 1;
+const dinoX = 5;
 
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-  }
-  window.addEventListener('resize', resize);
-  resize();
+let dinoY = ground;
+let jumping = false;
+let jumpPos = 0;
+let velocity = 0;
 
-  function rand(min,max) { return Math.random()*(max-min)+min; }
+let obstacles = [];
+let frame = 0;
 
-  function createParticle() {
-    return {
-      x: rand(0,width),
-      y: rand(0,height),
-      char: symbols[Math.floor(Math.random()*symbols.length)],
-      speedX: rand(-0.3,0.3),
-      speedY: rand(-0.3,0.3),
-      baseX: 0,
-      baseY: 0,
-      size: rand(12, 22),
-      opacity: rand(0.3, 0.8),
-      flickerSpeed: rand(0.01,0.05),
-      flickerDir: 1,
-      vx: 0,
-      vy: 0,
-      exploded: false
-    };
-  }
-
-  for(let i=0; i<particleCount; i++){
-    const p = createParticle();
-    p.baseX = p.x;
-    p.baseY = p.y;
-    particles.push(p);
-  }
-
-  let explosionActive = false;
-  let explosionTime = 0;
-
-  function explodeParticles(){
-    explosionActive = true;
-    explosionTime = 0;
-    particles.forEach(p => {
-      p.exploded = true;
-      // Сильная рандомная скорость для взрыва
-      p.vx = rand(-15,15);
-      p.vy = rand(-15,15);
-    });
-  }
-
-  function updateParticles(){
-    particles.forEach(p => {
-      if(p.exploded){
-        // Движение по инерции с торможением
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.92;
-        p.vy *= 0.92;
-        // Когда скорость достаточно мала - возвращаем
-        if(Math.abs(p.vx)<0.3 && Math.abs(p.vy)<0.3){
-          p.exploded = false;
-          // Начинаем плавно возвращать на место
-        }
-      } else {
-        // Возврат к базовой позиции плавно
-        p.x += (p.baseX - p.x)*0.05;
-        p.y += (p.baseY - p.y)*0.05;
-      }
-      // Фликер opacity
-      p.opacity += p.flickerSpeed * p.flickerDir;
-      if(p.opacity > 0.8) p.flickerDir = -1;
-      if(p.opacity < 0.3) p.flickerDir = 1;
-    });
-  }
-
-  function drawParticles(){
-    ctx.clearRect(0,0,width,height);
-    ctx.textBaseline = "top";
-    particles.forEach(p => {
-      ctx.font = `${p.size}px monospace`;
-      ctx.fillStyle = `rgba(182,111,255,${p.opacity.toFixed(2)})`;
-      ctx.fillText(p.char, p.x, p.y);
-    });
-  }
-
-  function loopParticles(){
-    updateParticles();
-    drawParticles();
-    requestAnimationFrame(loopParticles);
-  }
-  loopParticles();
-
-  // ================== Python выполнение через Skulpt ====================
-
-  const codeArea = document.getElementById('codeArea');
-  const runButton = document.getElementById('runButton');
-  const outputArea = document.getElementById('outputArea');
-  const gameArea = document.getElementById('gameArea');
-  const gamesMenu = document.getElementById('gamesMenu');
-
-  // Сброс вывода
-  function outf(text) {
-    outputArea.textContent += text;
-    outputArea.scrollTop = outputArea.scrollHeight;
-  }
-  function builtinRead(x) {
-    if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
-      throw "File not found: '" + x + "'";
-    return Sk.builtinFiles["files"][x];
-  }
-
-  function runPythonCode() {
-    outputArea.textContent = '';
-    let prog = codeArea.value;
-
-    Sk.configure({ 
-      output: outf, 
-      read: builtinRead,
-      execLimit: 10000
-    });
-
-    let myPromise = Sk.misceval.asyncToPromise(function() {
-      return Sk.importMainWithBody("<stdin>", false, prog, true);
-    });
-
-    myPromise.then(function(mod) {
-      // Код успешно выполнен
-      // Можно подсветить, если надо
-    }, function(err) {
-      // Ошибка - вызываем взрыв фона
-      outputArea.textContent += '\n[Ошибка выполнения]:\n' + err.toString();
-      explodeParticles();
-    });
-  }
-
-  runButton.onclick = () => {
-    runPythonCode();
-  };
-
-  // ================== Игры ===================
-
-  // Отметка активной кнопки и запуск соответствующей игры
-  let currentGame = 'dino';
-  function setActiveGame(name) {
-    currentGame = name;
-    Array.from(gamesMenu.children).forEach(b => {
-      if(b.dataset.game === name) b.classList.add('active');
-      else b.classList.remove('active');
-    });
-    switch(name){
-      case 'dino': runDino(); break;
-      case 'pinball': runPinball(); break;
-      case 'nyancat': runNyancat(); break;
+function draw(){
+  let grid = [];
+  for(let y=0; y<height; y++){
+    let line = '';
+    for(let x=0; x<width; x++){
+      if(y === ground) line += '_';
+      else line += ' ';
     }
+    grid.push(line.split(''));
   }
 
-  Array.from(gamesMenu.children).forEach(btn=>{
-    btn.onclick = () => setActiveGame(btn.dataset.game);
+  // Рисуем динозавра
+  grid[dinoY][dinoX] = '🦖';
+
+  // Рисуем препятствия
+  obstacles.forEach(ob => {
+    if(ob.x >=0 && ob.x < width){
+      grid[ground][ob.x] = '|';
+    }
   });
 
-  // --- Динозаврик ---
-  function runDino(){
-    gameArea.textContent = '';
-    let pos = 0;
-    let jump = false;
-    let velocity = 0;
-    const gravity = 0.6;
-    const ground = 3;
-    const width = 40;
-    const height = 10;
-    const dinoX = 5;
-    let obstacles = [];
-    let obstacleTimer = 0;
-    const obstacleInterval = 50;
+  screen.textContent = grid.map(l => l.join('')).join('\n');
+}
 
-    function drawFrame() {
-      let lines = [];
-      for(let y=0; y<height; y++) {
-        let line = '';
-        for(let x=0; x<width; x++) {
-          if(y === height - ground) {
-            line += '_';
-          } else {
-            line += ' ';
-          }
-        }
-        lines.push(line.split(''));
-      }
-      let dinoY = height - ground - 1 - pos;
-      if(dinoY < 0) dinoY = 0;
-      lines[dinoY][dinoX] = '🦖';
-      obstacles.forEach(ob => {
-        if(ob.x >= 0 && ob.x < width) {
-          lines[height - ground - 1][ob.x] = '|';
-        }
-      });
-      let text = lines.map(arr => arr.join('')).join('\n');
-      gameArea.textContent = text;
+function update(){
+  frame++;
+  // Обновляем прыжок
+  if(jumping){
+    velocity -= 1;
+    jumpPos += velocity;
+    if(jumpPos <= 0){
+      jumpPos = 0;
+      jumping = false;
+      velocity = 0;
     }
+  }
+  dinoY = ground - Math.round(jumpPos);
 
-    function gameLoop() {
-      if(currentGame !== 'dino') return;
+  // Двигаем препятствия
+  obstacles.forEach(ob => ob.x--);
+  obstacles = obstacles.filter(ob => ob.x >= -1);
 
-      if(jump){
-        velocity -= gravity;
-        pos += velocity;
-        if(pos < 0){
-          pos = 0;
-          jump = false;
-          velocity = 0;
-        }
-      }
-
-      obstacles.forEach(ob => ob.x--);
-      obstacles = obstacles.filter(ob => ob.x >= 0);
-      obstacleTimer++;
-      if(obstacleTimer > obstacleInterval){
-        obstacleTimer = 0;
-        obstacles.push({x: width-1});
-      }
-
-      drawFrame();
-
-      // Проверка столкновения
-      for(let ob of obstacles){
-        if(ob.x === dinoX && pos < 1){
-          gameArea.textContent += '\n\nПоражение! Обновите страницу, чтобы начать заново.';
-          return;
-        }
-      }
-      requestAnimationFrame(gameLoop);
-    }
-
-    window.onkeydown = (e) => {
-      if(currentGame === 'dino' && e.code === 'Space' && !jump){
-        jump = true;
-        velocity = 8;
-      }
-    };
-
-    gameLoop();
+  // Создаем новые препятствия с вероятностью
+  if(frame % 50 === 0){
+    obstacles.push({x: width - 1});
   }
 
-  // --- Пинбол ---
-  function runPinball(){
-    gameArea.textContent = '';
-    const w = 30;
-    const h = 15;
-    let ball = {x: 1, y: 1, vx: 1, vy: 1};
-
-    function draw(){
-      let arr = [];
-      for(let y=0; y<h; y++){
-        let line = '';
-        for(let x=0; x<w; x++){
-          if(y===0 || y===h-1) line += '-';
-          else if(x===0 || x===w-1) line += '|';
-          else if(x === ball.x && y === ball.y) line += 'o';
-          else line += ' ';
-        }
-        arr.push(line);
-      }
-      gameArea.textContent = arr.join('\n');
+  // Проверка столкновения
+  for(let ob of obstacles){
+    if(ob.x === dinoX && dinoY === ground){
+      alert("Game over!");
+      obstacles = [];
+      frame = 0;
+      jumpPos = 0;
+      jumping = false;
+      velocity = 0;
     }
-    function update(){
-      ball.x += ball.vx;
-      ball.y += ball.vy;
-      if(ball.x <= 1 || ball.x >= w-2) ball.vx *= -1;
-      if(ball.y <= 1 || ball.y >= h-2) ball.vy *= -1;
-    }
-    function loop(){
-      if(currentGame !== 'pinball') return;
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-    loop();
   }
 
-  // --- Nyancat ---
-  const nyanFrames = [
-`=^._.^=
-~ ~ ~ ~ ~
-   (o.o)
-    > <`,
+  draw();
+  requestAnimationFrame(update);
+}
 
-`=^._.^=
- ~ ~ ~ ~ ~
-   (o.o)
-    > <`,
-
-`=^._.^=
-  ~ ~ ~ ~ ~
-   (o.o)
-    > <`
-  ];
-
-  let nyanIdx = 0;
-  let nyanTimeout = null;
-  function runNyancat(){
-    gameArea.textContent = '';
-    if(nyanTimeout) clearTimeout(nyanTimeout);
-    function animate(){
-      if(currentGame !== 'nyancat') return;
-      gameArea.textContent = nyanFrames[nyanIdx];
-      nyanIdx = (nyanIdx+1) % nyanFrames.length;
-      nyanTimeout = setTimeout(animate, 400);
-    }
-    animate();
+window.addEventListener('keydown', e => {
+  if(e.code === 'Space' && !jumping){
+    jumping = true;
+    velocity = 7;
   }
+});
 
-  // Запускаем изначально динозаврика
-  setActiveGame('dino');
+update();
 </script>
-
 </body>
 </html>
