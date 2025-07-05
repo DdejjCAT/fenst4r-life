@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>ASCII-превью — fenst4r.life/ascii</title>
   <style>
     body {
@@ -13,31 +13,38 @@
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
+      height: 100vh;
+      overflow: hidden;
     }
     #ascii {
-      white-space: pre;
+      white-space: pre-wrap;
       line-height: 1;
       font-size: 8px;
       padding: 10px;
       max-width: 100vw;
-      overflow-x: auto;
+      max-height: 90vh;
+      overflow: auto;
+      user-select: text; /* чтобы текст был копируемым */
     }
-    canvas { display: none }
-    input, button, select {
+    canvas {
+      display: none;
+    }
+    input, button, select, label {
       background: #111;
       color: #0f0;
       border: 1px solid #0f0;
       margin: 5px;
       padding: 4px;
+      font-family: monospace;
     }
   </style>
 </head>
 <body>
   <h3>ASCII Видео/Изображение</h3>
-  <input type="file" id="file" accept="video/*,image/*">
-  <label>Насыщенность: <input type="range" id="sat" min="0" max="300" value="100"> <span id="satVal">100%</span></label>
-  <label>Размер символа: <input type="range" id="scale" min="2" max="16" value="8"> <span id="scaleVal">8</span></label>
-  <pre id="ascii">Загрузите видео или изображение</pre>
+  <input type="file" id="file" accept="video/*,image/*" />
+  <label>Насыщенность: <input type="range" id="sat" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
+  <label>Размер символа: <input type="range" id="scale" min="2" max="16" value="8" /> <span id="scaleVal">8</span></label>
+  <div id="ascii">Загрузите видео или изображение</div>
   <canvas id="canvas"></canvas>
 
   <script>
@@ -52,37 +59,46 @@
 
     const chars = "@%#*+=-:. ";
 
+    // Конвертация RGB в HSL
     const hsl = (r, g, b) => {
-      const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
+      const M = Math.max(r, g, b),
+        m = Math.min(r, g, b),
+        d = M - m;
       const l = (M + m) / 510;
       if (!d) return [0, 0, l];
       const s = l > 0.5 ? d / (510 - M - m) : d / (M + m);
       let h;
       switch (M) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-        case g: h = (b - r) / d + 2; break;
-        default: h = (r - g) / d + 4;
+        case r:
+          h = (g - b) / d + (g < b ? 6 : 0);
+          break;
+        case g:
+          h = (b - r) / d + 2;
+          break;
+        default:
+          h = (r - g) / d + 4;
       }
       return [h / 6, s, l];
     };
 
+    // Конвертация HSL в RGB
     const rgb = (h, s, l) => {
       const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
       const p = 2 * l - q;
-      const f = t => {
+      const f = (t) => {
         t = (t + 1) % 1;
         if (t < 1 / 6) return p + (q - p) * 6 * t;
         if (t < 1 / 2) return q;
         if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
         return p;
       };
-      return [f(h + 1/3) * 255, f(h) * 255, f(h - 1/3) * 255].map(Math.round);
+      return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255].map(Math.round);
     };
 
     function frameToASCII(img) {
       const scale = parseInt(scaleSlider.value);
       const w = Math.floor((img.videoWidth || img.width) / scale);
-      const h = Math.floor((img.videoHeight || img.height) / scale * 0.55);
+      const h = Math.floor(((img.videoHeight || img.height) / scale) * 0.55);
 
       canvas.width = w;
       canvas.height = h;
@@ -101,18 +117,18 @@
           [r, g, b] = rgb(h_, s_, l_);
 
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const ch = chars[Math.floor(lum / 256 * chars.length)] || ' ';
+          const ch = chars[Math.floor((lum / 256) * chars.length)] || " ";
           out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
         }
         out += "\n";
       }
 
       ascii.innerHTML = out;
-      ascii.style.fontSize = scale + 'px';
+      ascii.style.fontSize = scale + "px";
       ascii.style.lineHeight = 1;
     }
 
-    fileInput.onchange = e => {
+    fileInput.onchange = (e) => {
       const f = e.target.files[0];
       if (!f) return;
       const url = URL.createObjectURL(f);
@@ -141,7 +157,8 @@
       }
     };
 
-    satSlider.oninput = () => satVal.textContent = satSlider.value + "%";
-    scaleSlider.oninput = () => scaleVal.textContent = scaleSlider.value;
+    satSlider.oninput = () => (satVal.textContent = satSlider.value + "%");
+    scaleSlider.oninput = () => (scaleVal.textContent = scaleSlider.value);
   </script>
 </body>
+</html>
