@@ -20,7 +20,7 @@
     font-size: 8px;
     padding: 5px;
     width: 100vw;
-    height: calc(100vh - 160px);
+    height: calc(100vh - 180px);
     overflow: auto;
     background: black;
     user-select: text;
@@ -44,7 +44,7 @@
   input[type=range] {
     vertical-align: middle;
   }
-  select, input[type=color], input[type=file] {
+  select, input[type=color], input[type=file], input[type=text] {
     background: #222;
     color: #0f0;
     border: 1px solid #0f0;
@@ -112,7 +112,7 @@
     <input type="color" id="customColor" value="#00ff00" />
   </label>
 
-  <label id="approxLevelLabel">
+  <label id="approxLevelLabel" style="display:none;">
     Степень приближения цвета:
     <input type="range" id="approxLevel" min="0" max="100" value="100" />
     <span id="approxVal">100%</span>
@@ -156,7 +156,7 @@
   let colorMode = colorModeSelect.value;
   let approxLevel = approxLevelSlider.value / 100;
 
-  // Палитра для приближенного цвета (можно менять)
+  // Палитра для приближенного цвета
   const approxPalette = [
     [0,0,0],[128,0,0],[0,128,0],[128,128,0],[0,0,128],[128,0,128],[0,128,128],[192,192,192],
     [128,128,128],[255,0,0],[0,255,0],[255,255,0],[0,0,255],[255,0,255],[0,255,255],[255,255,255]
@@ -175,7 +175,6 @@
     return best;
   }
 
-  // HSL helper functions
   function rgbToHsl(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -288,7 +287,7 @@
     }
   }
 
-  fileInput.addEventListener("change", () => {
+  function processFile() {
     resetState();
     const f = fileInput.files[0];
     if(!f) return;
@@ -317,7 +316,9 @@
         render();
       });
     }
-  });
+  }
+
+  fileInput.addEventListener("change", processFile);
 
   charPreset.addEventListener("change", () => {
     if(charPreset.value === "custom"){
@@ -327,48 +328,24 @@
       customCharsLabel.style.display = "none";
       chars = charPreset.value;
     }
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   customCharsInput.addEventListener("input", () => {
     chars = customCharsInput.value || " ";
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   scaleSlider.addEventListener("input", () => {
     scale = parseInt(scaleSlider.value);
     scaleVal.textContent = scale;
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   satSlider.addEventListener("input", () => {
     saturation = satSlider.value / 100;
     satVal.textContent = satSlider.value + "%";
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   colorModeSelect.addEventListener("change", () => {
@@ -383,42 +360,23 @@
       customColorLabel.style.display = "none";
       approxLevelLabel.style.display = "none";
     }
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   customColorInput.addEventListener("input", () => {
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   approxLevelSlider.addEventListener("input", () => {
     approxLevel = approxLevelSlider.value / 100;
     approxVal.textContent = approxLevelSlider.value + "%";
-    if(!playingVideo && !video) {
-      if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
-        const img = new Image();
-        img.onload = () => drawASCII(img);
-        img.src = URL.createObjectURL(fileInput.files[0]);
-      }
-    }
+    processFile();
   });
 
   // Инициализация значений
   scaleVal.textContent = scaleSlider.value;
   satVal.textContent = satSlider.value + "%";
   approxVal.textContent = approxLevelSlider.value + "%";
-
 </script>
 
 </body>
