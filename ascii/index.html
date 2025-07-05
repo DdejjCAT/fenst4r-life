@@ -117,14 +117,13 @@
   <button id="muteToggleBtn" disabled>🔊 Звук вкл</button>
   <button id="startRecordBtn" disabled>⏺ Записать</button>
   <button id="stopRecordBtn" disabled>⏹ Остановить запись</button>
-  <!-- Ссылка для скачивания (сделана <a> для работы) -->
-  <a id="downloadBtn" href="#" download="" disabled>⬇️ Скачать видео</a>
+  <!-- Ссылка для скачивания -->
+  <a id="downloadBtn" href="#" download="" disabled>⬇️ Скачать</a>
 </div>
 
 <div id="container">
   <div id="ascii">Загрузите видео или изображение</div>
   <div id="videoContainer"><video id="video" controls playsinline></video></div>
-  <!-- Добавил блок для оригинального изображения -->
   <div id="imageOriginal" style="display:none;"></div>
 </div>
 
@@ -303,6 +302,10 @@
         playPauseBtn.disabled = false;
         startRecordBtn.disabled = false;
         ascii.innerHTML = '';
+        // Активируем кнопку скачивания только после записи
+        downloadBtn.disabled = true;
+        downloadBtn.removeAttribute('href');
+        downloadBtn.removeAttribute('download');
       };
       video.onpause = () => {
         playPauseBtn.textContent = '▶ Воспроизвести';
@@ -329,6 +332,11 @@
         origImgElem.src = url;
         origImgElem.alt = "Оригинал изображения";
         imageOriginal.appendChild(origImgElem);
+
+        // Включаем кнопку скачивания для фото
+        downloadBtn.disabled = false;
+        downloadBtn.href = canvas.toDataURL('image/png');
+        downloadBtn.download = 'ascii_image.png';
       };
       img.src = url;
       video.style.display = 'none';
@@ -410,7 +418,7 @@
   downloadBtn.onclick = e => {
     if(downloadBtn.disabled) {
       e.preventDefault();
-      alert("Нет записи для скачивания");
+      alert("Нечего скачивать");
     }
   };
 
