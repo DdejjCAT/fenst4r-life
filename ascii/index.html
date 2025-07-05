@@ -51,10 +51,10 @@
     width: 100vw;
   }
   #ascii, #videoContainer {
-    width: 50%;
+    flex: 1;
     height: 100%;
     overflow: auto;
-    padding: 10px;
+    padding: 0;
     box-sizing: border-box;
   }
   #ascii {
@@ -62,6 +62,8 @@
     line-height: 1;
     font-family: monospace;
     background: rgba(0,0,0,0.4);
+    overflow-x: auto;
+    padding: 10px;
   }
   #videoContainer video {
     width: 100%;
@@ -115,13 +117,11 @@ charWidth.oninput=()=>{charWidthVal.textContent=charWidth.value;ascii.style.font
 const chars="@#S%?*+;:,. ";
 let lastAsciiFrames=[]; let currentType="none";
 
-function toAscii(src,w,h){ctx.drawImage(src,0,0,w,h);const d=ctx.getImageData(0,0,w,h).data;let out="";for(let y=0;y<h;y++){for(let x=0;x<w;x++){const i=(y*w+x)*4;let r=d[i],g=d[i+1],b=d[i+2];const s=sat.value/100;const gray=0.3*r+0.59*g+0.11*b;r=gray+(r-gray)*s;g=gray+(g-gray)*s;b=gray+(b-gray)*s;const char=chars[Math.floor((0.3*r+0.59*g+0.11*b)/256*chars.length)]||' ';if(colorMode.value==='color'){out+=`<span style="color:rgb(${r},${g},${b})">${char}</span>`;}else if(colorMode.value==='mono'){out+=`<span style="color:${monoColor.value}">${char}</span>`;}else{const gv=Math.floor(0.3*r+0.59*g+0.11*b);out+=`<span style="color:rgb(${gv},${gv},${gv})">${char}</span>`;}}out+='<br>';}
- ascii.innerHTML=out;return out;}
+function toAscii(src,w,h){ctx.drawImage(src,0,0,w,h);const d=ctx.getImageData(0,0,w,h).data;let out="";for(let y=0;y<h;y++){for(let x=0;x<w;x++){const i=(y*w+x)*4;let r=d[i],g=d[i+1],b=d[i+2];const s=sat.value/100;const gray=0.3*r+0.59*g+0.11*b;r=gray+(r-gray)*s;g=gray+(g-gray)*s;b=gray+(b-gray)*s;const char=chars[Math.floor((0.3*r+0.59*g+0.11*b)/256*chars.length)]||' ';if(colorMode.value==='color'){out+=`<span style="color:rgb(${r},${g},${b})">${char}</span>`;}else if(colorMode.value==='mono'){out+=`<span style="color:${monoColor.value}">${char}</span>`;}else{const gv=Math.floor(0.3*r+0.59*g+0.11*b);out+=`<span style="color:rgb(${gv},${gv},${gv})">${char}</span>`;}}out+='<br>';} ascii.innerHTML=out;return out;}
 
-function startVideo(){const fSize=parseInt(charWidth.value);ascii.style.fontSize=fSize+'px';let w=Math.floor(video.videoWidth/fSize);let h=Math.floor(video.videoHeight/fSize);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;video.muted=!soundToggle.checked;video.play();lastAsciiFrames=[];function render(){if(!video.paused&&!video.ended){lastAsciiFrames.push(toAscii(video,w,h));requestAnimationFrame(render);}else{console.log('capture stop');}}
-render();}
+function startVideo(){const fSize=parseInt(charWidth.value);ascii.style.fontSize=fSize+'px';const pixelRatio=window.devicePixelRatio||1;let w=Math.floor(video.videoWidth/fSize);let h=Math.floor(video.videoHeight/fSize);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;video.muted=!soundToggle.checked;video.play();lastAsciiFrames=[];function render(){if(!video.paused&&!video.ended){lastAsciiFrames.push(toAscii(video,w,h));requestAnimationFrame(render);}else{console.log('capture stop');}}render();}
 
-fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(f.type.startsWith('image')){currentType='image';const img=new Image();img.onload=()=>{let w=Math.floor(img.width/charWidth.value);let h=Math.floor(img.height/charWidth.value);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;lastAsciiFrames=[toAscii(img,w,h)];};img.src=url;video.src='';}else if(f.type.startsWith('video')){currentType='video';video.src=url;video.onloadeddata=startVideo;}}
+fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(f.type.startsWith('image')){currentType='image';const img=new Image();img.onload=()=>{let w=Math.floor(img.width/charWidth.value);let h=Math.floor(img.height/charWidth.value);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;lastAsciiFrames=[toAscii(img,w,h)];video.src='';};img.src=url;}else if(f.type.startsWith('video')){currentType='video';video.src=url;video.onloadeddata=startVideo;}}
 
 downloadBtn.onclick=()=>{if(currentType==='image'){const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='ascii.png';a.click();}else if(currentType==='video'&&lastAsciiFrames.length){const htmlFrames=lastAsciiFrames.map(f=>`<div>${f}</div>`).join('');const blob=new Blob([`<html><body style='background:black;color:white;font-family:monospace;'>${htmlFrames}</body></html>`],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ascii_animation.html';a.click();}else{alert('Нечего скачивать');}};
 </script>
