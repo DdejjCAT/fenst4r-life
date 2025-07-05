@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>ASCII Видео/Изображение — fenst4r.life</title>
+<title>ASCII Видео/Изображение</title>
 <style>
   body {
     background: black;
@@ -76,48 +76,6 @@
 
   const chars = "@%#*+=-:. ";
 
-  function rgbToHsl(r,g,b){
-    r/=255; g/=255; b/=255;
-    const max = Math.max(r,g,b), min = Math.min(r,g,b);
-    let h, s, l = (max + min) / 2;
-
-    if(max === min){
-      h = s = 0;
-    } else {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      switch(max){
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-        case g: h = (b - r) / d + 2; break;
-        case b: h = (r - g) / d + 4; break;
-      }
-      h /= 6;
-    }
-    return [h,s,l];
-  }
-
-  function hslToRgb(h,s,l){
-    let r,g,b;
-    if(s === 0){
-      r = g = b = l;
-    } else {
-      const hue2rgb = (p,q,t) => {
-        if(t < 0) t += 1;
-        if(t > 1) t -= 1;
-        if(t < 1/6) return p + (q-p)*6*t;
-        if(t < 1/2) return q;
-        if(t < 2/3) return p + (q-p)*(2/3 - t)*6;
-        return p;
-      };
-      const q = l < 0.5 ? l*(1+s) : l + s - l*s;
-      const p = 2*l - q;
-      r = hue2rgb(p,q,h+1/3);
-      g = hue2rgb(p,q,h);
-      b = hue2rgb(p,q,h-1/3);
-    }
-    return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
-  }
-
   function luminance(r,g,b){
     return 0.299*r + 0.587*g + 0.114*b;
   }
@@ -133,8 +91,13 @@
 
   function drawASCII(img){
     const scale = +scaleSlider.value;
-    const width = Math.floor(img.videoWidth ? img.videoWidth : img.width / scale);
+    const width = Math.floor((img.videoWidth ? img.videoWidth : img.width) / scale);
     const height = Math.floor(((img.videoHeight ? img.videoHeight : img.height) / scale) * 0.55);
+
+    if(width === 0 || height === 0){
+      ascii.textContent = "Размер кадра слишком мал, попробуйте увеличить масштаб.";
+      return;
+    }
 
     canvas.width = width;
     canvas.height = height;
@@ -144,39 +107,27 @@
     const satFactor = saturationSlider.value / 100;
 
     let out = "";
-
-    let customRgb = null;
-    if(colorModeSelect.value === "custom"){
-      customRgb = parseHexColor(customColorInput.value);
-    }
+    let pixelCount = 0;
 
     for(let y=0; y<height; y++){
       for(let x=0; x<width; x++){
         const i = (y*width + x)*4;
         let r = imgData[i], g = imgData[i+1], b = imgData[i+2];
 
-        if(colorModeSelect.value === "bw"){
-          const lum = luminance(r,g,b);
-          const ch = chars[Math.floor((lum / 256) * chars.length)] || " ";
-          out += ch;
-        } else {
-          let [h,s,l] = rgbToHsl(r,g,b);
-          s *= satFactor;
-          [r,g,b] = hslToRgb(h,s,l);
-
-          const lum = luminance(r,g,b);
-          const ch = chars[Math.floor((lum / 256) * chars.length)] || " ";
-          if(colorModeSelect.value === "color") {
-            out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
-          } else if(colorModeSelect.value === "custom" && customRgb){
-            out += `<span style="color:rgb(${customRgb[0]},${customRgb[1]},${customRgb[2]})">${ch}</span>`;
-          } else {
-            out += ch;
-          }
-        }
+        let lum = luminance(r,g,b);
+        const ch = chars[Math.floor((lum / 256) * chars.length)] || " ";
+        out += ch;
+        pixelCount++;
       }
       out += "\n";
     }
+
+    if(pixelCount === 0){
+      ascii.textContent = "Не удалось получить данные изображения.";
+      console.warn("No pixels processed");
+      return;
+    }
+
     ascii.innerHTML = out;
     ascii.style.fontSize = scale + "px";
     ascii.style.lineHeight = 1;
@@ -214,12 +165,21 @@
 
     if(file.type.startsWith("image")){
       const img = new Image();
-      img.onload = () => drawASCII(img);
+      img.onload = () => {
+        console.log("Image loaded:", img.width, img.height);
+        drawASCII(img);
+      };
+      img.onerror = () => {
+        ascii.textContent = "Ошибка загрузки изображения.";
+      };
       img.src = url;
     } else if(file.type.startsWith("video")){
       video.src = url;
       video.load();
-      video.play();
+      video.onloadeddata = () => {
+        console.log("Video loaded:", video.videoWidth, video.videoHeight);
+        video.play();
+      };
       video.onplay = () => {
         playingVideo = true;
         animateVideo();
@@ -228,6 +188,11 @@
         stopVideo();
         ascii.textContent = "Видео завершено.";
       };
+      video.onerror = () => {
+        ascii.textContent = "Ошибка загрузки видео.";
+      };
+    } else {
+      ascii.textContent = "Неподдерживаемый формат файла.";
     }
   });
 
