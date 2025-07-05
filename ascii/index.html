@@ -52,7 +52,6 @@
 
     const chars = "@%#*+=-:. ";
     let media = null;
-    let playing = false;
 
     const hsl = (r, g, b) => {
       const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
@@ -141,7 +140,6 @@
       }
     };
 
-    // обновления интерфейса
     satSlider.oninput = () => satVal.textContent = satSlider.value + "%";
     scaleSlider.oninput = () => scaleVal.textContent = scaleSlider.value;
   </script>
