@@ -2,128 +2,215 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>ASCII Видео — fenst4r.life/ascii</title>
+<title>ASCII Видео в WebM — fenst4r.life/ascii</title>
 <style>
   html, body {
     margin: 0; padding: 0;
     background: linear-gradient(135deg, #2e003e, #52005f);
     font-family: monospace;
     height: 100%;
-    color: #fff;
+    color: #0f0;
     overflow: hidden;
+    user-select: none;
   }
   h3 {
     margin: 0; padding: 10px;
     text-align: center;
-    font-size: 20px;
+    font-size: 22px;
     background: rgba(255,255,255,0.05);
     backdrop-filter: blur(10px);
     color: #f0f;
+    user-select: text;
   }
   #controls {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 15px;
+    gap: 12px;
     padding: 10px;
     background: rgba(255,255,255,0.05);
     backdrop-filter: blur(10px);
   }
-  #controls input, #controls select, #downloadBtn {
+  #controls input, #controls select, #start, #download {
     background: #300036;
-    color: #fff;
+    color: #0f0;
     border: 1px solid #aa00ff;
     border-radius: 5px;
-    padding: 6px;
+    padding: 6px 10px;
     font-family: monospace;
+    cursor: pointer;
   }
   #controls label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     font-size: 14px;
     color: #ffccff;
-  }
-  #container {
-    display: flex;
-    height: calc(100% - 130px);
-    width: 100vw;
-  }
-  #ascii, #videoContainer {
-    flex: 1;
-    height: 100%;
-    overflow: auto;
-    padding: 0;
-    box-sizing: border-box;
+    user-select: text;
   }
   #ascii {
-    white-space: pre-wrap;
-    line-height: 1;
+    white-space: pre;
+    line-height: 1.1;
     font-family: monospace;
     background: rgba(0,0,0,0.4);
-    overflow-x: auto;
+    overflow: auto;
+    height: calc(100vh - 130px);
     padding: 10px;
+    box-sizing: border-box;
+    user-select: text;
+    color: #0f0;
   }
-  #videoContainer video {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background: black;
+  video {
+    display: none;
   }
-  canvas {display:none}
 </style>
 </head>
 <body>
-<h3>🅰️ ASCII Видео — Fenst4r</h3>
+<h3>🅰️ ASCII Видео в WebM — Fenst4r</h3>
 <div id="controls">
-  <input type="file" id="file" accept="video/*,image/*" />
-  <label>🎨 Насыщенность: <input type="range" id="sat" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
-  <label>🅰️ Размер символа: <input type="range" id="charWidth" min="4" max="32" value="8" style="width:200px;" /> <span id="charWidthVal">8</span></label>
-  <label>🎚 Цветность:
-    <select id="colorMode">
-      <option value="color">Цветной</option>
-      <option value="grayscale">Серый</option>
-      <option value="mono">Моно</option>
-    </select>
+  <input type="file" id="file" accept="video/*" />
+  <button id="start">▶ Начать запись ASCII</button>
+  <button id="download" disabled>⬇️ Скачать ASCII Видео</button>
+  <label>FPS: 
+    <input type="number" id="fpsInput" min="1" max="30" value="15" style="width:50px; background:#300036; color:#0f0; border:none;"/>
   </label>
-  <label>🎨 Цвет символов: <input type="color" id="monoColor" value="#00ff00" /></label>
-  <label><input type="checkbox" id="soundToggle" checked/> 🔊 Звук</label>
-  <button id="downloadBtn">⬇️ Скачать ASCII</button>
+  <label>Размер символа: 
+    <input type="number" id="charWidth" min="4" max="32" value="8" style="width:50px; background:#300036; color:#0f0; border:none;"/>
+  </label>
 </div>
-<div id="container">
-  <div id="ascii">Загрузите видео или изображение</div>
-  <div id="videoContainer"><video id="video" controls playsinline></video></div>
-</div>
-<canvas id="canvas"></canvas>
+<div id="ascii">Загрузите видео и нажмите "Начать запись ASCII"</div>
+<video id="video" crossorigin="anonymous" playsinline></video>
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script src="https://cdn.jsdelivr.net/gh/antimatter15/whammy/whammy.js"></script>
 <script>
-const fileInput=document.getElementById('file');
-const video=document.getElementById('video');
-const ascii=document.getElementById('ascii');
-const canvas=document.getElementById('canvas');
-const ctx=canvas.getContext('2d');
-const sat=document.getElementById('sat');
-const charWidth=document.getElementById('charWidth');
-const colorMode=document.getElementById('colorMode');
-const monoColor=document.getElementById('monoColor');
-const soundToggle=document.getElementById('soundToggle');
-const downloadBtn=document.getElementById('downloadBtn');
-const satVal=document.getElementById('satVal');
-const charWidthVal=document.getElementById('charWidthVal');
+  const fileInput = document.getElementById('file');
+  const video = document.getElementById('video');
+  const asciiDiv = document.getElementById('ascii');
+  const canvas = document.getElementById('canvas');
+  const startBtn = document.getElementById('start');
+  const downloadBtn = document.getElementById('download');
+  const fpsInput = document.getElementById('fpsInput');
+  const charWidthInput = document.getElementById('charWidth');
 
-sat.oninput=()=>satVal.textContent=sat.value+"%";
-charWidth.oninput=()=>{charWidthVal.textContent=charWidth.value;ascii.style.fontSize=charWidth.value+'px';};
+  let asciiFrames = [];
+  let recording = false;
+  let fps = 15;
+  let charWidth = 8;
 
-const chars="@#S%?*+;:,. ";
-let lastAsciiFrames=[]; let currentType="none";
+  const chars = "@#S%?*+;:,. ";
 
-function toAscii(src,w,h){ctx.drawImage(src,0,0,w,h);const d=ctx.getImageData(0,0,w,h).data;let out="";for(let y=0;y<h;y++){for(let x=0;x<w;x++){const i=(y*w+x)*4;let r=d[i],g=d[i+1],b=d[i+2];const s=sat.value/100;const gray=0.3*r+0.59*g+0.11*b;r=gray+(r-gray)*s;g=gray+(g-gray)*s;b=gray+(b-gray)*s;const char=chars[Math.floor((0.3*r+0.59*g+0.11*b)/256*chars.length)]||' ';if(colorMode.value==='color'){out+=`<span style="color:rgb(${r},${g},${b})">${char}</span>`;}else if(colorMode.value==='mono'){out+=`<span style="color:${monoColor.value}">${char}</span>`;}else{const gv=Math.floor(0.3*r+0.59*g+0.11*b);out+=`<span style="color:rgb(${gv},${gv},${gv})">${char}</span>`;}}out+='<br>';} ascii.innerHTML=out;return out;}
+  function frameToAscii(imageData, width, height) {
+    let out = '';
+    for(let y = 0; y < height; y++) {
+      for(let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const r = imageData.data[i];
+        const g = imageData.data[i + 1];
+        const b = imageData.data[i + 2];
+        const lum = 0.3*r + 0.59*g + 0.11*b;
+        const charIndex = Math.floor(lum / 256 * chars.length);
+        const char = chars[charIndex] || ' ';
+        out += char;
+      }
+      out += '\n';
+    }
+    return out;
+  }
 
-function startVideo(){const fSize=parseInt(charWidth.value);ascii.style.fontSize=fSize+'px';const pixelRatio=window.devicePixelRatio||1;let w=Math.floor(video.videoWidth/fSize);let h=Math.floor(video.videoHeight/fSize);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;video.muted=!soundToggle.checked;video.play();lastAsciiFrames=[];function render(){if(!video.paused&&!video.ended){lastAsciiFrames.push(toAscii(video,w,h));requestAnimationFrame(render);}else{console.log('capture stop');}}render();}
+  fileInput.onchange = e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    if(file.type.startsWith('video')) {
+      video.src = url;
+      video.style.display = "block";
+      video.load();
+      asciiDiv.textContent = 'Видео загружено, нажмите "Начать запись ASCII"';
+    } else {
+      alert('Пожалуйста, загрузите видео файл.');
+    }
+  }
 
-fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(f.type.startsWith('image')){currentType='image';const img=new Image();img.onload=()=>{let w=Math.floor(img.width/charWidth.value);let h=Math.floor(img.height/charWidth.value);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;lastAsciiFrames=[toAscii(img,w,h)];video.src='';};img.src=url;}else if(f.type.startsWith('video')){currentType='video';video.src=url;video.onloadeddata=startVideo;}}
+  startBtn.onclick = () => {
+    if(!video.src) {
+      alert('Сначала загрузите видео');
+      return;
+    }
+    fps = Math.min(Math.max(parseInt(fpsInput.value), 1), 30);
+    charWidth = Math.min(Math.max(parseInt(charWidthInput.value), 4), 32);
 
-downloadBtn.onclick=()=>{if(currentType==='image'){const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='ascii.png';a.click();}else if(currentType==='video'&&lastAsciiFrames.length){const htmlFrames=lastAsciiFrames.map(f=>`<div>${f}</div>`).join('');const blob=new Blob([`<html><body style='background:black;color:white;font-family:monospace;'>${htmlFrames}</body></html>`],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ascii_animation.html';a.click();}else{alert('Нечего скачивать');}};
+    asciiFrames = [];
+    const w = Math.floor(video.videoWidth / charWidth);
+    const h = Math.floor(video.videoHeight / charWidth * 0.5); // уменьшение высоты, чтобы символы были пропорциональны
+    canvas.width = w;
+    canvas.height = h;
+
+    video.currentTime = 0;
+    video.play();
+
+    recording = true;
+    startBtn.disabled = true;
+    downloadBtn.disabled = true;
+
+    const ctx = canvas.getContext('2d');
+
+    function captureFrame() {
+      if(!recording) return;
+
+      ctx.drawImage(video, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const ascii = frameToAscii(imageData, w, h);
+      asciiFrames.push(ascii);
+      asciiDiv.textContent = ascii;
+
+      if(video.currentTime < video.duration) {
+        setTimeout(captureFrame, 1000 / fps);
+      } else {
+        recording = false;
+        video.pause();
+        startBtn.disabled = false;
+        createVideo();
+      }
+    }
+    captureFrame();
+  }
+
+  function createVideo() {
+    if(asciiFrames.length === 0) {
+      alert('Нет кадров для видео');
+      return;
+    }
+    const w = canvas.width * charWidth;
+    const h = canvas.height * charWidth * 2;
+
+    const whammy = new Whammy.Video(fps);
+    const ctx2 = document.createElement('canvas').getContext('2d');
+    ctx2.canvas.width = w;
+    ctx2.canvas.height = h;
+    ctx2.font = `${charWidth*2}px monospace`;
+    ctx2.fillStyle = "black";
+    ctx2.textBaseline = "top";
+
+    asciiFrames.forEach(frame => {
+      ctx2.fillStyle = "black";
+      ctx2.fillRect(0, 0, w, h);
+      ctx2.fillStyle = "lime";
+      const lines = frame.split('\n');
+      lines.forEach((line, i) => {
+        ctx2.fillText(line, 0, i * charWidth * 2);
+      });
+      whammy.add(ctx2.canvas);
+    });
+
+    const output = whammy.compile();
+    const url = URL.createObjectURL(output);
+    downloadBtn.href = url;
+    downloadBtn.download = "ascii_video.webm";
+    downloadBtn.disabled = false;
+    downloadBtn.textContent = "⬇️ Скачать ASCII Видео";
+  }
 </script>
 </body>
 </html>
