@@ -41,13 +41,17 @@
   #controls select,
   #controls input[type=range],
   #controls button,
-  #controls label {
+  #controls label,
+  #downloadBtn {
     background: #300036;
     color: #fff;
     border: 1px solid #aa00ff;
     border-radius: 5px;
     padding: 6px 10px;
     user-select:none;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
   }
   #controls label {
     display: flex;
@@ -59,7 +63,7 @@
     display: flex;
     height: calc(100% - 100px);
   }
-  #ascii, #videoContainer {
+  #ascii, #videoContainer, #imageOriginal {
     width: 50%;
     height: 100%;
     overflow: auto;
@@ -74,7 +78,7 @@
     font-family: monospace;
     font-size: 8px; /* will be overridden */
   }
-  #videoContainer video {
+  #videoContainer video, #imageOriginal img {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -83,9 +87,10 @@
   canvas {
     display: none;
   }
-  button:disabled {
+  button:disabled, #downloadBtn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+    pointer-events:none;
   }
 </style>
 </head>
@@ -112,12 +117,15 @@
   <button id="muteToggleBtn" disabled>🔊 Звук вкл</button>
   <button id="startRecordBtn" disabled>⏺ Записать</button>
   <button id="stopRecordBtn" disabled>⏹ Остановить запись</button>
-  <button id="downloadBtn" disabled>⬇️ Скачать видео</button>
+  <!-- Ссылка для скачивания (сделана <a> для работы) -->
+  <a id="downloadBtn" href="#" download="" disabled>⬇️ Скачать видео</a>
 </div>
 
 <div id="container">
   <div id="ascii">Загрузите видео или изображение</div>
   <div id="videoContainer"><video id="video" controls playsinline></video></div>
+  <!-- Добавил блок для оригинального изображения -->
+  <div id="imageOriginal" style="display:none;"></div>
 </div>
 
 <canvas id="canvas"></canvas>
@@ -143,6 +151,8 @@
   const stopRecordBtn = document.getElementById('stopRecordBtn');
   const downloadBtn = document.getElementById('downloadBtn');
 
+  const imageOriginal = document.getElementById('imageOriginal');
+
   let asciiFrames = [];
   let animationFrameId = null;
   let currentType = 'none'; // 'video' or 'image'
@@ -154,7 +164,6 @@
   // ASCII chars (dark to light)
   const asciiChars = "@#S%?*+;:,. ";
 
-  // Обновление отображения значения ползунков
   saturation.oninput = () => {
     saturationVal.textContent = saturation.value + '%';
   };
@@ -163,7 +172,6 @@
     ascii.style.fontSize = charSize.value + 'px';
   };
 
-  // Функция преобразования изображения в ASCII строку
   function imageToAscii(img, width, height) {
     ctx.drawImage(img, 0, 0, width, height);
     const imgData = ctx.getImageData(0, 0, width, height);
@@ -179,23 +187,19 @@
         let r = data[i], g = data[i+1], b = data[i+2];
         const gray = 0.3*r + 0.59*g + 0.11*b;
 
-        // Применяем насыщенность
         r = gray + (r - gray)*sat;
         g = gray + (g - gray)*sat;
         b = gray + (b - gray)*sat;
 
-        // Выбор символа по яркости
         const lum = 0.3*r + 0.59*g + 0.11*b;
         const charIdx = Math.floor(lum / 255 * (asciiChars.length - 1));
         const char = asciiChars.charAt(charIdx);
 
-        // Формируем вывод с цветом
         if(colorMode.value === 'color') {
           asciiStr += `<span style="color: rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})">${char}</span>`;
         } else if(colorMode.value === 'mono') {
           asciiStr += `<span style="color: ${monoCol}">${char}</span>`;
         } else {
-          // grayscale
           const grayVal = Math.round(lum);
           asciiStr += `<span style="color: rgb(${grayVal},${grayVal},${grayVal})">${char}</span>`;
         }
@@ -205,7 +209,6 @@
     return asciiStr;
   }
 
-  // Отрисовка ASCII в реальном времени для видео
   function renderAscii() {
     if(currentType !== 'video') return;
     if(video.paused || video.ended) {
@@ -234,7 +237,6 @@
     animationFrameId = requestAnimationFrame(renderAscii);
   }
 
-  // Для изображений отрисовка один раз
   function renderAsciiImage(img) {
     const cw = Math.floor(img.width / charSize.value);
     const ch = Math.floor(img.height / charSize.value);
@@ -249,7 +251,6 @@
     ascii.innerHTML = asciiStr;
   }
 
-  // Обработчик выбора файла
   fileInput.onchange = e => {
     const file = e.target.files[0];
     if(!file) return;
@@ -270,6 +271,8 @@
       URL.revokeObjectURL(recordedBlobUrl);
       recordedBlobUrl = null;
     }
+    downloadBtn.removeAttribute('href');
+    downloadBtn.removeAttribute('download');
     downloadBtn.disabled = true;
     stopRecordBtn.disabled = true;
     startRecordBtn.disabled = true;
@@ -280,6 +283,8 @@
     video.pause();
     video.src = '';
     video.style.display = 'none';
+    imageOriginal.style.display = 'none';
+    imageOriginal.innerHTML = '';
 
     const url = URL.createObjectURL(file);
 
@@ -289,7 +294,6 @@
       video.src = url;
       video.load();
 
-      // Кнопка звука для видео
       muteToggleBtn.style.display = 'inline-block';
       muteToggleBtn.disabled = false;
       muteToggleBtn.textContent = '🔊 Звук вкл';
@@ -314,9 +318,17 @@
       playPauseBtn.disabled = true;
       startRecordBtn.disabled = true;
       ascii.textContent = 'Изображение загружено.';
+
       const img = new Image();
       img.onload = () => {
         renderAsciiImage(img);
+        // Показываем оригинал рядом с ASCII
+        imageOriginal.style.display = 'block';
+        imageOriginal.innerHTML = '';
+        const origImgElem = document.createElement('img');
+        origImgElem.src = url;
+        origImgElem.alt = "Оригинал изображения";
+        imageOriginal.appendChild(origImgElem);
       };
       img.src = url;
       video.style.display = 'none';
@@ -327,13 +339,11 @@
     }
   };
 
-  // Управление воспроизведением видео
   playPauseBtn.onclick = () => {
     if(video.paused) video.play();
     else video.pause();
   };
 
-  // Включение/выключение звука
   muteToggleBtn.onclick = () => {
     if(video.muted) {
       video.muted = false;
@@ -344,7 +354,6 @@
     }
   };
 
-  // Запуск записи ASCII анимации в видео (через MediaRecorder)
   startRecordBtn.onclick = () => {
     if(recording) return;
     if(currentType !== 'video') {
@@ -357,10 +366,8 @@
     stopRecordBtn.disabled = false;
     downloadBtn.disabled = true;
 
-    // Записываем canvas в видео
-    // canvas.width/height должны быть уже установлены на текущий размер ascii (в renderAscii)
     const stream = canvas.captureStream(video.frameRate || 30);
-    // Добавим аудио трек из видео, если звук не выключен
+
     let audioTracks = [];
     if(!video.muted && video.captureStream) {
       const audioStream = video.captureStream().getAudioTracks();
@@ -389,7 +396,6 @@
     alert("Запись началась");
   };
 
-  // Остановка записи
   stopRecordBtn.onclick = () => {
     if(!recording) return;
     recording = false;
@@ -401,7 +407,6 @@
     }
   };
 
-  // Скачать
   downloadBtn.onclick = e => {
     if(downloadBtn.disabled) {
       e.preventDefault();
