@@ -1,218 +1,129 @@
-<!-- СМОТРЕТЬ В ПОЛНОЭКРАННОМ РЕЖИМЕ -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>ASCII Видео — fenst4r.life/ascii</title>
-  <style>
-    html, body {
-      margin: 0; padding: 0;
-      background: linear-gradient(135deg, #2e003e, #52005f);
-      font-family: monospace;
-      height: 100%;
-      color: #fff;
-      overflow: hidden;
-    }
-    h3 {
-      margin: 0; padding: 10px;
-      text-align: center;
-      font-size: 20px;
-      background: rgba(255,255,255,0.05);
-      backdrop-filter: blur(10px);
-      color: #f0f;
-    }
-    #controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 15px;
-      padding: 10px;
-      background: rgba(255,255,255,0.05);
-      backdrop-filter: blur(10px);
-    }
-    #controls input, #controls select, #downloadBtn {
-      background: #300036;
-      color: #fff;
-      border: 1px solid #aa00ff;
-      border-radius: 5px;
-      padding: 6px;
-      font-family: monospace;
-    }
-    #controls label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: #ffccff;
-    }
-    #container {
-      display: flex;
-      height: calc(100% - 130px);
-      width: 100vw;
-    }
-    #ascii, #videoContainer {
-      width: 50%;
-      height: 100%;
-      overflow: auto;
-      padding: 10px;
-      box-sizing: border-box;
-    }
-    #ascii {
-      white-space: pre-wrap;
-      line-height: 1;
-      font-size: 8px;
-      font-family: monospace;
-      background: rgba(0,0,0,0.4);
-    }
-    #videoContainer video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: black;
-    }
-    canvas { display: none }
-  </style>
+<meta charset="UTF-8" />
+<title>ASCII Видео — fenst4r.life/ascii</title>
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    background: linear-gradient(135deg, #2e003e, #52005f);
+    font-family: monospace;
+    height: 100%;
+    color: #fff;
+    overflow: hidden;
+  }
+  h3 {
+    margin: 0; padding: 10px;
+    text-align: center;
+    font-size: 20px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    color: #f0f;
+  }
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    padding: 10px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+  }
+  #controls input, #controls select, #downloadBtn {
+    background: #300036;
+    color: #fff;
+    border: 1px solid #aa00ff;
+    border-radius: 5px;
+    padding: 6px;
+    font-family: monospace;
+  }
+  #controls label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #ffccff;
+  }
+  #container {
+    display: flex;
+    height: calc(100% - 130px);
+    width: 100vw;
+  }
+  #ascii, #videoContainer {
+    width: 50%;
+    height: 100%;
+    overflow: auto;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+  #ascii {
+    white-space: pre-wrap;
+    line-height: 1;
+    font-family: monospace;
+    background: rgba(0,0,0,0.4);
+  }
+  #videoContainer video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: black;
+  }
+  canvas {display:none}
+</style>
 </head>
 <body>
 <h3>🅰️ ASCII Видео — Fenst4r</h3>
 <div id="controls">
   <input type="file" id="file" accept="video/*,image/*" />
   <label>🎨 Насыщенность: <input type="range" id="sat" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
-  <label>🅰️ Размер символа: <input type="range" id="charWidth" min="4" max="32" value="8" /> <span id="charWidthVal">8</span></label>
+  <label>🅰️ Размер символа: <input type="range" id="charWidth" min="4" max="32" value="8" style="width:200px;" /> <span id="charWidthVal">8</span></label>
   <label>🎚 Цветность:
     <select id="colorMode">
       <option value="color">Цветной</option>
-      <option value="grayscale">Оттенки серого</option>
+      <option value="grayscale">Серый</option>
       <option value="mono">Моно</option>
     </select>
   </label>
   <label>🎨 Цвет символов: <input type="color" id="monoColor" value="#00ff00" /></label>
-  <label><input type="checkbox" id="soundToggle" checked /> 🔊 Звук</label>
+  <label><input type="checkbox" id="soundToggle" checked/> 🔊 Звук</label>
   <button id="downloadBtn">⬇️ Скачать ASCII</button>
 </div>
-
 <div id="container">
   <div id="ascii">Загрузите видео или изображение</div>
-  <div id="videoContainer">
-    <video id="video" controls playsinline></video>
-  </div>
+  <div id="videoContainer"><video id="video" controls playsinline></video></div>
 </div>
-
 <canvas id="canvas"></canvas>
 <script>
-const fileInput = document.getElementById('file');
-const video = document.getElementById('video');
-const ascii = document.getElementById('ascii');
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
+const fileInput=document.getElementById('file');
+const video=document.getElementById('video');
+const ascii=document.getElementById('ascii');
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const sat=document.getElementById('sat');
+const charWidth=document.getElementById('charWidth');
+const colorMode=document.getElementById('colorMode');
+const monoColor=document.getElementById('monoColor');
+const soundToggle=document.getElementById('soundToggle');
+const downloadBtn=document.getElementById('downloadBtn');
+const satVal=document.getElementById('satVal');
+const charWidthVal=document.getElementById('charWidthVal');
 
-const sat = document.getElementById('sat');
-const charWidth = document.getElementById('charWidth');
-const colorMode = document.getElementById('colorMode');
-const monoColor = document.getElementById('monoColor');
-const soundToggle = document.getElementById('soundToggle');
-const downloadBtn = document.getElementById('downloadBtn');
+sat.oninput=()=>satVal.textContent=sat.value+"%";
+charWidth.oninput=()=>{charWidthVal.textContent=charWidth.value;ascii.style.fontSize=charWidth.value+'px';};
 
-const satVal = document.getElementById('satVal');
-const charWidthVal = document.getElementById('charWidthVal');
+const chars="@#S%?*+;:,. ";
+let lastAsciiFrames=[]; let currentType="none";
 
-sat.oninput = () => satVal.textContent = sat.value + "%";
-charWidth.oninput = () => {
-  charWidthVal.textContent = charWidth.value;
-  ascii.style.fontSize = `${charWidth.value}px`;
-};
+function toAscii(src,w,h){ctx.drawImage(src,0,0,w,h);const d=ctx.getImageData(0,0,w,h).data;let out="";for(let y=0;y<h;y++){for(let x=0;x<w;x++){const i=(y*w+x)*4;let r=d[i],g=d[i+1],b=d[i+2];const s=sat.value/100;const gray=0.3*r+0.59*g+0.11*b;r=gray+(r-gray)*s;g=gray+(g-gray)*s;b=gray+(b-gray)*s;const char=chars[Math.floor((0.3*r+0.59*g+0.11*b)/256*chars.length)]||' ';if(colorMode.value==='color'){out+=`<span style="color:rgb(${r},${g},${b})">${char}</span>`;}else if(colorMode.value==='mono'){out+=`<span style="color:${monoColor.value}">${char}</span>`;}else{const gv=Math.floor(0.3*r+0.59*g+0.11*b);out+=`<span style="color:rgb(${gv},${gv},${gv})">${char}</span>`;}}out+='<br>';}
+ ascii.innerHTML=out;return out;}
 
-const chars = "@#S%?*+;:,. ";
-let lastAsciiText = "";
+function startVideo(){const fSize=parseInt(charWidth.value);ascii.style.fontSize=fSize+'px';let w=Math.floor(video.videoWidth/fSize);let h=Math.floor(video.videoHeight/fSize);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;video.muted=!soundToggle.checked;video.play();lastAsciiFrames=[];function render(){if(!video.paused&&!video.ended){lastAsciiFrames.push(toAscii(video,w,h));requestAnimationFrame(render);}else{console.log('capture stop');}}
+render();}
 
-function toAscii(source, w, h) {
-  ctx.drawImage(source, 0, 0, w, h);
-  const imgData = ctx.getImageData(0, 0, w, h).data;
-  let asciiStr = "";
+fileInput.onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);if(f.type.startsWith('image')){currentType='image';const img=new Image();img.onload=()=>{let w=Math.floor(img.width/charWidth.value);let h=Math.floor(img.height/charWidth.value);if(w<1)w=1;if(h<1)h=1;canvas.width=w;canvas.height=h;lastAsciiFrames=[toAscii(img,w,h)];};img.src=url;video.src='';}else if(f.type.startsWith('video')){currentType='video';video.src=url;video.onloadeddata=startVideo;}}
 
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      let r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
-
-      const s = sat.value / 100;
-      const gray = 0.3 * r + 0.59 * g + 0.11 * b;
-      r = gray + (r - gray) * s;
-      g = gray + (g - gray) * s;
-      b = gray + (b - gray) * s;
-
-      let char = chars[Math.floor((0.3 * r + 0.59 * g + 0.11 * b) / 256 * chars.length)] || ' ';
-      if (colorMode.value === 'color') {
-        asciiStr += `<span style="color: rgb(${r},${g},${b})">${char}</span>`;
-      } else if (colorMode.value === 'mono') {
-        asciiStr += `<span style="color: ${monoColor.value}">${char}</span>`;
-      } else {
-        const grayVal = Math.floor(0.3 * r + 0.59 * g + 0.11 * b);
-        asciiStr += `<span style="color: rgb(${grayVal},${grayVal},${grayVal})">${char}</span>`;
-      }
-    }
-    asciiStr += "<br>";
-  }
-
-  lastAsciiText = asciiStr;
-  ascii.innerHTML = asciiStr;
-}
-
-function startAscii() {
-  const fontSize = parseInt(charWidth.value);
-  ascii.style.fontSize = `${fontSize}px`;
-
-  let width = Math.floor(video.videoWidth / fontSize);
-  let height = Math.floor(video.videoHeight / fontSize);
-
-  if (width < 1) width = 1;
-  if (height < 1) height = 1;
-
-  canvas.width = width;
-  canvas.height = height;
-
-  video.play();
-
-  function render() {
-    if (!video.paused && !video.ended) {
-      toAscii(video, width, height);
-      requestAnimationFrame(render);
-    }
-  }
-
-  render();
-}
-
-fileInput.addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  const url = URL.createObjectURL(file);
-  if (file.type.startsWith('image')) {
-    const img = new Image();
-    img.onload = () => {
-      const w = Math.floor(img.width / charWidth.value);
-      const h = Math.floor(img.height / charWidth.value);
-      canvas.width = w;
-      canvas.height = h;
-      toAscii(img, w, h);
-    };
-    img.src = url;
-  } else if (file.type.startsWith('video')) {
-    video.src = url;
-    video.muted = !soundToggle.checked;
-    video.onloadeddata = startAscii;
-  }
-});
-
-downloadBtn.addEventListener('click', () => {
-  const blob = new Blob([`<html><body style='background:black;color:white;font-family:monospace;'>${lastAsciiText}</body></html>`], {type: 'text/html'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'ascii.html';
-  a.click();
-});
+downloadBtn.onclick=()=>{if(currentType==='image'){const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='ascii.png';a.click();}else if(currentType==='video'&&lastAsciiFrames.length){const htmlFrames=lastAsciiFrames.map(f=>`<div>${f}</div>`).join('');const blob=new Blob([`<html><body style='background:black;color:white;font-family:monospace;'>${htmlFrames}</body></html>`],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ascii_animation.html';a.click();}else{alert('Нечего скачивать');}};
 </script>
 </body>
 </html>
