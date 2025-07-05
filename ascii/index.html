@@ -61,7 +61,7 @@
   #container {
     flex: 1;
     display: flex;
-    height: calc(100% - 100px);
+    height: calc(100% - 180px);
   }
   #ascii, #videoContainer, #imageOriginal {
     width: 50%;
@@ -91,6 +91,16 @@
     opacity: 0.4;
     cursor: not-allowed;
     pointer-events:none;
+  }
+  #logContainer {
+    height: 120px;
+    background: rgba(0,0,0,0.6);
+    color: #cc99ff;
+    font-family: monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    overflow-y: auto;
+    border-top: 1px solid #aa00ff;
   }
 </style>
 </head>
@@ -127,6 +137,8 @@
   <div id="imageOriginal" style="display:none;"></div>
 </div>
 
+<div id="logContainer"></div>
+
 <canvas id="canvas"></canvas>
 
 <script>
@@ -152,6 +164,17 @@
 
   const imageOriginal = document.getElementById('imageOriginal');
 
+  const logContainer = document.getElementById('logContainer');
+  function log(msg) {
+    const d = new Date();
+    const time = d.toLocaleTimeString();
+    const p = document.createElement('div');
+    p.textContent = `[${time}] ${msg}`;
+    logContainer.appendChild(p);
+    logContainer.scrollTop = logContainer.scrollHeight;
+    console.log(msg);
+  }
+
   let asciiFrames = [];
   let animationFrameId = null;
   let currentType = 'none'; // 'video' or 'image'
@@ -165,10 +188,19 @@
 
   saturation.oninput = () => {
     saturationVal.textContent = saturation.value + '%';
+    if(currentType==='image' || currentType==='video') updateAsciiFrame();
   };
   charSize.oninput = () => {
     charSizeVal.textContent = charSize.value;
     ascii.style.fontSize = charSize.value + 'px';
+    if(currentType==='image' || currentType==='video') updateAsciiFrame();
+  };
+
+  colorMode.onchange = () => {
+    if(currentType==='image' || currentType==='video') updateAsciiFrame();
+  };
+  monoColor.oninput = () => {
+    if(currentType==='mono') updateAsciiFrame();
   };
 
   function imageToAscii(img, width, height) {
@@ -208,6 +240,16 @@
     return asciiStr;
   }
 
+  function updateAsciiFrame() {
+    if(currentType === 'image' && loadedImage) {
+      renderAsciiImage(loadedImage);
+    } else if(currentType === 'video') {
+      // do nothing here, will update during video playback
+    }
+  }
+
+  let loadedImage = null;
+
   function renderAscii() {
     if(currentType !== 'video') return;
     if(video.paused || video.ended) {
@@ -237,6 +279,7 @@
   }
 
   function renderAsciiImage(img) {
+    loadedImage = img;
     const cw = Math.floor(img.width / charSize.value);
     const ch = Math.floor(img.height / charSize.value);
     if(cw < 1 || ch < 1) {
@@ -260,6 +303,7 @@
       return;
     }
 
+    log("Файл выбран: " + file.name);
     ascii.textContent = 'Загрузка...';
     asciiFrames = [];
     currentType = 'none';
@@ -284,6 +328,7 @@
     video.style.display = 'none';
     imageOriginal.style.display = 'none';
     imageOriginal.innerHTML = '';
+    loadedImage = null;
 
     const url = URL.createObjectURL(file);
 
@@ -302,18 +347,20 @@
         playPauseBtn.disabled = false;
         startRecordBtn.disabled = false;
         ascii.innerHTML = '';
-        // Активируем кнопку скачивания только после записи
         downloadBtn.disabled = true;
         downloadBtn.removeAttribute('href');
         downloadBtn.removeAttribute('download');
+        log("Видео готово к воспроизведению");
       };
       video.onpause = () => {
         playPauseBtn.textContent = '▶ Воспроизвести';
         cancelAnimationFrame(animationFrameId);
+        log("Видео приостановлено");
       };
       video.onplay = () => {
         playPauseBtn.textContent = '⏸ Пауза';
         renderAscii();
+        log("Видео воспроизводится");
       };
     } else if(file.type.startsWith('image')) {
       currentType = 'image';
@@ -325,7 +372,6 @@
       const img = new Image();
       img.onload = () => {
         renderAsciiImage(img);
-        // Показываем оригинал рядом с ASCII
         imageOriginal.style.display = 'block';
         imageOriginal.innerHTML = '';
         const origImgElem = document.createElement('img');
@@ -333,10 +379,11 @@
         origImgElem.alt = "Оригинал изображения";
         imageOriginal.appendChild(origImgElem);
 
-        // Включаем кнопку скачивания для фото
         downloadBtn.disabled = false;
         downloadBtn.href = canvas.toDataURL('image/png');
         downloadBtn.download = 'ascii_image.png';
+
+        log("Изображение отображено и готово к скачиванию");
       };
       img.src = url;
       video.style.display = 'none';
@@ -344,6 +391,7 @@
       video.src = '';
     } else {
       ascii.textContent = "Неподдерживаемый формат файла.";
+      log("Ошибка: неподдерживаемый формат файла");
     }
   };
 
@@ -356,9 +404,11 @@
     if(video.muted) {
       video.muted = false;
       muteToggleBtn.textContent = '🔊 Звук вкл';
+      log("Звук включен");
     } else {
       video.muted = true;
       muteToggleBtn.textContent = '🔇 Звук выкл';
+      log("Звук отключен");
     }
   };
 
@@ -397,10 +447,12 @@
       downloadBtn.href = recordedBlobUrl;
       downloadBtn.download = 'ascii_video.webm';
       downloadBtn.disabled = false;
+      log("Запись завершена, можно скачать");
       alert("Запись завершена, можно скачать.");
     };
     mediaRecorder.start();
 
+    log("Запись началась");
     alert("Запись началась");
   };
 
@@ -419,6 +471,7 @@
     if(downloadBtn.disabled) {
       e.preventDefault();
       alert("Нечего скачивать");
+      log("Попытка скачать, но данных нет");
     }
   };
 
@@ -432,6 +485,7 @@
   playPauseBtn.disabled = true;
   downloadBtn.disabled = true;
 
+  log("Страница загружена, ожидаем загрузку файла");
 })();
 </script>
 </body>
