@@ -1,88 +1,86 @@
+<!-- СМОТРЕТЬ В ПОЛНОЭКРАННОМ РЕЖИМЕ -->
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<title>ASCII Видео — fenst4r.life/ascii</title>
-<style>
-  html, body {
-    margin: 0; padding: 0;
-    background: linear-gradient(135deg, #2e003e, #52005f);
-    font-family: monospace;
-    height: 100%;
-    color: #fff;
-    overflow: hidden;
-  }
-  h3 {
-    margin: 0; padding: 10px;
-    text-align: center;
-    font-size: 20px;
-    background: rgba(255,255,255,0.05);
-    backdrop-filter: blur(10px);
-    color: #f0f;
-  }
-  #controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    padding: 10px;
-    background: rgba(255,255,255,0.05);
-    backdrop-filter: blur(10px);
-  }
-  #controls input, #controls select, #downloadBtn {
-    background: #300036;
-    color: #fff;
-    border: 1px solid #aa00ff;
-    border-radius: 5px;
-    padding: 6px;
-    font-family: monospace;
-  }
-  #controls label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: #ffccff;
-  }
-  #container {
-    display: flex;
-    flex-direction: row;
-    height: calc(100% - 130px);
-    width: 100vw;
-    overflow: hidden;
-  }
-  #ascii, #videoContainer {
-    width: 50vw;
-    height: 100%;
-    overflow: auto;
-    padding: 10px;
-    box-sizing: border-box;
-  }
-  #ascii {
-    white-space: pre;
-    line-height: 1;
-    font-size: 8px;
-    font-family: monospace;
-    color: #fff;
-    background: rgba(0,0,0,0.4);
-  }
-  #videoContainer video {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    background: black;
-  }
-  canvas { display: none }
-</style>
+  <meta charset="UTF-8">
+  <title>ASCII Видео — fenst4r.life/ascii</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      background: linear-gradient(135deg, #2e003e, #52005f);
+      font-family: monospace;
+      height: 100%;
+      color: #fff;
+      overflow: hidden;
+    }
+    h3 {
+      margin: 0; padding: 10px;
+      text-align: center;
+      font-size: 20px;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      color: #f0f;
+    }
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      padding: 10px;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+    }
+    #controls input, #controls select, #downloadBtn {
+      background: #300036;
+      color: #fff;
+      border: 1px solid #aa00ff;
+      border-radius: 5px;
+      padding: 6px;
+      font-family: monospace;
+    }
+    #controls label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #ffccff;
+    }
+    #container {
+      display: flex;
+      height: calc(100% - 130px);
+      width: 100vw;
+    }
+    #ascii, #videoContainer {
+      width: 50%;
+      height: 100%;
+      overflow: auto;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+    #ascii {
+      white-space: pre-wrap;
+      line-height: 1;
+      font-size: 8px;
+      font-family: monospace;
+      background: rgba(0,0,0,0.4);
+    }
+    #videoContainer video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: black;
+    }
+    canvas { display: none }
+  </style>
 </head>
 <body>
 <h3>🅰️ ASCII Видео — Fenst4r</h3>
 <div id="controls">
   <input type="file" id="file" accept="video/*,image/*" />
   <label>🎨 Насыщенность: <input type="range" id="sat" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
-  <label>🅰️ Размер символа: <input type="range" id="charWidth" min="4" max="32" value="8" style="width: 200px;" /> <span id="charWidthVal">8</span></label>
-  <label>🎚 Цветность: 
+  <label>🅰️ Размер символа: <input type="range" id="charWidth" min="4" max="32" value="8" /> <span id="charWidthVal">8</span></label>
+  <label>🎚 Цветность:
     <select id="colorMode">
       <option value="color">Цветной</option>
       <option value="grayscale">Оттенки серого</option>
@@ -90,15 +88,17 @@
     </select>
   </label>
   <label>🎨 Цвет символов: <input type="color" id="monoColor" value="#00ff00" /></label>
-  <label><input type="checkbox" id="soundToggle" /> 🔊 Включить звук</label>
+  <label><input type="checkbox" id="soundToggle" checked /> 🔊 Звук</label>
   <button id="downloadBtn">⬇️ Скачать ASCII</button>
 </div>
+
 <div id="container">
   <div id="ascii">Загрузите видео или изображение</div>
   <div id="videoContainer">
-    <video id="video" muted playsinline></video>
+    <video id="video" controls playsinline></video>
   </div>
 </div>
+
 <canvas id="canvas"></canvas>
 <script>
 const fileInput = document.getElementById('file');
@@ -154,6 +154,7 @@ function toAscii(source, w, h) {
     }
     asciiStr += "<br>";
   }
+
   lastAsciiText = asciiStr;
   ascii.innerHTML = asciiStr;
 }
@@ -191,15 +192,10 @@ fileInput.addEventListener('change', (e) => {
   if (file.type.startsWith('image')) {
     const img = new Image();
     img.onload = () => {
-      let w = Math.floor(img.width / charWidth.value);
-      let h = Math.floor(img.height / charWidth.value);
-
-      if (w < 1) w = 1;
-      if (h < 1) h = 1;
-
+      const w = Math.floor(img.width / charWidth.value);
+      const h = Math.floor(img.height / charWidth.value);
       canvas.width = w;
       canvas.height = h;
-      ctx.drawImage(img, 0, 0, w, h);
       toAscii(img, w, h);
     };
     img.src = url;
