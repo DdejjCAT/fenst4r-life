@@ -30,7 +30,7 @@
     background: rgba(255,255,255,0.05);
     backdrop-filter: blur(10px);
   }
-  #controls input, #controls select {
+  #controls input, #controls select, #downloadBtn {
     background: #300036;
     color: #fff;
     border: 1px solid #aa00ff;
@@ -71,7 +71,6 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
-    border: 2px solid #aa00ff;
     background: black;
   }
   canvas { display: none }
@@ -92,15 +91,15 @@
   </label>
   <label>🎨 Цвет символов: <input type="color" id="monoColor" value="#00ff00" /></label>
   <label><input type="checkbox" id="soundToggle" /> 🔊 Включить звук</label>
+  <button id="downloadBtn">⬇️ Скачать ASCII</button>
 </div>
 <div id="container">
-  <pre id="ascii">Загрузите видео или изображение</pre>
+  <div id="ascii">Загрузите видео или изображение</div>
   <div id="videoContainer">
     <video id="video" muted playsinline></video>
   </div>
 </div>
 <canvas id="canvas"></canvas>
-
 <script>
 const fileInput = document.getElementById('file');
 const video = document.getElementById('video');
@@ -113,17 +112,22 @@ const charWidth = document.getElementById('charWidth');
 const colorMode = document.getElementById('colorMode');
 const monoColor = document.getElementById('monoColor');
 const soundToggle = document.getElementById('soundToggle');
+const downloadBtn = document.getElementById('downloadBtn');
 
 const satVal = document.getElementById('satVal');
 const charWidthVal = document.getElementById('charWidthVal');
 
 sat.oninput = () => satVal.textContent = sat.value + "%";
-charWidth.oninput = () => charWidthVal.textContent = charWidth.value;
+charWidth.oninput = () => {
+  charWidthVal.textContent = charWidth.value;
+  ascii.style.fontSize = `${charWidth.value}px`;
+};
 
 const chars = "@#S%?*+;:,. ";
+let lastAsciiText = "";
 
-function toAscii(frame, w, h) {
-  ctx.drawImage(video, 0, 0, w, h);
+function toAscii(source, w, h) {
+  ctx.drawImage(source, 0, 0, w, h);
   const imgData = ctx.getImageData(0, 0, w, h).data;
   let asciiStr = "";
 
@@ -138,7 +142,7 @@ function toAscii(frame, w, h) {
       g = gray + (g - gray) * s;
       b = gray + (b - gray) * s;
 
-      let char = chars[Math.floor((0.3 * r + 0.59 * g + 0.11 * b) / 256 * chars.length)];
+      let char = chars[Math.floor((0.3 * r + 0.59 * g + 0.11 * b) / 256 * chars.length)] || ' ';
       if (colorMode.value === 'color') {
         asciiStr += `<span style="color: rgb(${r},${g},${b})">${char}</span>`;
       } else if (colorMode.value === 'mono') {
@@ -150,13 +154,20 @@ function toAscii(frame, w, h) {
     }
     asciiStr += "<br>";
   }
+  lastAsciiText = asciiStr;
   ascii.innerHTML = asciiStr;
 }
 
 function startAscii() {
   const fontSize = parseInt(charWidth.value);
-  const width = Math.floor(video.videoWidth / fontSize);
-  const height = Math.floor(video.videoHeight / fontSize);
+  ascii.style.fontSize = `${fontSize}px`;
+
+  let width = Math.floor(video.videoWidth / fontSize);
+  let height = Math.floor(video.videoHeight / fontSize);
+
+  if (width < 1) width = 1;
+  if (height < 1) height = 1;
+
   canvas.width = width;
   canvas.height = height;
 
@@ -180,10 +191,16 @@ fileInput.addEventListener('change', (e) => {
   if (file.type.startsWith('image')) {
     const img = new Image();
     img.onload = () => {
-      canvas.width = Math.floor(img.width / charWidth.value);
-      canvas.height = Math.floor(img.height / charWidth.value);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      toAscii(img, canvas.width, canvas.height);
+      let w = Math.floor(img.width / charWidth.value);
+      let h = Math.floor(img.height / charWidth.value);
+
+      if (w < 1) w = 1;
+      if (h < 1) h = 1;
+
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      toAscii(img, w, h);
     };
     img.src = url;
   } else if (file.type.startsWith('video')) {
@@ -191,6 +208,14 @@ fileInput.addEventListener('change', (e) => {
     video.muted = !soundToggle.checked;
     video.onloadeddata = startAscii;
   }
+});
+
+downloadBtn.addEventListener('click', () => {
+  const blob = new Blob([`<html><body style='background:black;color:white;font-family:monospace;'>${lastAsciiText}</body></html>`], {type: 'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ascii.html';
+  a.click();
 });
 </script>
 </body>
