@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Поддержка | FENST4R</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #2e003e, #7a007a, #ff6ec7);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+    .section {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 1rem;
+      padding: 1.5rem 2rem;
+      margin: 1rem 0;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #ffb3ec;
+    }
+    .info-block {
+      margin: 0.5rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .info-block span {
+      word-break: break-all;
+    }
+    button {
+      background: #ff6ec7;
+      color: white;
+      border: none;
+      border-radius: 0.5rem;
+      padding: 0.3rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-left: 0.5rem;
+    }
+    button:hover {
+      background: #ff4db8;
+    }
+    a {
+      color: #ffd6f9;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <h1>Поддержка FENST4R</h1>
+
+  <div class="section">
+    <h2>💸 Финансово</h2>
+    <div class="info-block">
+      <span>Карта: <strong>2204 1201 2789 8183</strong> (Юмани Андрей)</span>
+      <button onclick="copyText('2204120127898183')">Копировать</button>
+    </div>
+    <div class="info-block">
+      <span>СБП: <strong>+7 999 537-18-56</strong> (СТРОГО Юмани Андрей)</span>
+      <button onclick="copyText('+79995371856')">Копировать</button>
+    </div>
+    <div class="info-block">
+      <span>CryptoBot: <a href="https://t.me/error_kill" target="_blank">@error_kill</a></span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>💜 Морально</h2>
+    <div class="info-block">
+      <span>Telegram / Discord: <a href="https://t.me/error_kill" target="_blank">@error_kill</a></span>
+      <button onclick="copyText('@error_kill')">Копировать</button>
+    </div>
+  </div>
+
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Скопировано: " + text);
+      }).catch(() => {
+        alert("Ошибка копирования.");
+      });
+    }
+  </script>
+</body>
+</html>
