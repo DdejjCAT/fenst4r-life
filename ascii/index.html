@@ -51,7 +51,6 @@
     const scaleVal = document.getElementById("scaleVal");
 
     const chars = "@%#*+=-:. ";
-    let media = null;
 
     const hsl = (r, g, b) => {
       const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
@@ -82,7 +81,7 @@
 
     function frameToASCII(img) {
       const scale = parseInt(scaleSlider.value);
-      const w = Math.floor(img.videoWidth || img.width) / scale;
+      const w = Math.floor((img.videoWidth || img.width) / scale);
       const h = Math.floor((img.videoHeight || img.height) / scale * 0.55);
 
       canvas.width = w;
@@ -108,7 +107,9 @@
         out += "\n";
       }
 
-      ascii.innerHTML = `<pre style="font-size:${scale}px;line-height:1">${out}</pre>`;
+      ascii.innerHTML = out;
+      ascii.style.fontSize = scale + 'px';
+      ascii.style.lineHeight = 1;
     }
 
     fileInput.onchange = e => {
@@ -125,16 +126,16 @@
         vid.src = url;
         vid.crossOrigin = "anonymous";
         vid.muted = true;
-        vid.play();
+        vid.playsInline = true;
 
-        vid.addEventListener("play", function () {
-          media = vid;
+        vid.addEventListener("loadeddata", () => {
           const draw = () => {
             if (!vid.paused && !vid.ended) {
               frameToASCII(vid);
               requestAnimationFrame(draw);
             }
           };
+          vid.play();
           draw();
         });
       }
@@ -144,4 +145,3 @@
     scaleSlider.oninput = () => scaleVal.textContent = scaleSlider.value;
   </script>
 </body>
-</html>
