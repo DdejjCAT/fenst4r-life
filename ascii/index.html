@@ -99,6 +99,14 @@
     </label>
 
     <label>
+      Режим цвета:
+      <select id="colorApproxMode">
+        <option value="full">Полный цвет</option>
+        <option value="approx">Приближённые цвета</option>
+      </select>
+    </label>
+
+    <label>
       Насыщенность:
       <input type="range" id="saturation" min="0" max="300" value="100" />
       <span id="satVal">100%</span>
@@ -136,6 +144,8 @@
   const customColorInput = document.getElementById("customColor");
   const customColorLabel = document.getElementById("customColorLabel");
 
+  const colorApproxModeSelect = document.getElementById("colorApproxMode");
+
   const saturationSlider = document.getElementById("saturation");
   const satVal = document.getElementById("satVal");
 
@@ -145,7 +155,6 @@
   const btnPlayPause = document.getElementById("btnPlayPause");
   const btnStop = document.getElementById("btnStop");
 
-  // Стандартные пресеты
   const presets = {
     "Оптимально": "@%#*+=-:. ",
     "Блоки": "█▓▒░ ",
@@ -159,11 +168,48 @@
   let animationId = null;
   let playingVideo = false;
 
+  // 16 базовых цветов (css цветовой палитры)
+  // https://en.wikipedia.org/wiki/Web_colors#Basic_colors
+  const approxPalette = [
+    [0,0,0],       // black
+    [128,0,0],     // maroon
+    [0,128,0],     // green
+    [128,128,0],   // olive
+    [0,0,128],     // navy
+    [128,0,128],   // purple
+    [0,128,128],   // teal
+    [192,192,192], // silver
+    [128,128,128], // gray
+    [255,0,0],     // red
+    [0,255,0],     // lime
+    [255,255,0],   // yellow
+    [0,0,255],     // blue
+    [255,0,255],   // fuchsia
+    [0,255,255],   // aqua
+    [255,255,255]  // white
+  ];
+
+  // Функция нахождения ближайшего цвета из approxPalette
+  function nearestColor(r,g,b){
+    let minDist = Infinity;
+    let nearest = approxPalette[0];
+    for(const c of approxPalette){
+      const dr = r - c[0];
+      const dg = g - c[1];
+      const db = b - c[2];
+      const dist = dr*dr + dg*dg + db*db;
+      if(dist < minDist){
+        minDist = dist;
+        nearest = c;
+      }
+    }
+    return nearest;
+  }
+
   function luminance(r,g,b){
     return 0.299*r + 0.587*g + 0.114*b;
   }
 
-  // Перевод RGB в HSL и обратно для насыщенности
   function rgbToHsl(r, g, b){
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -184,7 +230,7 @@
   function hslToRgb(h, s, l){
     let r, g, b;
     if(s === 0) {
-      r = g = b = l; // achromatic
+      r = g = b = l;
     } else {
       const hue2rgb = (p, q, t) => {
         if(t < 0) t += 1;
@@ -201,13 +247,6 @@
       b = hue2rgb(p, q, h - 1/3);
     }
     return [r*255, g*255, b*255].map(v => Math.round(v));
-  }
-
-  function parseHexColor(hex){
-    if(hex.startsWith("#")) hex = hex.slice(1);
-    if(hex.length === 3) hex = hex.split("").map(x => x+x).join("");
-    const num = parseInt(hex,16);
-    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
   }
 
   function drawASCII(img){
@@ -245,11 +284,16 @@
         if(colorModeSelect.value === "bw"){
           out += ch;
         } else if(colorModeSelect.value === "custom"){
-          // Свой цвет символов, без окраски по пикселям
           out += `<span style="color:${customColorInput.value}">${ch}</span>`;
         } else {
-          // Цвет по видео с изменённой насыщенностью
-          out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
+          // Цветной режим с выбором приближенного цвета
+          if(colorApproxModeSelect.value === "approx"){
+            const [nr, ng, nb] = nearestColor(r, g, b);
+            out += `<span style="color:rgb(${nr},${ng},${nb})">${ch}</span>`;
+          } else {
+            // Полный цвет
+            out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
+          }
         }
       }
       out += "\n";
@@ -415,12 +459,7 @@
     }
   });
 
-  // Инициализация отображения значений слайдеров
-  scaleVal.textContent = scaleSlider.value;
-  satVal.textContent = saturationSlider.value + "%";
-
-  // Подгонка ASCII под размер окна — сделаем, чтобы подстраивалось при ресайзе
-  window.addEventListener("resize", () => {
+  colorApproxModeSelect.addEventListener("change", () => {
     if(!playingVideo && (video.src || fileInput.files.length)){
       if(video.src && !video.paused){
         drawASCII(video);
@@ -431,8 +470,12 @@
       }
     }
   });
+
+  // Инициализация значений
+  chars = presets["Оптимально"];
+  satVal.textContent = saturationSlider.value + "%";
+  scaleVal.textContent = scaleSlider.value;
 })();
 </script>
-
 </body>
 </html>
