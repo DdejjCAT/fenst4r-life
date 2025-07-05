@@ -2,159 +2,237 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>Выбор проекта — FENST4R</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <title>ASCII Видео/Изображение — fenst4r.life/ascii</title>
   <style>
-    body {
-      background: linear-gradient(to right, #2b1055, #6a3093);
-      color: #e0d0ff;
-      font-family: 'Poppins', 'Segoe UI', sans-serif;
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: #000;
+      color: #0f0;
+      font-family: monospace;
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: left;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
+      justify-content: flex-start;
+      overflow: hidden;
     }
-
-    h1 {
-      font-size: 2.5em;
-      margin-bottom: 1.5em;
-      text-shadow: 0 0 20px #c78aff;
-      text-align: center;
-      width: 100%;
+    body {
+      padding: 10px;
+      box-sizing: border-box;
     }
-
-    .project {
+    #container {
       display: flex;
-      align-items: center;
-      gap: 15px;
-      max-width: 600px;
-      margin: 12px 0;
-      width: 100%;
+      flex-direction: row;
+      width: 100vw;
+      height: calc(100vh - 80px);
+      gap: 10px;
+      overflow: hidden;
     }
-
-    .project-btn {
-      flex-shrink: 0;
-      width: 200px;
-      height: 60px;
-      background: linear-gradient(135deg, #6a3093, #9c27b0);
+    #ascii, #videoContainer {
+      flex: 1;
+      overflow: auto;
+      background: #000;
+      white-space: pre-wrap;
+      line-height: 1;
+      padding: 10px;
+      user-select: text;
+      font-size: 8px; /* будет динамично менять JS */
+    }
+    #ascii {
+      color: #0f0;
+    }
+    canvas, video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: black;
+      display: block;
+    }
+    input, button, select {
+      background: transparent;
+      color: #0f0;
       border: none;
-      padding: 10px 20px;
-      font-size: 1.1em;
-      font-weight: 600;
-      color: white;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
+      margin: 5px;
+      padding: 4px 8px;
+      font-family: monospace;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type=range] {
+      width: 150px;
+      vertical-align: middle;
+    }
+    label {
+      user-select: none;
+    }
+    h3 {
+      margin-bottom: 10px;
+    }
+    #controls {
+      width: 100vw;
       display: flex;
-      align-items: center;
+      flex-wrap: wrap;
       justify-content: center;
-    }
-
-    .project-btn:hover {
-      background: linear-gradient(135deg, #8e44ad, #c78aff);
-      box-shadow: 0 0 25px rgba(199, 138, 255, 0.6);
-      transform: scale(1.05);
-    }
-
-    .description {
-      font-size: 1em;
-      color: #d6bbffcc;
-      font-weight: 400;
-      flex-grow: 1;
-    }
-
-    .back {
-      margin-top: 2em;
-      font-size: 0.9em;
-      opacity: 0.8;
-      width: 100%;
-      max-width: 600px;
-      text-align: center;
-    }
-
-    .back a {
-      color: #e0d0ff;
-      text-decoration: underline;
-    }
-
-    @media (max-width: 700px) {
-      .project {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .project-btn {
-        width: 100%;
-        height: 50px;
-      }
-      .description {
-        margin-top: 6px;
-        width: 100%;
-      }
-      .back {
-        text-align: center;
-      }
+      gap: 10px;
+      margin-bottom: 10px;
     }
   </style>
 </head>
 <body>
-  <h1>Выберите проект</h1>
+  <h3>🅰️ ASCII Видео/Изображение</h3>
+  <div id="controls">
+    <input type="file" id="file" accept="video/*,image/*" />
+    <label>Насыщенность: <input type="range" id="sat" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
+    <label>Размер символа: <input type="range" id="scale" min="2" max="16" value="8" /> <span id="scaleVal">8</span></label>
+    <label>Цветность: 
+      <select id="colorMode">
+        <option value="color">Цветной</option>
+        <option value="grayscale">Оттенки серого</option>
+        <option value="mono">Моно (одноцветный)</option>
+      </select>
+    </label>
+    <label>Цвет символов: <input type="color" id="monoColor" value="#00ff00" /></label>
+  </div>
+  <div id="container">
+    <pre id="ascii">Загрузите видео или изображение</pre>
+    <div id="videoContainer">
+      <video id="video" muted playsinline></video>
+    </div>
+  </div>
+  <canvas id="canvas" style="display:none"></canvas>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/litehack'">
-      🚀 LiteHack
-    </button>
-    <div class="description">Бот для Telegram</div>
-  </div>
+  <script>
+    const fileInput = document.getElementById("file");
+    const ascii = document.getElementById("ascii");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const satSlider = document.getElementById("sat");
+    const satVal = document.getElementById("satVal");
+    const scaleSlider = document.getElementById("scale");
+    const scaleVal = document.getElementById("scaleVal");
+    const colorModeSelect = document.getElementById("colorMode");
+    const monoColorInput = document.getElementById("monoColor");
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/jackfenst4r.html'">
-      🎲 JackBox
-    </button>
-    <div class="description">Кастомный пульт (АЛЬФА)</div>
-  </div>
+    const chars = "@%#*+=-:. ";
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/OpenDd'">
-      🖥️ OpenDd
-    </button>
-    <div class="description">Программа для поиска параметров запуска приложений (OpenSource)</div>
-  </div>
+    satSlider.oninput = () => satVal.textContent = satSlider.value + "%";
+    scaleSlider.oninput = () => {
+      scaleVal.textContent = scaleSlider.value;
+      ascii.style.fontSize = scaleSlider.value + "px";
+    };
+    colorModeSelect.onchange = () => {
+      monoColorInput.style.display = colorModeSelect.value === "mono" ? "inline-block" : "none";
+    };
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/DoomPJ'">
-      🔫 DoomPJ
-    </button>
-    <div class="description">Фанатский порт Doom</div>
-  </div>
+    monoColorInput.style.display = colorModeSelect.value === "mono" ? "inline-block" : "none";
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
-      🔍 GitSearch
-    </button>
-    <div class="description">Поиск по репозиториям GitHub (OpenSource)</div>
-  </div>
+    function hsl(r, g, b) {
+      const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
+      const l = (M + m) / 510;
+      if (!d) return [0, 0, l];
+      const s = l > 0.5 ? d / (510 - M - m) : d / (M + m);
+      let h;
+      switch (M) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        default: h = (r - g) / d + 4;
+      }
+      return [h / 6, s, l];
+    }
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/mmp'">
-      🌐 MMP
-    </button>
-    <div class="description">Просто Музыкальный Плеер (OpenSource)</div>
-  </div>
-  
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/ascii'">
-      🅰️ ASCII
-    </button>
-    <div class="description">Преобразование видео/фото в символы</div>
-  </div>
+    function rgb(h, s, l) {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      const f = t => {
+        t = (t + 1) % 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [f(h + 1/3) * 255, f(h) * 255, f(h - 1/3) * 255].map(Math.round);
+    }
 
-  <div class="back">
-    <a href="https://fenst4r.life/">← Вернуться на главную</a>
-  </div>
+    function frameToASCII(img) {
+      const scale = parseInt(scaleSlider.value);
+      const w = Math.floor((img.videoWidth || img.width) / scale);
+      const h = Math.floor((img.videoHeight || img.height) / scale * 0.55);
+
+      canvas.width = w;
+      canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const satF = parseInt(satSlider.value) / 100;
+      let out = "";
+
+      const colorMode = colorModeSelect.value;
+      const monoColor = monoColorInput.value;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          let [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+
+          if (colorMode !== "mono") {
+            let [h_, s_, l_] = hsl(r, g, b);
+            s_ *= satF;
+            [r, g, b] = rgb(h_, s_, l_);
+            if(colorMode === "grayscale") {
+              const gray = 0.299*r + 0.587*g + 0.114*b;
+              r = g = b = gray;
+            }
+          } else {
+            // моно цвет
+            const hex = monoColor.replace('#','');
+            r = parseInt(hex.substring(0,2),16);
+            g = parseInt(hex.substring(2,4),16);
+            b = parseInt(hex.substring(4,6),16);
+          }
+
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const ch = chars[Math.floor(lum / 256 * chars.length)] || ' ';
+          out += `<span style="color:rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})">${ch}</span>`;
+        }
+        out += "\n";
+      }
+
+      ascii.innerHTML = out;
+      ascii.style.fontSize = scale + 'px';
+      ascii.style.lineHeight = 1;
+    }
+
+    fileInput.onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+
+      if (f.type.startsWith("image")) {
+        video.style.display = "none";
+        ascii.style.display = "block";
+        const img = new Image();
+        img.onload = () => frameToASCII(img);
+        img.src = url;
+      } else if (f.type.startsWith("video")) {
+        ascii.style.display = "block";
+        video.style.display = "block";
+        video.src = url;
+        video.crossOrigin = "anonymous";
+        video.muted = true;
+        video.playsInline = true;
+
+        video.addEventListener("loadeddata", () => {
+          const draw = () => {
+            if (!video.paused && !video.ended) {
+              frameToASCII(video);
+              requestAnimationFrame(draw);
+            }
+          };
+          video.play();
+          draw();
+        });
+      }
+    };
+  </script>
 </body>
 </html>
