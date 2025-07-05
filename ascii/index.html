@@ -14,17 +14,6 @@
     align-items: center;
     overflow: hidden;
   }
-  #ascii {
-    white-space: pre;
-    line-height: 1;
-    font-size: 8px;
-    padding: 5px;
-    width: 100vw;
-    height: calc(100vh - 220px);
-    overflow: auto;
-    background: black;
-    user-select: text;
-  }
   #controls {
     width: 100vw;
     max-width: 1200px;
@@ -52,10 +41,32 @@
     font-family: monospace;
     cursor: pointer;
   }
+  #container {
+    display: flex;
+    width: 100vw;
+    max-width: 1200px;
+    height: calc(100vh - 220px);
+    gap: 10px;
+    padding: 10px;
+    box-sizing: border-box;
+  }
   #videoPlayer {
-    max-width: 100vw;
-    max-height: 180px;
+    flex: 1 1 50%;
     background: black;
+    max-height: 100%;
+    object-fit: contain;
+    border: 1px solid #0f0;
+  }
+  #ascii {
+    flex: 1 1 50%;
+    white-space: pre;
+    line-height: 1;
+    font-size: 8px;
+    background: black;
+    overflow: auto;
+    padding: 5px;
+    border: 1px solid #0f0;
+    user-select: text;
   }
   #customCharsLabel, #customColorLabel, #approxLevelLabel {
     display: none;
@@ -123,9 +134,10 @@
   <button id="stopBtn" disabled>⏹️ Стоп</button>
 </div>
 
-<video id="videoPlayer" crossorigin="anonymous" muted playsinline></video>
-
-<pre id="ascii">Загрузите видео или изображение</pre>
+<div id="container">
+  <video id="videoPlayer" crossorigin="anonymous" muted playsinline></video>
+  <pre id="ascii">Загрузите видео или изображение</pre>
+</div>
 
 <canvas id="canvas" style="display:none;"></canvas>
 
@@ -164,7 +176,6 @@
   let colorMode = colorModeSelect.value;
   let approxLevel = approxLevelSlider.value / 100;
 
-  // Палитра для приближенного цвета (16 базовых цветов)
   const approxPalette = [
     [0,0,0],[128,0,0],[0,128,0],[128,128,0],[0,0,128],[128,0,128],[0,128,128],[192,192,192],
     [128,128,128],[255,0,0],[0,255,0],[255,255,0],[0,0,255],[255,0,255],[0,255,255],[255,255,255]
@@ -240,12 +251,10 @@
         let g = data[i+1];
         let b = data[i+2];
 
-        // Насыщенность
         let [h_, s_, l_] = rgbToHsl(r, g, b);
         s_ *= saturation;
         [r, g, b] = hslToRgb(h_, s_, l_);
 
-        // Яркость для символа
         const lum = 0.299*r + 0.587*g + 0.114*b;
         const idx = Math.floor(lum / 256 * chars.length);
         const ch = chars[idx] || " ";
@@ -258,18 +267,15 @@
           if(colorMode === "approx" || colorMode === "strict"){
             const [nr, ng, nb] = nearestColor(r, g, b);
             if(colorMode === "approx"){
-              // смешиваем с уровнем приближения
               const level = approxLevel;
               r = Math.round(r*(1-level) + nr*level);
               g = Math.round(g*(1-level) + ng*level);
               b = Math.round(b*(1-level) + nb*level);
             } else {
-              // строгий цвет — nearest
               r = nr; g = ng; b = nb;
             }
             out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
           } else {
-            // full color
             out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
           }
         }
@@ -281,7 +287,6 @@
     ascii.style.lineHeight = 1;
   }
 
-  // Управление видео
   function resetVideo() {
     if(animationFrameId){
       cancelAnimationFrame(animationFrameId);
@@ -302,6 +307,7 @@
 
     if(f.type.startsWith("image")){
       videoPlayer.style.display = "none";
+      ascii.style.flex = "1 1 100%";
       const img = new Image();
       img.onload = () => drawASCII(img);
       img.src = url;
@@ -309,6 +315,7 @@
       stopBtn.disabled = true;
     } else if(f.type.startsWith("video")){
       videoPlayer.style.display = "block";
+      ascii.style.flex = "1 1 50%";
       videoPlayer.src = url;
       videoPlayer.load();
       videoPlayer.muted = true;
@@ -355,7 +362,6 @@
     animationFrameId = requestAnimationFrame(playLoop);
   }
 
-  // Слушатели контролов
   fileInput.addEventListener("change", processFile);
 
   charPreset.addEventListener("change", () => {
