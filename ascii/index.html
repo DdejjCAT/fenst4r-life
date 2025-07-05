@@ -2,59 +2,120 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>ASCII Видео/Изображение</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ASCII Видео/Изображение — fenst4r.life/ascii</title>
 <style>
-  body {
-    background: black;
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #000;
     color: #0f0;
     font-family: monospace;
-    margin: 10px;
+    overflow: hidden;
     user-select: text;
   }
+  #container {
+    display: flex; flex-direction: column; height: 100vh; width: 100vw;
+  }
+  #controls {
+    background: #111;
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  label {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 14px;
+    user-select: none;
+  }
+  input[type="range"], select, input[type="color"], button {
+    background: #222;
+    border: 1px solid #0f0;
+    color: #0f0;
+    padding: 3px 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  input[type="file"] {
+    color: #0f0;
+    cursor: pointer;
+  }
   #ascii {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 5px 10px;
     white-space: pre-wrap;
     line-height: 1;
     font-size: 8px;
-    max-height: 70vh;
-    overflow-y: auto;
+    user-select: text;
+    background: #000;
   }
   canvas, video {
     display: none;
   }
-  label, select, input {
-    color: #0f0;
-    margin: 0 5px 10px 0;
-  }
-  button {
-    background: #0f0;
-    border: none;
-    padding: 5px 10px;
-    cursor: pointer;
-    margin-left: 5px;
-    color: black;
+  @media (max-width: 600px) {
+    #controls {
+      font-size: 12px;
+    }
   }
 </style>
 </head>
 <body>
+<div id="container">
+  <div id="controls">
+    <input type="file" id="file" accept="video/*,image/*" />
+    
+    <label>
+      Символы:
+      <select id="charPreset">
+        <option value="@%#*+=-:. ">Оптимально</option>
+        <option value="█▓▒░ ">Блоки</option>
+        <option value="9876543210 ">Цифры</option>
+        <option value="$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/|()1{}[]?-_+~<>i!lI;:,\"^`'. ">ANSI</option>
+        <option value="@. ">Минимум</option>
+        <option value="█@▒#wm;:,. ">Смешанный</option>
+        <option value="custom">Свои...</option>
+      </select>
+    </label>
 
-<h3>ASCII Видео/Изображение</h3>
+    <label id="customCharsLabel" style="display:none;">
+      Свои символы:
+      <input type="text" id="customChars" style="width: 150px;" value="@%#*+=-:. " />
+    </label>
 
-<input type="file" id="file" accept="video/*,image/*" />
-<br/>
-<label>Размер символа: <input type="range" id="scale" min="2" max="16" value="8" /> <span id="scaleVal">8</span></label>
-<label>Насыщенность: <input type="range" id="saturation" min="0" max="300" value="100" /> <span id="satVal">100%</span></label>
-<label>Режим цвета:
-  <select id="colorMode">
-    <option value="color">Цветной</option>
-    <option value="bw">Черно-белый</option>
-    <option value="custom">Свои цвета</option>
-  </select>
-</label>
-<label id="customColorLabel" style="display:none;">
-  Цвет символов: <input type="color" id="customColor" value="#00ff00" />
-</label>
+    <label>
+      Цвет:
+      <select id="colorMode">
+        <option value="color">Цветной по видео</option>
+        <option value="bw">Черно-белый</option>
+        <option value="custom">Своя заливка</option>
+      </select>
+    </label>
 
-<pre id="ascii">Загрузите видео или изображение</pre>
+    <label id="customColorLabel" style="display:none;">
+      Цвет символов:
+      <input type="color" id="customColor" value="#00ff00" />
+    </label>
+
+    <label>
+      Насыщенность:
+      <input type="range" id="saturation" min="0" max="300" value="100" />
+      <span id="satVal">100%</span>
+    </label>
+
+    <label>
+      Размер символа:
+      <input type="range" id="scale" min="2" max="20" value="8" />
+      <span id="scaleVal">8</span>
+    </label>
+
+    <button id="btnPlayPause" disabled>▶ Воспроизвести</button>
+    <button id="btnStop" disabled>■ Остановить</button>
+  </div>
+
+  <pre id="ascii">Загрузите видео или изображение</pre>
+</div>
 
 <canvas id="canvas"></canvas>
 <video id="video" muted playsinline></video>
@@ -66,25 +127,85 @@
   const canvas = document.getElementById("canvas");
   const ctx = canvas.getContext("2d");
   const video = document.getElementById("video");
-  const scaleSlider = document.getElementById("scale");
-  const scaleVal = document.getElementById("scaleVal");
-  const saturationSlider = document.getElementById("saturation");
-  const satVal = document.getElementById("satVal");
+
+  const charPresetSelect = document.getElementById("charPreset");
+  const customCharsInput = document.getElementById("customChars");
+  const customCharsLabel = document.getElementById("customCharsLabel");
+
   const colorModeSelect = document.getElementById("colorMode");
   const customColorInput = document.getElementById("customColor");
   const customColorLabel = document.getElementById("customColorLabel");
 
-  const chars = "@%#*+=-:. ";
+  const saturationSlider = document.getElementById("saturation");
+  const satVal = document.getElementById("satVal");
+
+  const scaleSlider = document.getElementById("scale");
+  const scaleVal = document.getElementById("scaleVal");
+
+  const btnPlayPause = document.getElementById("btnPlayPause");
+  const btnStop = document.getElementById("btnStop");
+
+  // Стандартные пресеты
+  const presets = {
+    "Оптимально": "@%#*+=-:. ",
+    "Блоки": "█▓▒░ ",
+    "Цифры": "9876543210 ",
+    "ANSI": "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/|()1{}[]?-_+~<>i!lI;:,\"^`'. ",
+    "Минимум": "@. ",
+    "Смешанный": "█@▒#wm;:,. "
+  };
+
+  let chars = presets["Оптимально"];
+  let animationId = null;
+  let playingVideo = false;
 
   function luminance(r,g,b){
     return 0.299*r + 0.587*g + 0.114*b;
   }
 
+  // Перевод RGB в HSL и обратно для насыщенности
+  function rgbToHsl(r, g, b){
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h=0, s=0, l=(max+min)/2;
+
+    if(max !== min){
+      const d = max - min;
+      s = l > 0.5 ? d/(2 - max - min) : d/(max + min);
+      switch(max){
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+  function hslToRgb(h, s, l){
+    let r, g, b;
+    if(s === 0) {
+      r = g = b = l; // achromatic
+    } else {
+      const hue2rgb = (p, q, t) => {
+        if(t < 0) t += 1;
+        if(t > 1) t -= 1;
+        if(t < 1/6) return p + (q - p)*6*t;
+        if(t < 1/2) return q;
+        if(t < 2/3) return p + (q - p)*(2/3 - t)*6;
+        return p;
+      }
+      const q = l < 0.5 ? l*(1+s) : l + s - l*s;
+      const p = 2*l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return [r*255, g*255, b*255].map(v => Math.round(v));
+  }
+
   function parseHexColor(hex){
     if(hex.startsWith("#")) hex = hex.slice(1);
-    if(hex.length === 3){
-      hex = hex.split("").map(x => x+x).join("");
-    }
+    if(hex.length === 3) hex = hex.split("").map(x => x+x).join("");
     const num = parseInt(hex,16);
     return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
   }
@@ -107,25 +228,31 @@
     const satFactor = saturationSlider.value / 100;
 
     let out = "";
-    let pixelCount = 0;
-
     for(let y=0; y<height; y++){
       for(let x=0; x<width; x++){
         const i = (y*width + x)*4;
         let r = imgData[i], g = imgData[i+1], b = imgData[i+2];
+        
+        // Обработка насыщенности
+        let [h, s, l] = rgbToHsl(r, g, b);
+        s = Math.min(s * satFactor, 1);
+        [r, g, b] = hslToRgb(h, s, l);
 
-        let lum = luminance(r,g,b);
-        const ch = chars[Math.floor((lum / 256) * chars.length)] || " ";
-        out += ch;
-        pixelCount++;
+        const lum = luminance(r, g, b);
+        const idx = Math.floor((lum / 256) * chars.length);
+        const ch = chars[idx] || " ";
+
+        if(colorModeSelect.value === "bw"){
+          out += ch;
+        } else if(colorModeSelect.value === "custom"){
+          // Свой цвет символов, без окраски по пикселям
+          out += `<span style="color:${customColorInput.value}">${ch}</span>`;
+        } else {
+          // Цвет по видео с изменённой насыщенностью
+          out += `<span style="color:rgb(${r},${g},${b})">${ch}</span>`;
+        }
       }
       out += "\n";
-    }
-
-    if(pixelCount === 0){
-      ascii.textContent = "Не удалось получить данные изображения.";
-      console.warn("No pixels processed");
-      return;
     }
 
     ascii.innerHTML = out;
@@ -133,16 +260,14 @@
     ascii.style.lineHeight = 1;
   }
 
-  let animationId = null;
-  let playingVideo = false;
-
   function stopVideo(){
-    if(animationId) {
+    if(animationId){
       cancelAnimationFrame(animationId);
       animationId = null;
     }
     if(!video.paused) video.pause();
     playingVideo = false;
+    btnPlayPause.textContent = "▶ Воспроизвести";
   }
 
   function animateVideo(){
@@ -166,8 +291,10 @@
     if(file.type.startsWith("image")){
       const img = new Image();
       img.onload = () => {
-        console.log("Image loaded:", img.width, img.height);
+        chars = charPresetSelect.value === "custom" ? customCharsInput.value || " " : presets[charPresetSelect.options[charPresetSelect.selectedIndex].text] || "@%#*+=-:. ";
         drawASCII(img);
+        btnPlayPause.disabled = true;
+        btnStop.disabled = true;
       };
       img.onerror = () => {
         ascii.textContent = "Ошибка загрузки изображения.";
@@ -176,60 +303,134 @@
     } else if(file.type.startsWith("video")){
       video.src = url;
       video.load();
+
       video.onloadeddata = () => {
-        console.log("Video loaded:", video.videoWidth, video.videoHeight);
-        video.play();
-      };
-      video.onplay = () => {
-        playingVideo = true;
-        animateVideo();
-      };
-      video.onended = () => {
-        stopVideo();
-        ascii.textContent = "Видео завершено.";
+        chars = charPresetSelect.value === "custom" ? customCharsInput.value || " " : presets[charPresetSelect.options[charPresetSelect.selectedIndex].text] || "@%#*+=-:. ";
+        btnPlayPause.disabled = false;
+        btnStop.disabled = false;
+        ascii.textContent = "Видео загружено. Нажмите ▶ Воспроизвести.";
       };
       video.onerror = () => {
         ascii.textContent = "Ошибка загрузки видео.";
+        btnPlayPause.disabled = true;
+        btnStop.disabled = true;
       };
     } else {
       ascii.textContent = "Неподдерживаемый формат файла.";
     }
   });
 
-  scaleSlider.addEventListener("input", () => {
-    scaleVal.textContent = scaleSlider.value;
-    if(playingVideo){
+  btnPlayPause.addEventListener("click", () => {
+    if(!playingVideo){
+      video.play();
+      playingVideo = true;
+      btnPlayPause.textContent = "⏸ Пауза";
+      animateVideo();
+    } else {
+      video.pause();
+      playingVideo = false;
+      btnPlayPause.textContent = "▶ Воспроизвести";
+    }
+  });
+
+  btnStop.addEventListener("click", () => {
+    video.pause();
+    video.currentTime = 0;
+    playingVideo = false;
+    btnPlayPause.textContent = "▶ Воспроизвести";
+    ascii.textContent = "Видео остановлено.";
+  });
+
+  charPresetSelect.addEventListener("change", () => {
+    if(charPresetSelect.value === "custom"){
+      customCharsLabel.style.display = "inline-flex";
+    } else {
+      customCharsLabel.style.display = "none";
+      chars = presets[charPresetSelect.options[charPresetSelect.selectedIndex].text] || "@%#*+=-:. ";
+    }
+    if(!playingVideo && video.src){
       drawASCII(video);
     }
   });
 
-  saturationSlider.addEventListener("input", () => {
-    satVal.textContent = saturationSlider.value + "%";
-    if(playingVideo){
+  customCharsInput.addEventListener("input", () => {
+    chars = customCharsInput.value || " ";
+    if(!playingVideo && video.src){
       drawASCII(video);
     }
   });
 
   colorModeSelect.addEventListener("change", () => {
     if(colorModeSelect.value === "custom"){
-      customColorLabel.style.display = "inline-block";
+      customColorLabel.style.display = "inline-flex";
     } else {
       customColorLabel.style.display = "none";
     }
-    if(playingVideo){
-      drawASCII(video);
+    if(!playingVideo && (video.src || fileInput.files.length)){
+      if(video.src && !video.paused){
+        drawASCII(video);
+      } else if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
+        const img = new Image();
+        img.onload = () => drawASCII(img);
+        img.src = URL.createObjectURL(fileInput.files[0]);
+      }
     }
   });
 
   customColorInput.addEventListener("input", () => {
-    if(playingVideo){
-      drawASCII(video);
+    if(!playingVideo && (video.src || fileInput.files.length)){
+      if(video.src && !video.paused){
+        drawASCII(video);
+      } else if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
+        const img = new Image();
+        img.onload = () => drawASCII(img);
+        img.src = URL.createObjectURL(fileInput.files[0]);
+      }
     }
   });
 
-  // Инициализация значений
+  saturationSlider.addEventListener("input", () => {
+    satVal.textContent = saturationSlider.value + "%";
+    if(!playingVideo && (video.src || fileInput.files.length)){
+      if(video.src && !video.paused){
+        drawASCII(video);
+      } else if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
+        const img = new Image();
+        img.onload = () => drawASCII(img);
+        img.src = URL.createObjectURL(fileInput.files[0]);
+      }
+    }
+  });
+
+  scaleSlider.addEventListener("input", () => {
+    scaleVal.textContent = scaleSlider.value;
+    if(!playingVideo && (video.src || fileInput.files.length)){
+      if(video.src && !video.paused){
+        drawASCII(video);
+      } else if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
+        const img = new Image();
+        img.onload = () => drawASCII(img);
+        img.src = URL.createObjectURL(fileInput.files[0]);
+      }
+    }
+  });
+
+  // Инициализация отображения значений слайдеров
   scaleVal.textContent = scaleSlider.value;
   satVal.textContent = saturationSlider.value + "%";
+
+  // Подгонка ASCII под размер окна — сделаем, чтобы подстраивалось при ресайзе
+  window.addEventListener("resize", () => {
+    if(!playingVideo && (video.src || fileInput.files.length)){
+      if(video.src && !video.paused){
+        drawASCII(video);
+      } else if(fileInput.files[0] && fileInput.files[0].type.startsWith("image")){
+        const img = new Image();
+        img.onload = () => drawASCII(img);
+        img.src = URL.createObjectURL(fileInput.files[0]);
+      }
+    }
+  });
 })();
 </script>
 
