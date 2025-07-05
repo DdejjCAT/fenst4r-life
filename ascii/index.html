@@ -51,7 +51,7 @@ const log=t=>{$('#log').textContent+=`[${new Date().toLocaleTimeString()}] ${t}\
 const file=$('#file'),vid=$('#vid'),pre=$('#ascii'),cvs=$('#cvs'),ctx=cvs.getContext('2d');
 const sat=$('#sat'),satVal=$('#satVal'),size=$('#charSize'),sizeVal=$('#sizeVal'),mode=$('#mode'),mono=$('#monoCol');
 const customChars=$('#customChars'), invert=$('#invert'), fontSel=$('#font');
-let type='none',img=null;
+let type='none',img=null, vidPlaying=false;
 file.onchange=e=>{
   const f=e.target.files[0];
   if(!f)return;
@@ -64,7 +64,7 @@ file.onchange=e=>{
   }else if(f.type.startsWith('video')){
     type='vid';img=null;
     vid.src=URL.createObjectURL(f);
-    vid.onloadeddata=()=>{renderVid();log('Видео загружено');};
+    vid.onloadeddata=()=>{log('Видео загружено');startVideoRender();};
   }
 }
 function px(r,g,b){
@@ -96,7 +96,6 @@ function asciiFrame(src,w,h){
     out+="\n";
   }
   pre.innerHTML=out;
-  return out;
 }
 function renderImg(){
   const s=parseInt(size.value);sizeVal.textContent=s;
@@ -104,16 +103,16 @@ function renderImg(){
   cvs.width=w;cvs.height=h;
   asciiFrame(img,w,h);
 }
-function renderVid(){
+function startVideoRender(){
   const s=parseInt(size.value);
   const w=Math.max(1,Math.floor(vid.videoWidth/s)),h=Math.max(1,Math.floor(vid.videoHeight/s));
   cvs.width=w;cvs.height=h;
   function loop(){
-    if(vid.paused||vid.ended)return;
-    asciiFrame(vid,w,h);
-    requestAnimationFrame(loop);
+    if(!vid.paused && !vid.ended){
+      asciiFrame(vid,w,h);
+      requestAnimationFrame(loop);
+    }
   }
-  vid.play();
   loop();
 }
 size.oninput=()=>{sizeVal.textContent=size.value;if(type==='img')renderImg();};
@@ -123,6 +122,7 @@ mono.oninput=()=>{if(type==='img')renderImg();};
 customChars.oninput=()=>{if(type==='img')renderImg();};
 invert.onchange=()=>{if(type==='img')renderImg();};
 fontSel.onchange=()=>{if(type==='img')renderImg();};
+vid.addEventListener('play',()=>{if(type==='vid')startVideoRender();});
 log('Готов');
 </script>
 </body>
