@@ -60,7 +60,6 @@
   const apis = [
     { name: 'rooms', url: 'https://fenst4r.life/.netlify/functions/rooms' },
     { name: 'check', url: 'https://fenst4r.life/.netlify/functions/check' },
-    { name: 'check_license', url: 'https://fenst4r.life/.netlify/functions/check_license.php' },
     { name: 'proxy', url: 'https://fenst4r.life/.netlify/functions/proxy' }
   ];
 
@@ -83,7 +82,7 @@
 
       if (response.status === 400 || response.status === 500) {
         // Сервер отвечает ошибкой 400 или 500 — считаем, что API работает (просто данные неправильные)
-        return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — данные неверны)' };
+        return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — нужны особые данные)' };
       }
 
       if (response.status === 200) {
