@@ -1,490 +1,126 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>GitHub Rooms Console — Fenst4r</title>
-<style>
-  /* Ubuntu Terminal style */
-  body, html {
-    height: 100%;
-    margin: 0; padding: 0;
-    background: #300a24;
-    color: #eee;
-    font-family: 'Ubuntu Mono', 'Courier New', Courier, monospace;
-    font-size: 14px;
-    display: flex;
-    flex-direction: column;
-  }
-  #header {
-    background: #5e2750;
-    padding: 10px 15px;
-    font-weight: bold;
-    font-size: 1.2rem;
-    color: #f9f9f9;
-    user-select: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  #status {
-    font-size: 0.9rem;
-    font-weight: normal;
-    color: #c4a7e7;
-  }
-  #terminal {
-    flex: 1;
-    background: #1e002b;
-    padding: 15px;
-    overflow-y: auto;
-    box-sizing: border-box;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .line {
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  #inputLine {
-    display: flex;
-    align-items: center;
-    padding: 0 15px 15px;
-    background: #300a24;
-  }
-  #prompt {
-    color: #ff79c6;
-    user-select: none;
-    font-weight: bold;
-  }
-  #cmdInput {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #eee;
-    font-family: inherit;
-    font-size: inherit;
-    padding-left: 8px;
-  }
-  #cmdInput::placeholder {
-    color: #666;
-  }
-  a {
-    color: #8be9fd;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  a:hover {
-    color: #50fa7b;
-  }
-  .error {
-    color: #ff5555;
-  }
-  .success {
-    color: #50fa7b;
-  }
-  .info {
-    color: #f1fa8c;
-  }
-  #dropzone {
-    border: 2px dashed #8be9fd;
-    border-radius: 8px;
-    padding: 10px;
-    margin: 10px 15px 0;
-    color: #8be9fd;
-    font-style: italic;
-    text-align: center;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Rooms CLI & UI</title>
+  <style>
+    body { font-family: monospace; padding: 2rem; background: #000; color: #0f0; }
+    input, button { margin: 5px 0; padding: 10px; width: 100%; max-width: 400px; background: #111; color: #0f0; border: 1px solid #0f0; }
+    .hidden { display: none; }
+    #console { white-space: pre-wrap; margin-top: 1rem; background: #111; padding: 1rem; border: 1px solid #0f0; border-radius: 5px; height: 300px; overflow-y: auto; }
+    #commandInput { margin-top: 1rem; }
+  </style>
 </head>
 <body>
+  <h1>GitHub Rooms — Консоль</h1>
+  <div id="console"></div>
+  <input id="commandInput" placeholder="Введите команду (help для справки)" onkeydown="if(event.key==='Enter')runCommand()" />
 
-<div id="header">
-  GitHub Rooms Console
-  <div id="status">Not logged in</div>
-</div>
+  <script>
+    const owner = 'DdejjCAT';
+    const repo = 'fenst4r-life-rooms';
+    const branch = 'main';
+    const token = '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';
 
-<div id="terminal" aria-live="polite" aria-atomic="true" role="log"></div>
-
-<div id="inputLine" role="form" aria-label="Командная строка">
-  <span id="prompt">fenst4r&gt;</span>
-  <input type="text" id="cmdInput" autocomplete="off" autofocus aria-autocomplete="list" aria-haspopup="true" aria-controls="terminal" aria-label="Введите команду" placeholder="help — список команд" />
-</div>
-
-<div id="dropzone" title="Перетащите сюда файлы для загрузки"></div>
-
-<script>
-  const owner = 'DdejjCAT';
-  const repo = 'fenst4r-life-rooms';
-  const branch = 'main';
-  const githubToken = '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';
-
-  const terminal = document.getElementById('terminal');
-  const cmdInput = document.getElementById('cmdInput');
-  const status = document.getElementById('status');
-  const prompt = document.getElementById('prompt');
-  const dropzone = document.getElementById('dropzone');
-
-  let currentRoom = null;
-  let currentPassword = null;
-  let filesCache = null;
-  let commandHistory = [];
-  let historyIndex = -1;
-
-  // Вывод строки в терминал
-  function printLine(text, cssClass = '') {
-    const line = document.createElement('div');
-    line.className = `line ${cssClass}`;
-    line.textContent = text;
-    terminal.appendChild(line);
-    terminal.scrollTop = terminal.scrollHeight;
-  }
-
-  // Вывод строки с html
-  function printHTML(html) {
-    const line = document.createElement('div');
-    line.className = 'line';
-    line.innerHTML = html;
-    terminal.appendChild(line);
-    terminal.scrollTop = terminal.scrollHeight;
-  }
-
-  // Очистка терминала
-  function clearTerminal() {
-    terminal.innerHTML = '';
-  }
-
-  // GitHub API запрос
-  async function ghRequest(path, method = 'GET', body = null) {
-    const headers = {
-      Authorization: `token ${githubToken}`,
-      Accept: 'application/vnd.github.v3+json',
+    let session = { room: null, pass: null, user: null };
+    const el = id => document.getElementById(id);
+    const log = msg => {
+      el('console').textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+      el('console').scrollTop = el('console').scrollHeight;
     };
-    const options = { method, headers };
-    if (body) {
-      headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
+
+    async function gh(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' } };
+      if (body) opts.body = JSON.stringify(body), opts.headers['Content-Type'] = 'application/json';
+      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, opts);
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
     }
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, options);
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`${response.status}: ${text}`);
+
+    async function encodePassword(password) {
+      const enc = new TextEncoder();
+      const data = enc.encode(password);
+      const hashBuffer = await crypto.subtle.digest('SHA-512', data);
+      return btoa(String.fromCharCode(...new Uint8Array(hashBuffer)));
     }
-    return await response.json();
-  }
 
-  // Проверка пароля
-  async function checkRoomPassword(room, password) {
-    try {
-      const pwFile = await ghRequest(`rooms/${room}/.room_password`);
-      const storedPassword = atob(pwFile.content.trim());
-      return storedPassword === password;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Создание комнаты
-  async function createRoom(room, password) {
-    try {
-      await ghRequest(`rooms/${room}`);
-      printLine(`Комната "${room}" уже существует.`, 'error');
-      return false;
-    } catch (e) {
-      if (!e.message.includes('404')) throw e;
-    }
-    const body = {
-      message: `Create room ${room}`,
-      content: btoa(password),
-      branch,
-    };
-    await ghRequest(`rooms/${room}/.room_password`, 'PUT', body);
-    printLine(`Комната "${room}" успешно создана.`, 'success');
-    return true;
-  }
-
-  // Получение списка файлов
-  async function listFiles(room) {
-    try {
-      const dir = await ghRequest(`rooms/${room}`);
-      filesCache = dir.filter(f => f.type === 'file' && f.name !== '.room_password');
-      if (filesCache.length === 0) {
-        printLine('Файлы не найдены.', 'info');
-      } else {
-        printLine('Файлы в комнате:');
-        filesCache.forEach(f => {
-          printHTML(`<a href="${f.download_url}" target="_blank" rel="noopener noreferrer">${f.name}</a>`);
-        });
-      }
-    } catch (e) {
-      printLine('Ошибка получения файлов или папка не существует.', 'error');
-    }
-  }
-
-  // Загрузка файла
-  async function uploadFile(room, fileName, base64Content) {
-    let sha = null;
-    try {
-      const existingFile = await ghRequest(`rooms/${room}/${fileName}`);
-      sha = existingFile.sha;
-    } catch (e) {
-      if (!e.message.includes('404')) throw e;
-    }
-    const body = {
-      message: `Upload ${fileName} to room ${room}`,
-      content: base64Content,
-      branch,
-    };
-    if (sha) body.sha = sha;
-    await ghRequest(`rooms/${room}/${fileName}`, 'PUT', body);
-    printLine(`Файл "${fileName}" загружен успешно.`, 'success');
-  }
-
-  // Показать помощь
-  function printHelp() {
-    printLine('Доступные команды:', 'info');
-    printLine('help — показать список команд');
-    printLine('login <room> <password> — войти в комнату');
-    printLine('register <room> <password> — создать новую комнату');
-    printLine('list — показать файлы в текущей комнате');
-    printLine('upload <filename> <base64content> — загрузить файл (если очень длинно, используйте drag&drop)');
-    printLine('download <filename> — показать ссылку для скачивания файла');
-    printLine('logout — выйти из комнаты');
-    printLine('clear — очистить экран');
-    printLine('exit — закрыть терминал (заблокировать ввод)');
-    printLine('');
-    printLine('Drag&Drop файлов — загрузка файлов в текущую комнату');
-  }
-
-  // Обработка команд
-  async function handleCommand(line) {
-    const args = line.trim().split(' ');
-    const cmd = args[0]?.toLowerCase();
-    if (!cmd) return;
-    try {
-      switch(cmd) {
-        case 'help':
-          printHelp();
-          break;
-
-        case 'login':
-          if (args.length < 3) {
-            printLine('Использование: login <room> <password>', 'error');
-            break;
+    async function runCommand() {
+      const input = el('commandInput');
+      const args = input.value.trim().split(' ');
+      input.value = '';
+      const cmd = args[0];
+      try {
+        if (cmd === 'help') {
+          log('Команды:');
+          log('  register <room> <password>');
+          log('  login <room> <password>');
+          log('  upload <filename>');
+          log('  list');
+          log('  share <filename>');
+          log('  logout');
+        } else if (cmd === 'register') {
+          const [_, room, password] = args;
+          if (!room || !password) return log('Использование: register <room> <password>');
+          try {
+            await gh(`rooms/${room}`);
+            return log('Комната уже существует');
+          } catch (e) {
+            if (!e.message.includes('404')) throw e;
           }
-          {
-            const room = args[1];
-            const pass = args.slice(2).join(' ');
-            printLine(`Проверка комнаты "${room}"...`);
-            const ok = await checkRoomPassword(room, pass);
-            if (!ok) {
-              printLine('Неверный пароль или комната не найдена.', 'error');
-            } else {
-              currentRoom = room;
-              currentPassword = pass;
-              status.textContent = `Вошли в комнату: ${room}`;
-              printLine(`Успешный вход в комнату "${room}".`, 'success');
-              await listFiles(room);
-              saveSession();
-            }
-          }
-          break;
-
-        case 'register':
-          if (args.length < 3) {
-            printLine('Использование: register <room> <password>', 'error');
-            break;
-          }
-          {
-            const room = args[1];
-            const pass = args.slice(2).join(' ');
-            const created = await createRoom(room, pass);
-            if (created) {
-              currentRoom = room;
-              currentPassword = pass;
-              status.textContent = `Вошли в комнату: ${room}`;
-              await listFiles(room);
-              saveSession();
-            }
-          }
-          break;
-
-        case 'list':
-          if (!currentRoom) {
-            printLine('Сначала войдите в комнату (login).', 'error');
-            break;
-          }
-          await listFiles(currentRoom);
-          break;
-
-        case 'upload':
-          if (!currentRoom) {
-            printLine('Сначала войдите в комнату (login).', 'error');
-            break;
-          }
-          if (args.length < 3) {
-            printLine('Использование: upload <filename> <base64content>', 'error');
-            break;
-          }
-          {
-            const fileName = args[1];
-            const base64content = args.slice(2).join(' ');
-            try {
-              await uploadFile(currentRoom, fileName, base64content);
-            } catch (e) {
-              printLine(`Ошибка загрузки: ${e.message}`, 'error');
-            }
-          }
-          break;
-
-        case 'download':
-          if (!currentRoom) {
-            printLine('Сначала войдите в комнату (login).', 'error');
-            break;
-          }
-          if (args.length < 2) {
-            printLine('Использование: download <filename>', 'error');
-            break;
-          }
-          {
-            const fileName = args[1];
-            if (!filesCache) await listFiles(currentRoom);
-            const file = filesCache.find(f => f.name === fileName);
-            if (file) {
-              printHTML(`Ссылка для скачивания <strong>${fileName}</strong>: <a href="${file.download_url}" target="_blank" rel="noopener noreferrer">${file.download_url}</a>`);
-            } else {
-              printLine('Файл не найден.', 'error');
-            }
-          }
-          break;
-
-        case 'logout':
-          logout();
-          break;
-
-        case 'clear':
-          clearTerminal();
-          break;
-
-        case 'exit':
-          clearTerminal();
-          printLine('Терминал закрыт. Обновите страницу для нового входа.', 'info');
-          cmdInput.disabled = true;
-          break;
-
-        default:
-          printLine(`Неизвестная команда: ${cmd}. Введите "help" для списка команд.`, 'error');
-      }
-    } catch (e) {
-      printLine(`Ошибка: ${e.message}`, 'error');
-    }
-  }
-
-  function logout() {
-    currentRoom = null;
-    currentPassword = null;
-    filesCache = null;
-    status.textContent = 'Not logged in';
-    printLine('Вы вышли из комнаты.', 'info');
-    clearSession();
-  }
-
-  // История команд
-  cmdInput.addEventListener('keydown', async (e) => {
-    if (e.key === 'Enter') {
-      const val = cmdInput.value.trim();
-      if (val) {
-        printLine(`fenst4r> ${val}`, 'info');
-        commandHistory.push(val);
-        historyIndex = commandHistory.length;
-        await handleCommand(val);
-      }
-      cmdInput.value = '';
-    } else if (e.key === 'ArrowUp') {
-      if (historyIndex > 0) {
-        historyIndex--;
-        cmdInput.value = commandHistory[historyIndex] || '';
-      }
-      e.preventDefault();
-    } else if (e.key === 'ArrowDown') {
-      if (historyIndex < commandHistory.length - 1) {
-        historyIndex++;
-        cmdInput.value = commandHistory[historyIndex] || '';
-      } else {
-        historyIndex = commandHistory.length;
-        cmdInput.value = '';
-      }
-      e.preventDefault();
-    }
-  });
-
-  // Drag & Drop загрузка файлов
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.style.backgroundColor = '#4b0f72';
-  });
-  dropzone.addEventListener('dragleave', (e) => {
-    e.preventDefault();
-    dropzone.style.backgroundColor = '';
-  });
-  dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.style.backgroundColor = '';
-    if (!currentRoom) {
-      printLine('Сначала войдите в комнату (login), чтобы загружать файлы.', 'error');
-      return;
-    }
-    const files = e.dataTransfer.files;
-    if (!files.length) return;
-    Array.from(files).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = reader.result.split(',')[1];
-        printLine(`Загрузка файла "${file.name}"...`);
-        try {
-          await uploadFile(currentRoom, file.name, base64);
-          await listFiles(currentRoom);
-        } catch (e) {
-          printLine(`Ошибка загрузки файла "${file.name}": ${e.message}`, 'error');
+          const encoded = await encodePassword(password);
+          await gh(`rooms/${room}/.room_password`, 'PUT', {
+            message: 'Создание комнаты',
+            content: btoa(encoded),
+            branch
+          });
+          log(`Комната ${room} создана`);
+        } else if (cmd === 'login') {
+          const [_, room, password] = args;
+          if (!room || !password) return log('Использование: login <room> <password>');
+          const file = await gh(`rooms/${room}/.room_password`);
+          const encoded = atob(file.content.trim());
+          const inputEnc = await encodePassword(password);
+          if (encoded !== inputEnc) return log('Неверный пароль');
+          session = { room, pass: password, user: room };
+          log(`Вход выполнен: ${room}`);
+        } else if (cmd === 'upload') {
+          const [_, fileName] = args;
+          if (!fileName) return log('Укажите имя файла: upload <filename>');
+          const file = await fetch(fileName).then(r => r.blob());
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const b64 = reader.result.split(',')[1];
+            let sha = null;
+            try { sha = (await gh(`rooms/${session.room}/${fileName}`)).sha } catch {}
+            await gh(`rooms/${session.room}/${fileName}`, 'PUT', {
+              message: `Upload ${fileName}`,
+              content: b64,
+              branch,
+              ...(sha && { sha })
+            });
+            log(`Файл ${fileName} загружен`);
+          };
+          reader.readAsDataURL(file);
+        } else if (cmd === 'list') {
+          const res = await gh(`rooms/${session.room}`);
+          res.filter(f => f.type === 'file' && f.name !== '.room_password').forEach(f => log(f.name));
+        } else if (cmd === 'share') {
+          const [_, name] = args;
+          const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
+          log(`Ссылка: ${url}`);
+        } else if (cmd === 'logout') {
+          session = { room: null, pass: null, user: null };
+          log('Выход выполнен');
+        } else {
+          log('Неизвестная команда. Введите help для списка команд.');
         }
-      };
-      reader.readAsDataURL(file);
-    });
-  });
-
-  // Сохранение сессии в localStorage
-  function saveSession() {
-    if (currentRoom && currentPassword) {
-      localStorage.setItem('fenst4r_room', currentRoom);
-      localStorage.setItem('fenst4r_pass', currentPassword);
-    }
-  }
-  // Очистка сессии
-  function clearSession() {
-    localStorage.removeItem('fenst4r_room');
-    localStorage.removeItem('fenst4r_pass');
-  }
-  // Автовход при загрузке
-  window.addEventListener('load', async () => {
-    const savedRoom = localStorage.getItem('fenst4r_room');
-    const savedPass = localStorage.getItem('fenst4r_pass');
-    if (savedRoom && savedPass) {
-      printLine(`Автовход в комнату "${savedRoom}"...`);
-      const ok = await checkRoomPassword(savedRoom, savedPass);
-      if (ok) {
-        currentRoom = savedRoom;
-        currentPassword = savedPass;
-        status.textContent = `Вошли в комнату: ${savedRoom}`;
-        printLine(`Успешный вход в комнату "${savedRoom}".`, 'success');
-        await listFiles(savedRoom);
-      } else {
-        clearSession();
-        printLine('Автовход не удался, неверный пароль.', 'error');
+      } catch (e) {
+        log(`Ошибка: ${e.message}`);
       }
     }
-    printLine('Введите "help" для списка команд.', 'info');
-  });
-</script>
 
+    log('Консоль готова. Введите help для списка команд.');
+  </script>
 </body>
 </html>
