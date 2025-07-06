@@ -9,7 +9,16 @@
     input, button { margin: 5px 0; padding: 10px; width: 100%; max-width: 300px; }
     .hidden { display: none; }
     .box { background: white; padding: 1rem; border-radius: 10px; margin-top: 1rem; box-shadow: 0 0 10px #ccc; }
-    #log { font-family: monospace; margin-top: 1rem; white-space: pre-wrap; background: #111; color: #0f0; padding: 10px; border-radius: 5px; }
+    #board { position: relative; width: 100%; height: 500px; background: #fff; border: 1px dashed #ccc; margin-top: 20px; }
+    .widget {
+      position: absolute;
+      background: #fff;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+      cursor: move;
+    }
   </style>
 </head>
 <body>
@@ -38,6 +47,7 @@
     <button onclick="uploadFiles()">Загрузить файлы</button>
     <button onclick="logout()">Выйти</button>
     <div id="files"></div>
+    <div id="board"></div>
   </div>
 
   <script>
@@ -53,14 +63,11 @@
       el('registerForm').classList.toggle('hidden', mode !== 'register');
     }
 
-    async function sha256(text) {
-      const data = new TextEncoder().encode(text);
-      const hash = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    function randSalt() {
-      return Math.random().toString(36).slice(2, 12);
+    async function encodePassword(password) {
+      const enc = new TextEncoder();
+      const data = enc.encode(password);
+      const hashBuffer = await crypto.subtle.digest('SHA-512', data);
+      return btoa(String.fromCharCode(...new Uint8Array(hashBuffer)));
     }
 
     async function gh(path, method = 'GET', body = null) {
@@ -86,13 +93,11 @@
         if (!e.message.includes('404')) return alert('Ошибка доступа: ' + e.message);
       }
 
-      const salt = randSalt();
-      const hash = await sha256(salt + p1);
-      const content = btoa(JSON.stringify({ salt, hash }));
+      const encoded = await encodePassword(p1);
 
       await gh(`rooms/${room}/.room_password`, 'PUT', {
         message: 'Создание комнаты',
-        content,
+        content: btoa(encoded),
         branch
       });
       loginRoom(room, p1);
@@ -107,9 +112,9 @@
     async function loginRoom(room, pass) {
       try {
         const file = await gh(`rooms/${room}/.room_password`);
-        const obj = JSON.parse(atob(file.content));
-        const hash = await sha256(obj.salt + pass);
-        if (hash !== obj.hash) return alert('Неверный пароль');
+        const encoded = atob(file.content);
+        const inputEnc = await encodePassword(pass);
+        if (encoded !== inputEnc) return alert('Неверный пароль');
         sessionStorage.setItem('room', room);
         sessionStorage.setItem('pass', pass);
         showRoom(room);
@@ -123,6 +128,7 @@
       el('roomBox').classList.remove('hidden');
       el('roomName').textContent = room;
       loadFiles(room);
+      loadWidgets(room);
     }
 
     async function uploadFiles() {
@@ -140,19 +146,51 @@
             branch,
             ...(sha && { sha })
           });
-          loadFiles(room);
+          await saveWidget(room, { type: 'file', x: 50, y: 50, fileName: file.name });
+          loadWidgets(room);
         };
         reader.readAsDataURL(file);
       }
     }
 
-    async function loadFiles(room) {
+    async function loadWidgets(room) {
       try {
-        const files = await gh(`rooms/${room}`);
-        el('files').innerHTML = files.filter(f => f.name !== '.room_password')
-          .map(f => `<div><a href="${f.download_url}" target="_blank">${f.name}</a></div>`).join('');
+        const file = await gh(`rooms/${room}/widgets.json`);
+        const data = JSON.parse(atob(file.content));
+        const board = el('board');
+        board.innerHTML = '';
+        for (const w of data) {
+          const div = document.createElement('div');
+          div.className = 'widget';
+          div.style.left = w.x + 'px';
+          div.style.top = w.y + 'px';
+          div.textContent = w.fileName || w.content || 'Файл';
+          div.draggable = true;
+          div.ondragstart = e => {
+            e.dataTransfer.setData('id', w.fileName);
+          };
+          board.appendChild(div);
+        }
+      } catch {}
+    }
+
+    async function saveWidget(room, widget) {
+      try {
+        const file = await gh(`rooms/${room}/widgets.json`);
+        const data = JSON.parse(atob(file.content));
+        data.push(widget);
+        await gh(`rooms/${room}/widgets.json`, 'PUT', {
+          message: 'Добавление виджета',
+          content: btoa(JSON.stringify(data)),
+          branch,
+          sha: file.sha
+        });
       } catch (e) {
-        el('files').textContent = 'Нет файлов';
+        await gh(`rooms/${room}/widgets.json`, 'PUT', {
+          message: 'Создание widgets.json',
+          content: btoa(JSON.stringify([widget])),
+          branch
+        });
       }
     }
 
