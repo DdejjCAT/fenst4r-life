@@ -190,13 +190,17 @@
     try {
       const pwFile = await ghRequest(`rooms/${room}/.room_password`);
       const content = atob(pwFile.content.trim());
+
       log(`[checkRoomPassword] Password file content (decoded): ${content}`);
+      log(`[checkRoomPassword] Password provided by user: ${password}`);
+
       return content === password;
     } catch (e) {
       log(`[checkRoomPassword] Error fetching password file`, e.message);
       return false;
     }
   }
+
 
   // --- Создание комнаты (регистрация) ---
   async function createRoom(room, password) {
