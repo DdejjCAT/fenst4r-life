@@ -2,71 +2,51 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rickroll</title>
   <style>
     html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      overflow: hidden;
-      background: black;
+      margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000;
     }
-
     video {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      z-index: 0;
+      position: fixed; inset: 0;
+      width: 100vw; height: 100vh; object-fit: cover;
     }
-
-    .text-overlay {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: #ff4fd8;
-      font-size: 3vw;
-      font-weight: bold;
-      text-align: center;
-      z-index: 1;
-      text-shadow: 0 0 15px #ff4fd8;
-      background: rgba(0, 0, 0, 0.3);
-      padding: 1rem 2rem;
-      border-radius: 10px;
+    .msg {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font: bold 3vw/1 'Arial', sans-serif; color: #ff4fd8;
+      text-shadow: 0 0 15px #ff4fd8; pointer-events: none;
     }
   </style>
 </head>
 <body>
 
-  <video id="rickroll" autoplay muted playsinline>
-    <source src="video.mp4" type="video/mp4">
-    Ваш браузер не поддерживает видео.
-  </video>
-
-  <div class="text-overlay">Ты зарикроллен, долбаёб!</div>
+  <video id="rick" src="video.mp4" autoplay playsinline></video>
+  <div class="msg">Ты&nbsp;зарикроллен, долбаёб!</div>
 
   <script>
-    const video = document.getElementById('rickroll');
+    const v = document.getElementById('rick');
 
-    // Попытка войти в полноэкранный режим при старте
-    window.addEventListener('load', () => {
-      const enterFullScreen = () => {
-        const elem = document.documentElement;
-        if (elem.requestFullscreen) elem.requestFullscreen();
-        else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
-        else if (elem.mozRequestFullScreen) elem.mozRequestFullScreen();
-        else if (elem.msRequestFullscreen) elem.msRequestFullscreen();
-      };
+    // Пытаемся войти в Fullscreen сразу после загрузки страницы
+    (async () => {
+      try {
+        await document.documentElement.requestFullscreen?.();
+      } catch (e) {
+        // Если отклонено, просто продолжаем — видео уже занимает весь вьюпорт
+      }
+    })();
 
-      // Только при пользовательском взаимодействии (например, клик)
-      document.body.addEventListener('click', () => {
-        enterFullScreen();
-        video.play();
-      }, { once: true });
+    // Если браузер запретил автозвук, пробуем через момент, когда видео уже играет
+    v.addEventListener('play', () => {
+      // Chrome не даст снять mute без жеста, но во многих мобильных браузерах это работает
+      setTimeout(() => { v.muted = false; }, 200);
+    });
+
+    // Обработка возможной блокировки автозапуска со звуком
+    v.addEventListener('error', () => {
+      // Если autoplay провалился, перезапускаем без звука, а юзеру покажем совет
+      v.muted = true;
+      v.play().catch(() => {});
     });
   </script>
 </body>
