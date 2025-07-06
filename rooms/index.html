@@ -3,365 +3,705 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Комнаты с файлами на GitHub — Вход и Регистрация</title>
+<title>Rooms Console with Advanced Features</title>
 <style>
   body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: #f7f8fa;
-    margin: 0; padding: 20px;
-    display: flex; flex-direction: column; align-items: center;
-    min-height: 100vh;
+    font-family: monospace;
+    background: #111;
+    color: #eee;
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column; height: 100vh;
   }
-  h1, h2, h3 { margin: 10px 0; color: #333; }
-  .container {
-    background: white;
-    padding: 20px 30px;
-    border-radius: 10px;
-    box-shadow: 0 4px 10px rgb(0 0 0 / 0.1);
-    max-width: 400px;
-    width: 100%;
+  #topBar {
+    background: #222;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
   }
-  input, button {
-    width: 100%;
-    font-size: 1rem;
-    margin: 8px 0;
-    padding: 10px;
-    box-sizing: border-box;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    transition: border-color 0.3s ease;
-  }
-  input:focus {
-    border-color: #3f51b5;
-    outline: none;
+  #statusRoom {
+    flex: 1;
+    font-weight: bold;
   }
   button {
     background: #3f51b5;
-    color: white;
     border: none;
+    color: white;
+    padding: 6px 12px;
     cursor: pointer;
-    font-weight: bold;
+    font-size: 0.9rem;
+    border-radius: 4px;
+    transition: background 0.3s ease;
   }
   button:hover {
     background: #303f9f;
   }
-  .tabs {
-    display: flex;
-    margin-bottom: 10px;
-  }
-  .tab {
-    flex: 1;
-    text-align: center;
-    padding: 10px 0;
-    cursor: pointer;
-    font-weight: 600;
-    border-bottom: 2px solid transparent;
-    user-select: none;
-  }
-  .tab.active {
-    border-color: #3f51b5;
-    color: #3f51b5;
-  }
   #log {
+    flex: 1;
     background: #222;
-    color: #0f0;
-    font-family: monospace;
-    height: 150px;
-    overflow-y: auto;
     padding: 10px;
-    margin-top: 20px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  #preview {
+    width: 320px;
+    background: #1a1a1a;
+    border-left: 2px solid #444;
+    padding: 10px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+  #previewTitle {
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  #previewContent img,
+  #previewContent video {
+    max-width: 100%;
+    max-height: 320px;
     border-radius: 6px;
-    max-width: 600px;
-    width: 100%;
   }
-  #roomFiles {
-    margin-top: 15px;
+  #mainContent {
+    display: flex;
+    flex: 1;
   }
-  .file-item {
-    background: #fafafa;
-    margin: 5px 0;
-    padding: 6px 10px;
-    border-radius: 6px;
-    word-break: break-word;
+  #consoleArea {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
-  .hidden { display: none; }
+  #inputLine {
+    display: flex;
+    border-top: 2px solid #333;
+  }
+  #cmdInput {
+    flex: 1;
+    background: #111;
+    border: none;
+    outline: none;
+    font-family: monospace;
+    font-size: 1.1rem;
+    color: #eee;
+    padding: 10px;
+  }
+  #fileInput {
+    display: none;
+  }
+  #uploadBtn {
+    background: #3f51b5;
+    color: white;
+    border: none;
+    cursor: pointer;
+    padding: 10px 15px;
+    font-size: 1rem;
+  }
+  #uploadBtn:hover {
+    background: #303f9f;
+  }
+  .log-info { color: #8ab4f8; }
+  .log-success { color: #4caf50; }
+  .log-error { color: #f44336; }
+  a.file-link {
+    color: #82cfff;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
 
-<div class="container" id="authContainer">
-  <div class="tabs">
-    <div class="tab active" id="tabLogin">Вход</div>
-    <div class="tab" id="tabRegister">Регистрация</div>
-  </div>
-
-  <div id="loginForm">
-    <input id="loginRoom" placeholder="Название комнаты" autocomplete="off" />
-    <input id="loginPass" type="password" placeholder="Пароль" autocomplete="off" />
-    <button id="btnLogin">Войти</button>
-  </div>
-
-  <div id="registerForm" class="hidden">
-    <input id="regRoom" placeholder="Название новой комнаты" autocomplete="off" />
-    <input id="regPass" type="password" placeholder="Пароль" autocomplete="off" />
-    <input id="regPassConfirm" type="password" placeholder="Повторите пароль" autocomplete="off" />
-    <button id="btnRegister">Зарегистрироваться</button>
-  </div>
+<div id="topBar">
+  <div id="statusRoom">Не в комнате</div>
+  <button id="btnLogout" disabled>Выйти</button>
+  <button id="btnMkdir" disabled>Создать папку</button>
+  <button id="btnShare" disabled>Поделиться</button>
 </div>
 
-<div class="container hidden" id="roomContainer">
-  <h2>Комната: <span id="roomNameDisplay"></span></h2>
-  <input type="file" id="fileInput" multiple />
-  <button id="btnUpload">Загрузить файлы</button>
-  <button id="btnLogout" style="background:#d32f2f; margin-top:10px;">Выйти</button>
-
-  <h3>Файлы в комнате:</h3>
-  <div id="roomFiles"></div>
+<div id="mainContent">
+  <div id="consoleArea">
+    <div id="log"></div>
+    <div id="inputLine">
+      <input id="cmdInput" autocomplete="off" placeholder="Введите команду (help)" />
+      <button id="uploadBtn" title="Выбрать файлы для загрузки">Загрузить</button>
+      <input type="file" id="fileInput" multiple />
+    </div>
+  </div>
+  <div id="preview" hidden>
+    <div id="previewTitle">Предпросмотр</div>
+    <div id="previewContent">Выберите файл для предпросмотра</div>
+  </div>
 </div>
-
-<h3>Лог</h3>
-<div id="log"></div>
 
 <script>
-  // Конфигурация GitHub
-  const owner = 'DdejjCAT';
-  const repo = 'fenst4r-life-rooms';
-  const branch = 'main';
-  const githubToken = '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';
+const owner = 'DdejjCAT';
+const repo = 'fenst4r-life-rooms';
+const branch = 'main';
+const githubToken = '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';
 
-  // DOM элементы
-  const authContainer = document.getElementById('authContainer');
-  const tabLogin = document.getElementById('tabLogin');
-  const tabRegister = document.getElementById('tabRegister');
-  const loginForm = document.getElementById('loginForm');
-  const registerForm = document.getElementById('registerForm');
-  const loginRoom = document.getElementById('loginRoom');
-  const loginPass = document.getElementById('loginPass');
-  const btnLogin = document.getElementById('btnLogin');
-  const regRoom = document.getElementById('regRoom');
-  const regPass = document.getElementById('regPass');
-  const regPassConfirm = document.getElementById('regPassConfirm');
-  const btnRegister = document.getElementById('btnRegister');
+const logDiv = document.getElementById('log');
+const cmdInput = document.getElementById('cmdInput');
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
 
-  const roomContainer = document.getElementById('roomContainer');
-  const roomNameDisplay = document.getElementById('roomNameDisplay');
-  const fileInput = document.getElementById('fileInput');
-  const btnUpload = document.getElementById('btnUpload');
-  const btnLogout = document.getElementById('btnLogout');
-  const roomFilesDiv = document.getElementById('roomFiles');
+const statusRoom = document.getElementById('statusRoom');
+const btnLogout = document.getElementById('btnLogout');
+const btnMkdir = document.getElementById('btnMkdir');
+const btnShare = document.getElementById('btnShare');
 
-  const logDiv = document.getElementById('log');
+const preview = document.getElementById('preview');
+const previewContent = document.getElementById('previewContent');
+const previewTitle = document.getElementById('previewTitle');
 
-  let currentRoom = null;
+let currentRoom = null;
+let currentPass = null;
+let currentPath = '';  // относительный путь внутри комнаты ('' = корень)
+let filesToUpload = [];
+let shareToken = null;  // для общего доступа
 
-  // --- Логи ---
-  function log(msg, data) {
-    console.log(msg, data || '');
-    const el = document.createElement('div');
-    el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}` + (data ? `: ${JSON.stringify(data)}` : '');
-    logDiv.appendChild(el);
-    logDiv.scrollTop = logDiv.scrollHeight;
+// ---- Логирование ----
+function log(msg, type='info') {
+  const line = document.createElement('div');
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  line.className = 'log-' + type;
+  logDiv.appendChild(line);
+  logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+// ---- GitHub API запрос ----
+async function ghRequest(path, method = 'GET', body = null) {
+  log(`GitHub API: ${method} /${path}`, 'info');
+  const headers = {
+    Authorization: `token ${githubToken}`,
+    Accept: 'application/vnd.github.v3+json',
+  };
+  const options = { method, headers };
+  if (body) {
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`${res.status}: ${text}`);
+  }
+  return await res.json();
+}
+
+// ---- Проверка пароля ----
+async function checkRoomPassword(room, password) {
+  try {
+    const pwFile = await ghRequest(`rooms/${room}/.room_password`);
+    const content = atob(pwFile.content.trim());
+    return content === password;
+  } catch(e) {
+    if(e.message.includes('404')) return false;
+    throw e;
+  }
+}
+
+// ---- Создание комнаты ----
+async function createRoom(room, password) {
+  try {
+    await ghRequest(`rooms/${room}`);
+    log('Комната уже существует', 'error');
+    return false;
+  } catch(e) {
+    if(!e.message.includes('404')) throw e;
+  }
+  const encodedPass = btoa(password);
+  const body = {
+    message: `Create room ${room} with password`,
+    content: encodedPass,
+    branch,
+  };
+  await ghRequest(`rooms/${room}/.room_password`, 'PUT', body);
+  log(`Комната "${room}" создана`, 'success');
+  return true;
+}
+
+// ---- Работа с папками ----
+// Формируем полный путь с текущей папкой
+function makePath(name) {
+  return currentPath ? `rooms/${currentRoom}/${currentPath}/${name}` : `rooms/${currentRoom}/${name}`;
+}
+
+// Получаем список файлов и папок (gh API возвращает массив объектов)
+async function listCurrentDir() {
+  const path = currentPath ? `rooms/${currentRoom}/${currentPath}` : `rooms/${currentRoom}`;
+  let files;
+  try {
+    files = await ghRequest(path);
+  } catch(e) {
+    if(e.message.includes('404')) {
+      log('Папка не найдена', 'error');
+      return [];
+    }
+    throw e;
+  }
+  // gh возвращает массив, отсортируем сначала папки, потом файлы по имени
+  files.sort((a,b) => {
+    if(a.type === b.type) return a.name.localeCompare(b.name);
+    return a.type === 'dir' ? -1 : 1;
+  });
+  return files;
+}
+
+// ---- Создать папку (создаём пустой файл .keep внутри папки) ----
+async function mkdirFolder(name) {
+  const folderPath = makePath(name);
+  const keepFilePath = folderPath + '/.keep';
+
+  try {
+    await ghRequest(folderPath);
+    log('Папка уже существует', 'error');
+    return false;
+  } catch(e) {
+    if(!e.message.includes('404')) throw e;
   }
 
-  // --- GitHub API запрос ---
-  async function ghRequest(path, method = 'GET', body = null) {
-    log(`[ghRequest] ${method} /${path}`, body);
-    const headers = {
-      Authorization: `token ${githubToken}`,
-      Accept: 'application/vnd.github.v3+json',
-    };
-    const options = { method, headers };
-    if (body) {
-      headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
-    }
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, options);
-    if (!response.ok) {
-      const text = await response.text();
-      log(`[ghRequest] ERROR ${response.status}`, text);
-      throw new Error(`GitHub API error: ${response.status} ${text}`);
-    }
-    return await response.json();
+  const body = {
+    message: `Create folder ${folderPath} with .keep`,
+    content: btoa(''),
+    branch,
+  };
+  await ghRequest(keepFilePath, 'PUT', body);
+  log(`Папка "${name}" создана`, 'success');
+  return true;
+}
+
+// ---- Загрузка файла ----
+async function uploadFile(file) {
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const filePath = makePath(file.name);
+
+  let sha = null;
+  try {
+    const existing = await ghRequest(filePath);
+    sha = existing.sha;
+  } catch(e) {
+    if(!e.message.includes('404')) throw e;
   }
 
-  // --- Проверка пароля комнаты ---
-  async function checkRoomPassword(room, password) {
-    try {
-      const pwFile = await ghRequest(`rooms/${room}/.room_password`);
-      // пароль в репо — base64, введённый — строка, кодируем его для сравнения
-      const encodedInput = btoa(password);
-      return pwFile.content.trim() === encodedInput;
-    } catch (e) {
-      return false;
-    }
-  }
+  const body = {
+    message: `Upload file ${file.name}`,
+    content: base64,
+    branch,
+  };
+  if(sha) body.sha = sha;
 
-  // --- Создание комнаты (регистрация) ---
-  async function createRoom(room, password) {
-    const path = `rooms/${room}/.room_password`;
-    const encodedPass = btoa(password);
+  await ghRequest(filePath, 'PUT', body);
+  log(`Файл "${file.name}" загружен`, 'success');
+}
 
-    // Проверяем, существует ли комната
-    try {
-      await ghRequest(`rooms/${room}`);
-      alert('Комната с таким именем уже существует');
-      return false;
-    } catch (e) {
-      if (!e.message.includes('404')) throw e;
-    }
-
+// ---- Удаление файла/папки ----
+async function removePath(name) {
+  const path = makePath(name);
+  try {
+    const info = await ghRequest(path);
     const body = {
-      message: `Create room ${room} with password`,
-      content: encodedPass,
+      message: `Delete ${name}`,
+      sha: info.sha,
       branch,
     };
-
-    await ghRequest(path, 'PUT', body);
-    return true;
+    await ghRequest(path, 'DELETE', body);
+    log(`"${name}" удалён`, 'success');
+  } catch(e) {
+    log(`Ошибка удаления "${name}": ${e.message}`, 'error');
   }
+}
 
-  // --- Загрузка файла ---
-  async function uploadFileToRoom(file, room) {
-    // Конвертируем файл в base64
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result.split(',')[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+// ---- Переименование ----
+async function renamePath(oldName, newName) {
+  try {
+    // Получаем содержимое старого
+    const oldPath = makePath(oldName);
+    const info = await ghRequest(oldPath);
 
-    const path = `rooms/${room}/${file.name}`;
-
-    // Получаем sha, если файл существует (нужно для обновления)
-    let sha = null;
-    try {
-      const existingFile = await ghRequest(path);
-      sha = existingFile.sha;
-    } catch (e) {
-      if (!e.message.includes('404')) throw e;
-    }
-
-    const body = {
-      message: `Upload ${file.name} to room ${room}`,
-      content: base64,
+    // Удаляем старый файл
+    const deleteBody = {
+      message: `Delete ${oldName} for rename`,
+      sha: info.sha,
       branch,
     };
-    if (sha) body.sha = sha;
+    await ghRequest(oldPath, 'DELETE', deleteBody);
 
+    // Создаём новый с тем же контентом
+    const createBody = {
+      message: `Rename ${oldName} to ${newName}`,
+      content: info.content,
+      branch,
+    };
+    const newPath = makePath(newName);
+    await ghRequest(newPath, 'PUT', createBody);
+
+    log(`"${oldName}" переименован в "${newName}"`, 'success');
+  } catch(e) {
+    log(`Ошибка переименования: ${e.message}`, 'error');
+  }
+}
+
+// ---- Просмотр файлов ----
+function previewFile(file) {
+  preview.hidden = false;
+  previewTitle.textContent = `Предпросмотр: ${file.name}`;
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  previewContent.innerHTML = '';
+
+  if(['png','jpg','jpeg','gif','bmp','webp'].includes(ext)) {
+    const img = document.createElement('img');
+    img.src = file.download_url;
+    previewContent.appendChild(img);
+  } else if(['mp4','webm','ogg'].includes(ext)) {
+    const video = document.createElement('video');
+    video.src = file.download_url;
+    video.controls = true;
+    previewContent.appendChild(video);
+  } else {
+    previewContent.textContent = 'Предпросмотр для этого типа файла недоступен.';
+  }
+}
+
+// ---- Генерация ссылки для общего доступа ----
+// Создаем/обновляем файл .shared в текущей папке с токеном доступа
+async function shareCurrentFolder() {
+  if(!currentRoom) {
+    log('Сначала войдите в комнату', 'error');
+    return;
+  }
+  const path = currentPath ? `rooms/${currentRoom}/${currentPath}/.shared` : `rooms/${currentRoom}/.shared`;
+  // Случайный токен
+  shareToken = Math.random().toString(36).slice(2,10);
+  const body = {
+    message: `Share folder ${currentPath || '/'} with token`,
+    content: btoa(shareToken),
+    branch,
+  };
+  try {
     await ghRequest(path, 'PUT', body);
+    const url = `https://fenst4r.life/rooms/${currentRoom}/${currentPath || ''}?share=${shareToken}`;
+    log(`Папка доступна по ссылке:\n${url}`, 'success');
+  } catch(e) {
+    log('Ошибка при создании ссылки: ' + e.message, 'error');
   }
+}
 
-  // --- Загрузка списка файлов комнаты ---
-  async function loadRoomFiles(room) {
+// ---- Навигация в папках ----
+async function changeDirectory(folder) {
+  if(folder === '..') {
+    if(!currentPath) {
+      log('Вы уже в корне', 'error');
+      return;
+    }
+    const parts = currentPath.split('/');
+    parts.pop();
+    currentPath = parts.join('/');
+    if(currentPath === '') currentPath = '';
+  } else {
+    // Проверим, существует ли папка
+    const newPath = currentPath ? `${currentPath}/${folder}` : folder;
     try {
-      const dir = await ghRequest(`rooms/${room}`);
-      roomFilesDiv.innerHTML = '';
-      for (const file of dir) {
-        if (file.type === 'file' && file.name !== '.room_password') {
-          const fileEl = document.createElement('div');
-          fileEl.className = 'file-item';
-          fileEl.innerHTML = `<a href="${file.download_url}" target="_blank" rel="noopener noreferrer">${file.name}</a>`;
-          roomFilesDiv.appendChild(fileEl);
-        }
-      }
-    } catch (e) {
-      roomFilesDiv.innerHTML = '<i>Папка не найдена или пуста</i>';
-    }
-  }
-
-  // --- Переключение вкладок ---
-  tabLogin.onclick = () => {
-    tabLogin.classList.add('active');
-    tabRegister.classList.remove('active');
-    loginForm.classList.remove('hidden');
-    registerForm.classList.add('hidden');
-  };
-  tabRegister.onclick = () => {
-    tabRegister.classList.add('active');
-    tabLogin.classList.remove('active');
-    registerForm.classList.remove('hidden');
-    loginForm.classList.add('hidden');
-  };
-
-  // --- Вход ---
-  btnLogin.onclick = async () => {
-    const room = loginRoom.value.trim();
-    const pass = loginPass.value.trim();
-    if (!room || !pass) {
-      alert('Введите название комнаты и пароль');
-      return;
-    }
-    const ok = await checkRoomPassword(room, pass);
-    if (!ok) {
-      alert('Неверный пароль');
-      return;
-    }
-    currentRoom = room;
-    authContainer.classList.add('hidden');
-    roomContainer.classList.remove('hidden');
-    roomNameDisplay.textContent = room;
-    await loadRoomFiles(room);
-    localStorage.setItem('currentRoom', room);
-    localStorage.setItem('currentRoomPass', pass);
-  };
-
-  // --- Регистрация ---
-  btnRegister.onclick = async () => {
-    const room = regRoom.value.trim();
-    const pass = regPass.value.trim();
-    const passConfirm = regPassConfirm.value.trim();
-    if (!room || !pass || !passConfirm) {
-      alert('Заполните все поля');
-      return;
-    }
-    if (pass !== passConfirm) {
-      alert('Пароли не совпадают');
-      return;
-    }
-    const created = await createRoom(room, pass);
-    if (!created) return;
-    currentRoom = room;
-    authContainer.classList.add('hidden');
-    roomContainer.classList.remove('hidden');
-    roomNameDisplay.textContent = room;
-    await loadRoomFiles(room);
-    localStorage.setItem('currentRoom', room);
-    localStorage.setItem('currentRoomPass', pass);
-  };
-
-  // --- Выход ---
-  btnLogout.onclick = () => {
-    currentRoom = null;
-    localStorage.removeItem('currentRoom');
-    localStorage.removeItem('currentRoomPass');
-    authContainer.classList.remove('hidden');
-    roomContainer.classList.add('hidden');
-    loginPass.value = '';
-    loginRoom.value = '';
-    regRoom.value = '';
-    regPass.value = '';
-    regPassConfirm.value = '';
-    roomFilesDiv.innerHTML = '';
-  };
-
-  // --- Автовход ---
-  window.onload = async () => {
-    const savedRoom = localStorage.getItem('currentRoom');
-    const savedPass = localStorage.getItem('currentRoomPass');
-    if (savedRoom && savedPass) {
-      const ok = await checkRoomPassword(savedRoom, savedPass);
-      if (ok) {
-        currentRoom = savedRoom;
-        authContainer.classList.add('hidden');
-        roomContainer.classList.remove('hidden');
-        roomNameDisplay.textContent = savedRoom;
-        await loadRoomFiles(savedRoom);
+      const info = await ghRequest(`rooms/${currentRoom}/${newPath}`);
+      if(info.type !== 'dir' && Array.isArray(info) === false) {
+        log(`"${folder}" не является папкой`, 'error');
         return;
       }
-      localStorage.removeItem('currentRoom');
-      localStorage.removeItem('currentRoomPass');
+      currentPath = newPath;
+    } catch(e) {
+      log(`Папка "${folder}" не найдена`, 'error');
+      return;
     }
-  };
+  }
+  log(`Перешли в папку: /${currentPath || ''}`, 'info');
+}
+
+// ---- Вывести список файлов/папок ----
+async function cmdList() {
+  if(!currentRoom) {
+    log('Сначала войдите в комнату', 'error');
+    return;
+  }
+  const files = await listCurrentDir();
+  if(files.length === 0) {
+    log('Папка пустая', 'info');
+    return;
+  }
+  log(`Содержимое /${currentPath || ''}:`, 'info');
+
+  files.forEach(f => {
+    const name = f.name;
+    if(f.type === 'dir') {
+      log(` [Папка] ${name}`, 'info');
+    } else {
+      // Выводим ссылку, кликабельную
+      const a = document.createElement('a');
+      a.textContent = `[Файл] ${name}`;
+      a.href = '#';
+      a.className = 'file-link';
+      a.onclick = (e) => {
+        e.preventDefault();
+        previewFile(f);
+      };
+      const div = document.createElement('div');
+      div.appendChild(a);
+      logDiv.appendChild(div);
+    }
+  });
+  logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+// ---- Команды консоли ----
+async function processCommand(cmd) {
+  if(!cmd.trim()) return;
+  const parts = cmd.trim().split(' ');
+  const command = parts[0].toLowerCase();
+
+  try {
+    switch(command) {
+      case 'help':
+        log(`Команды:
+register <room> <password> - создать комнату
+login <room> <password> - войти в комнату
+logout - выйти из комнаты
+mkdir <folder> - создать папку в текущем каталоге
+cd <folder|..> - перейти в папку
+ls - показать список файлов и папок
+upload - загрузить выбранные файлы в текущую папку
+rm <name> - удалить файл или папку
+rename <oldname> <newname> - переименовать файл/папку
+share - получить ссылку для общего доступа к текущей папке
+preview <filename> - предпросмотр файла
+clear - очистить консоль`, 'info');
+        break;
+
+      case 'register':
+        if(parts.length < 3) {
+          log('Использование: register <room> <password>', 'error');
+          break;
+        }
+        if(await createRoom(parts[1], parts[2])) {
+          currentRoom = parts[1];
+          currentPass = parts[2];
+          currentPath = '';
+          updateUI();
+        }
+        break;
+
+      case 'login':
+        if(parts.length < 3) {
+          log('Использование: login <room> <password>', 'error');
+          break;
+        }
+        if(await checkRoomPassword(parts[1], parts[2])) {
+          currentRoom = parts[1];
+          currentPass = parts[2];
+          currentPath = '';
+          updateUI();
+          log(`Вошли в комнату "${currentRoom}"`, 'success');
+        } else {
+          log('Неверный пароль или комната не найдена', 'error');
+        }
+        break;
+
+      case 'logout':
+        currentRoom = null;
+        currentPass = null;
+        currentPath = '';
+        filesToUpload = [];
+        updateUI();
+        log('Вышли из комнаты', 'info');
+        break;
+
+      case 'mkdir':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(parts.length < 2) {
+          log('Использование: mkdir <folder>', 'error');
+          break;
+        }
+        await mkdirFolder(parts[1]);
+        break;
+
+      case 'cd':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(parts.length < 2) {
+          log('Использование: cd <folder|..>', 'error');
+          break;
+        }
+        await changeDirectory(parts[1]);
+        break;
+
+      case 'ls':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        await cmdList();
+        break;
+
+      case 'upload':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(filesToUpload.length === 0) {
+          log('Нет выбранных файлов. Нажмите кнопку "Загрузить"', 'error');
+          break;
+        }
+        for(const file of filesToUpload) {
+          await uploadFile(file);
+        }
+        filesToUpload = [];
+        break;
+
+      case 'rm':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(parts.length < 2) {
+          log('Использование: rm <name>', 'error');
+          break;
+        }
+        if(confirm(`Удалить "${parts[1]}"? Это действие необратимо.`)) {
+          await removePath(parts[1]);
+        }
+        break;
+
+      case 'rename':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(parts.length < 3) {
+          log('Использование: rename <oldname> <newname>', 'error');
+          break;
+        }
+        await renamePath(parts[1], parts[2]);
+        break;
+
+      case 'share':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        await shareCurrentFolder();
+        break;
+
+      case 'preview':
+        if(!currentRoom) {
+          log('Сначала войдите в комнату', 'error');
+          break;
+        }
+        if(parts.length < 2) {
+          log('Использование: preview <filename>', 'error');
+          break;
+        }
+        try {
+          const files = await listCurrentDir();
+          const file = files.find(f => f.name === parts[1]);
+          if(!file) {
+            log('Файл не найден', 'error');
+            break;
+          }
+          if(file.type === 'dir') {
+            log('Это папка, предпросмотр невозможен', 'error');
+            break;
+          }
+          previewFile(file);
+        } catch(e) {
+          log('Ошибка предпросмотра: ' + e.message, 'error');
+        }
+        break;
+
+      case 'clear':
+        logDiv.textContent = '';
+        break;
+
+      default:
+        log('Неизвестная команда. Введите help для списка', 'error');
+    }
+  } catch(e) {
+    log('Ошибка: ' + e.message, 'error');
+  }
+  cmdInput.value = '';
+  updateUI();
+}
+
+// ---- Обновление UI: состояние кнопок, статуса комнаты и пути ----
+function updateUI() {
+  statusRoom.textContent = currentRoom ? `Комната: ${currentRoom} /${currentPath || ''}` : 'Не в комнате';
+  btnLogout.disabled = !currentRoom;
+  btnMkdir.disabled = !currentRoom;
+  btnShare.disabled = !currentRoom;
+}
+
+// Обработка Enter в командной строке
+cmdInput.addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const cmd = cmdInput.value.trim();
+    processCommand(cmd);
+  }
+});
+
+// Загрузка файлов через кнопку
+uploadBtn.onclick = () => {
+  if(!currentRoom) {
+    log('Сначала войдите в комнату', 'error');
+    return;
+  }
+  fileInput.click();
+};
+
+fileInput.onchange = () => {
+  if(fileInput.files.length > 0) {
+    filesToUpload = Array.from(fileInput.files);
+    log(`Выбрано файлов: ${filesToUpload.length}. Введите команду upload для загрузки.`, 'info');
+  }
+};
+
+// Кнопки сверху
+btnLogout.onclick = () => {
+  if(confirm('Выйти из комнаты?')) {
+    currentRoom = null;
+    currentPass = null;
+    currentPath = '';
+    filesToUpload = [];
+    preview.hidden = true;
+    log('Вышли из комнаты', 'info');
+    updateUI();
+  }
+};
+
+btnMkdir.onclick = async () => {
+  if(!currentRoom) return;
+  const folderName = prompt('Введите имя новой папки');
+  if(folderName) {
+    await mkdirFolder(folderName);
+  }
+};
+
+btnShare.onclick = async () => {
+  await shareCurrentFolder();
+};
+
+// Начальное состояние
+updateUI();
+log('Консоль готова. Введите help для списка команд.', 'info');
+
 </script>
 
 </body>
