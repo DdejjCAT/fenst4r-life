@@ -59,152 +59,107 @@
         <th>Статус</th>
       </tr>
     </thead>
-    <tbody id="api-table-body">
-      <!-- строки динамически вставятся сюда -->
-    </tbody>
+    <tbody id="api-table-body"></tbody>
   </table>
 
-  <script>
-    const apis = [
-      'rooms',
-      'check',
-      'check_license',
-      'proxy'
-    ];
+<script>
+  // Настройка API с учётом разницы URL для check_license.js
+  const apis = [
+    { name: 'rooms', url: 'https://fenst4r.life/.netlify/functions/rooms' },
+    { name: 'check', url: 'https://fenst4r.life/.netlify/functions/check' },
+    { name: 'check_license', url: 'https://fenst4r.life/.netlify/functions/check_license.js' }, // с .js
+    { name: 'proxy', url: 'https://fenst4r.life/.netlify/functions/proxy' }
+  ];
 
-    const apiTableBody = document.getElementById('api-table-body');
+  const apiTableBody = document.getElementById('api-table-body');
 
-    // Функция для вызова API методом POST без тела (или можно добавить, если нужно)
-    async function checkApi(name) {
-      const url = `https://fenst4r.life/.netlify/functions/${name}`;
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ test: true }) // если сервер требует тело, иначе {} или null
-        });
+  async function checkApi(api) {
+    try {
+      const response = await fetch(api.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ test: true }) // если нужно, можно менять
+      });
 
-        if (!response.ok) {
-          // Если не ок, получить тело ошибки как текст
-          const errorText = await response.text();
-          return { ok: false, status: response.status, errorText };
-        }
-
-        // Попробуем получить json, если получится
-        try {
-          const data = await response.json();
-          return { ok: true, status: response.status, data };
-        } catch {
-          const text = await response.text();
-          return { ok: true, status: response.status, data: text };
-        }
-
-      } catch (e) {
-        return { ok: false, status: 'Ошибка сети', errorText: e.message };
+      if (!response.ok) {
+        const errorText = await response.text();
+        return { ok: false, status: response.status, errorText };
       }
-    }
 
-    function createRow(name, url, status, errorText) {
+      // Попытка прочитать JSON или текст
+      try {
+        const data = await response.json();
+        return { ok: true, status: response.status, data };
+      } catch {
+        const text = await response.text();
+        return { ok: true, status: response.status, data: text };
+      }
+    } catch (e) {
+      return { ok: false, status: 'Ошибка сети', errorText: e.message };
+    }
+  }
+
+  function createErrorRow(errorText) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.style.padding = '0';
+    const pre = document.createElement('pre');
+    pre.textContent = errorText || 'Нет подробностей';
+    td.appendChild(pre);
+    tr.appendChild(td);
+    return tr;
+  }
+
+  async function runChecks() {
+    for (const api of apis) {
+      const result = await checkApi(api);
+
       const tr = document.createElement('tr');
 
       const tdName = document.createElement('td');
-      tdName.textContent = name + '.js';
+      tdName.textContent = api.name + (api.url.endsWith('.js') ? '.js' : '.js');
       tr.appendChild(tdName);
 
       const tdUrl = document.createElement('td');
       const a = document.createElement('a');
-      a.href = url;
+      a.href = api.url;
+      a.textContent = api.url;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.textContent = url;
       tdUrl.appendChild(a);
       tr.appendChild(tdUrl);
 
       const tdStatus = document.createElement('td');
-      if (status === 200) {
-        tdStatus.textContent = 'OK';
+      if (result.ok) {
+        tdStatus.textContent = `OK (${result.status})`;
         tdStatus.className = 'ok';
+        tr.appendChild(tdStatus);
+        apiTableBody.appendChild(tr);
       } else {
-        tdStatus.textContent = `Ошибка HTTP ${status}`;
+        tdStatus.textContent = `Ошибка HTTP ${result.status}`;
         tdStatus.className = 'error';
+        tdStatus.style.cursor = 'pointer';
 
-        // Клик по статусу покажет/скроет подробности ошибки
         tdStatus.addEventListener('click', () => {
-          if (errorPre.style.display === 'none') {
-            errorPre.style.display = 'block';
+          if (errorRow.style.display === 'none') {
+            errorRow.style.display = 'table-row';
           } else {
-            errorPre.style.display = 'none';
+            errorRow.style.display = 'none';
           }
         });
 
-        // Создаем <pre> с текстом ошибки
-        var errorPre = document.createElement('pre');
-        errorPre.textContent = errorText || 'Нет подробностей';
-        errorPre.style.display = 'none';
-        tr.appendChild(document.createElement('td')); // пустая ячейка-заполнитель
-        tr.appendChild(document.createElement('td')); // пустая ячейка-заполнитель
-        tr.appendChild(errorPre);
-      }
-      tr.appendChild(tdStatus);
+        tr.appendChild(tdStatus);
+        apiTableBody.appendChild(tr);
 
-      return tr;
-    }
-
-    async function runChecks() {
-      for (const apiName of apis) {
-        const url = `https://fenst4r.life/.netlify/functions/${apiName}`;
-        const result = await checkApi(apiName);
-
-        const row = document.createElement('tr');
-
-        const tdName = document.createElement('td');
-        tdName.textContent = apiName + '.js';
-        row.appendChild(tdName);
-
-        const tdUrl = document.createElement('td');
-        const link = document.createElement('a');
-        link.href = url;
-        link.textContent = url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        tdUrl.appendChild(link);
-        row.appendChild(tdUrl);
-
-        const tdStatus = document.createElement('td');
-
-        if (result.ok) {
-          tdStatus.textContent = 'OK';
-          tdStatus.className = 'ok';
-          row.appendChild(tdStatus);
-          apiTableBody.appendChild(row);
-        } else {
-          tdStatus.textContent = `Ошибка HTTP ${result.status}`;
-          tdStatus.className = 'error';
-
-          // Добавляем раскрывающийся блок с ошибкой
-          const errorPre = document.createElement('pre');
-          errorPre.textContent = result.errorText || 'Нет подробностей';
-          errorPre.style.display = 'none';
-
-          tdStatus.style.cursor = 'pointer';
-          tdStatus.addEventListener('click', () => {
-            errorPre.style.display = errorPre.style.display === 'none' ? 'block' : 'none';
-          });
-
-          row.appendChild(tdStatus);
-          apiTableBody.appendChild(row);
-          apiTableBody.appendChild(document.createElement('tr'));
-          const errorRow = document.createElement('tr');
-          const errorTd = document.createElement('td');
-          errorTd.colSpan = 3;
-          errorTd.appendChild(errorPre);
-          errorRow.appendChild(errorTd);
-          apiTableBody.appendChild(errorRow);
-        }
+        const errorRow = createErrorRow(result.errorText);
+        errorRow.style.display = 'none';
+        apiTableBody.appendChild(errorRow);
       }
     }
+  }
 
-    runChecks();
-  </script>
+  runChecks();
+</script>
 </body>
 </html>
