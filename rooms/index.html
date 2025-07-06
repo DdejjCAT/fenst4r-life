@@ -2,188 +2,195 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Rooms Disk через GitHub API</title>
+<title>Rooms на GitHub + fenst4r.life</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; background: #111; color: #eee; padding: 1em; }
-  input, button { margin: 0.5em 0; padding: 0.5em; font-size: 1em; border-radius: 5px; border: none; }
-  button { background: #6a1abf; color: #fff; cursor: pointer; }
-  button:hover { background: #8a2be2; }
-  .file-item { margin: 5px 0; padding: 5px; background: #330066; border-radius: 5px; }
-  a { color: #ff8af1; margin-left: 1em; text-decoration: none; }
+  body { background:#111; color:#eee; font-family:sans-serif; max-width: 600px; margin: auto; padding: 20px;}
+  input, button { padding: 8px; margin: 6px 0; border-radius: 6px; border: none; font-size: 1em; width: 100%; }
+  button { background: #8a2be2; color: white; cursor: pointer; }
+  button:hover { background: #6a1abf; }
+  #fileList { margin-top: 20px; }
+  .file-item { background: #330066; padding: 8px; margin: 4px 0; border-radius: 5px; }
+  a { color: #ff8af1; margin-left: 12px; text-decoration: none; }
+  label { font-weight: bold; display: block; margin-top: 12px; }
+  #log { background: #220055; padding: 10px; height: 120px; overflow-y: auto; margin-top: 15px; border-radius: 6px; white-space: pre-wrap; }
 </style>
 </head>
 <body>
 
-<h2>Rooms Disk (чистый JS + GitHub API)</h2>
+<h2>Комнаты fenst4r.life с GitHub</h2>
 
-<label>GitHub Token:<br/>
-  <input id="token" type="password" placeholder="Вставь свой GitHub Token" style="width: 100%;" />
-</label><br/>
+<label>Логин (ID комнаты):</label>
+<input id="login" type="text" placeholder="Уникальный логин комнаты" />
 
-<label>Room ID:<br/>
-  <input id="roomId" type="text" placeholder="ID комнаты" />
-</label><br/>
+<label>Пароль комнаты:</label>
+<input id="password" type="password" placeholder="Пароль комнаты" />
 
-<input id="fileInput" type="file" multiple /><br/>
+<label>Выбери файлы для загрузки:</label>
+<input id="fileInput" type="file" multiple />
 
 <button onclick="uploadFiles()">Загрузить файлы</button>
 <button onclick="loadFiles()">Показать файлы комнаты</button>
 
 <div id="fileList"></div>
 
-<div id="log" style="white-space: pre-wrap; margin-top: 15px; height: 120px; overflow-y: auto; background: #220055; padding: 10px; border-radius: 8px;"></div>
+<div id="log"></div>
 
 <script>
-
-  // === Настройки GitHub API ===
 const owner = 'DdejjCAT';  // пример: 'DdejjCAT'
-const repo = 'fenst4r-life-rooms';               // пример: 'fenst4r-life'
-const branch = 'main';                  // ветка репозитория
+const repo = 'fenst4r-life-rooms'; // пример: 'fenst4r-life'
+const branch = 'main'; // ветка репозитория
 const githubToken = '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'; // твой GitHub PAT с правами repo:contents
-  
+
 function log(msg) {
   const logEl = document.getElementById('log');
-  logEl.textContent += msg + '\n';
+  logEl.textContent += msg + "\n";
   logEl.scrollTop = logEl.scrollHeight;
 }
-  if (typeof token === 'undefined' || !token) {
-    throw new Error("GitHub token не задан");
-  }
 
+async function githubRequest(path, method = "GET", body = null) {
   const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
-
   const headers = {
-    "Authorization": `token ${token}`,
-    "Accept": "application/vnd.github+json"
+    Authorization: `token ${githubToken}`,
+    Accept: "application/vnd.github+json",
   };
+  if (body) headers["Content-Type"] = "application/json";
 
-  if (body) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const response = await fetch(url, {
+  const res = await fetch(url, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : null
+    body: body ? JSON.stringify(body) : null,
   });
 
-  if (!response.ok) {
-    // Пытаемся получить сообщение об ошибке
-    let errorMessage = `GitHub API ошибка: ${response.status} ${response.statusText}`;
+  if (!res.ok) {
+    let msg = `Ошибка GitHub API: ${res.status} ${res.statusText}`;
     try {
-      const errData = await response.json();
-      if (errData.message) errorMessage += ` — ${errData.message}`;
+      const err = await res.json();
+      if (err.message) msg += ` — ${err.message}`;
     } catch {}
-    throw new Error(errorMessage);
+    throw new Error(msg);
   }
-
-  return await response.json();
-}
-// Получить список файлов комнаты (папка rooms/room-<id>)
-async function loadFiles() {
-  const token = document.getElementById('token').value.trim();
-  const roomId = document.getElementById('roomId').value.trim();
-  if (!token || !roomId) return alert("Заполни токен и ID комнаты");
-  log(`Загружаю список файлов комнаты ${roomId}...`);
-
-  try {
-    const data = await githubRequest(`rooms/room-${roomId}`, 'GET', token);
-    const fileListDiv = document.getElementById('fileList');
-    fileListDiv.innerHTML = '';
-    const files = data.filter(f => f.type === 'file' && f.name !== 'meta.json');
-    if (!files.length) fileListDiv.textContent = 'Файлы не найдены';
-    else {
-      files.forEach(f => {
-        const div = document.createElement('div');
-        div.className = 'file-item';
-        div.textContent = f.name;
-        // Скачать
-        const a = document.createElement('a');
-        a.href = '#';
-        a.textContent = 'Скачать';
-        a.onclick = async (e) => {
-          e.preventDefault();
-          await downloadFile(roomId, f.name, token);
-        };
-        div.appendChild(a);
-        fileListDiv.appendChild(div);
-      });
-    }
-    log(`Список файлов загружен, всего: ${files.length}`);
-  } catch (e) {
-    alert(e.message);
-    log('Ошибка: ' + e.message);
-  }
+  return await res.json();
 }
 
-// Скачать файл, получить контент, показать ссылку на скачивание
-async function downloadFile(roomId, filename, token) {
-  log(`Скачиваю файл ${filename}...`);
-  try {
-    const data = await githubRequest(`rooms/room-${roomId}/${filename}`, 'GET', token);
-    const content = atob(data.content.replace(/\n/g, ''));
-    const blob = new Blob([content], {type: 'application/octet-stream'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-    log(`Файл ${filename} скачан`);
-  } catch (e) {
-    log('Ошибка скачивания: ' + e.message);
-    alert(e.message);
-  }
-}
-
-// Прочитать файл в base64
 function fileToBase64(file) {
-  return new Promise((res, rej) => {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = e => res(e.target.result.split(',')[1]);
-    reader.onerror = e => rej(e);
+    reader.onload = e => resolve(e.target.result.split(",")[1]);
+    reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
 
-// Загрузить файл в репо (PUT с обязательным sha, если обновление)
-async function uploadFiles() {
-  const token = document.getElementById('token').value.trim();
-  const roomId = document.getElementById('roomId').value.trim();
-  const files = document.getElementById('fileInput').files;
-  if (!token || !roomId) return alert("Заполни токен и ID комнаты");
-  if (!files.length) return alert("Выбери файлы для загрузки");
-  log(`Загружаю ${files.length} файл(ов) в комнату ${roomId}...`);
+async function saveRoomPassword(login, password) {
+  const path = `rooms/${login}/.room_password`;
+  try {
+    const existing = await githubRequest(path, "GET");
+    const content = atob(existing.content.replace(/\n/g, ""));
+    if (content !== password) {
+      throw new Error("Неверный пароль комнаты!");
+    }
+    return true;
+  } catch (e) {
+    if (e.message.includes("404")) {
+      const body = {
+        message: `Создание пароля для комнаты ${login}`,
+        content: btoa(password),
+        branch,
+      };
+      await githubRequest(path, "PUT", body);
+      return true;
+    }
+    throw e;
+  }
+}
 
-  for (const file of files) {
-    try {
+async function uploadFiles() {
+  const login = document.getElementById("login").value.trim();
+  const password = document.getElementById("password").value;
+  const files = document.getElementById("fileInput").files;
+
+  if (!login || !password) return alert("Заполни логин и пароль комнаты");
+  if (!files.length) return alert("Выбери файлы для загрузки");
+
+  try {
+    log(`Проверяем/сохраняем пароль комнаты "${login}"...`);
+    await saveRoomPassword(login, password);
+    log("Пароль проверен.");
+
+    for (const file of files) {
       log(`Читаю файл ${file.name}...`);
       const base64 = await fileToBase64(file);
 
-      // Проверим, есть ли файл - чтобы получить sha
+      const path = `rooms/${login}/${file.name}`;
+
       let sha = null;
       try {
-        const existing = await githubRequest(`rooms/room-${roomId}/${file.name}`, 'GET', token);
+        const existing = await githubRequest(path, "GET");
         sha = existing.sha;
       } catch {}
 
       const body = {
-        message: `Upload file ${file.name} to room ${roomId}`,
+        message: `Upload ${file.name} to room ${login}`,
         content: base64,
         branch,
       };
       if (sha) body.sha = sha;
 
-      await githubRequest(`rooms/room-${roomId}/${file.name}`, 'PUT', token, body);
-
-      log(`Файл ${file.name} загружен`);
-    } catch (e) {
-      alert(`Ошибка загрузки файла ${file.name}: ${e.message}`);
-      log(`Ошибка: ${e.message}`);
+      log(`Загружаю файл ${file.name}...`);
+      await githubRequest(path, "PUT", body);
+      log(`Файл ${file.name} загружен.`);
     }
+
+    document.getElementById("fileInput").value = "";
+    loadFiles();
+  } catch (e) {
+    alert(e.message);
+    log("Ошибка: " + e.message);
   }
-  loadFiles();
-  document.getElementById('fileInput').value = '';
+}
+
+async function loadFiles() {
+  const login = document.getElementById("login").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!login || !password) return alert("Заполни логин и пароль комнаты");
+
+  try {
+    log(`Проверяем пароль комнаты "${login}"...`);
+    await saveRoomPassword(login, password);
+    log("Пароль подтверждён.");
+
+    const path = `rooms/${login}`;
+    const files = await githubRequest(path, "GET");
+
+    const fileListDiv = document.getElementById("fileList");
+    fileListDiv.innerHTML = "";
+
+    const userFiles = files.filter(f => f.type === "file" && f.name !== ".room_password");
+
+    if (userFiles.length === 0) {
+      fileListDiv.textContent = "В комнате нет файлов.";
+      return;
+    }
+
+    userFiles.forEach(f => {
+      const div = document.createElement("div");
+      div.className = "file-item";
+      div.textContent = f.name;
+
+      const link = document.createElement("a");
+      link.href = `https://fenst4r.life/rooms/${encodeURIComponent(login)}/${encodeURIComponent(f.name)}`;
+      link.target = "_blank";
+      link.textContent = "Открыть";
+      div.appendChild(link);
+
+      fileListDiv.appendChild(div);
+    });
+
+  } catch (e) {
+    alert(e.message);
+    log("Ошибка: " + e.message);
+  }
 }
 </script>
 
