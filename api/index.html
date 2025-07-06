@@ -1,73 +1,200 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Проверка API fenst4r.life</title>
-<style>
-  body { font-family: monospace; background: #111; color: #eee; padding: 20px; }
-  h1 { color: #ff4fd8; }
-  ul { list-style: none; padding: 0; }
-  li { margin: 8px 0; }
-  .ok { color: #0f0; }
-  .error { color: #f44; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Проверка API fenst4r.life</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1e1e2f;
+      color: #cfd8dc;
+      margin: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #a855f7;
+      margin-bottom: 30px;
+    }
+    table {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      border-collapse: collapse;
+      background: #2a2a3d;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+    }
+    th, td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #444561;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      background: #3b2a5f;
+      color: #e0c9ff;
+      user-select: none;
+    }
+    tbody tr:hover {
+      background: #4a3a7f;
+      cursor: pointer;
+    }
+    .status-ok {
+      color: #4ade80; /* green */
+      font-weight: 600;
+    }
+    .status-error {
+      color: #f87171; /* red */
+      font-weight: 600;
+    }
+    .error-details {
+      font-family: monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      background: #311d4b;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 6px;
+      display: none;
+      user-select: text;
+      color: #f0f0f0;
+      box-shadow: inset 0 0 10px #a855f7aa;
+    }
+    .toggle-btn {
+      font-size: 12px;
+      color: #a855f7;
+      user-select: none;
+      margin-left: 8px;
+      cursor: pointer;
+    }
+    .site-name {
+      font-weight: 600;
+      color: #d8b4fe;
+    }
+    .url-link {
+      color: #bb86fc;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .url-link:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+      th, td {
+        font-size: 12px;
+        padding: 8px 10px;
+      }
+    }
+  </style>
 </head>
 <body>
 
 <h1>Проверка API fenst4r.life</h1>
-<ul id="results"></ul>
+
+<table aria-label="Статус API fenst4r.life">
+  <thead>
+    <tr>
+      <th>API Endpoint</th>
+      <th>URL</th>
+      <th>Статус</th>
+    </tr>
+  </thead>
+  <tbody id="apiTableBody">
+    <!-- Динамические строки -->
+  </tbody>
+</table>
 
 <script>
-  // Здесь укажи список API-скриптов, которые хочешь проверить
-  const apiFiles = [
+  // Перечень API для проверки (имена файлов)
+  const apiList = [
     "rooms.js",
     "check.js",
     "check_license.js",
-    "proxy.js",
-    // добавь сюда другие .js, которые лежат в /api/
+    "proxy.js"
   ];
 
-  const resultsEl = document.getElementById('results');
+  // Базовый URL
+  const baseURL = "https://fenst4r.life/api/";
 
-  async function checkApi(file) {
-    const url = `https://fenst4r.life/api/${file}`;
+  const tbody = document.getElementById("apiTableBody");
+
+  // Функция для создания строки таблицы
+  function createRow(apiName) {
+    const tr = document.createElement("tr");
+
+    const tdName = document.createElement("td");
+    tdName.textContent = apiName;
+    tdName.className = "site-name";
+
+    const tdUrl = document.createElement("td");
+    const link = document.createElement("a");
+    link.href = baseURL + apiName;
+    link.textContent = baseURL + apiName;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "url-link";
+    tdUrl.appendChild(link);
+
+    const tdStatus = document.createElement("td");
+    tdStatus.textContent = "Проверка...";
+    tdStatus.style.fontStyle = "italic";
+
+    tr.appendChild(tdName);
+    tr.appendChild(tdUrl);
+    tr.appendChild(tdStatus);
+
+    // Для вывода ошибок
+    const errorRow = document.createElement("tr");
+    const errorCell = document.createElement("td");
+    errorCell.colSpan = 3;
+    const errorDiv = document.createElement("div");
+    errorDiv.className = "error-details";
+    errorCell.appendChild(errorDiv);
+    errorRow.appendChild(errorCell);
+
+    // Клик по строке — показывать/скрывать ошибки (если есть)
+    tr.addEventListener("click", () => {
+      if (errorDiv.textContent.trim() === "") return; // Нет ошибки
+      errorDiv.style.display = errorDiv.style.display === "block" ? "none" : "block";
+    });
+
+    tbody.appendChild(tr);
+    tbody.appendChild(errorRow);
+
+    return { tdStatus, errorDiv };
+  }
+
+  // Проверка API
+  async function checkAPI(apiName, statusCell, errorDiv) {
     try {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ test: "ping" }),
-      });
-      if (resp.ok) {
-        const text = await resp.text();
-        addResult(file, 'OK', text);
+      const res = await fetch(baseURL + apiName, { method: "POST" });
+      if (res.ok) {
+        statusCell.textContent = "OK";
+        statusCell.className = "status-ok";
+        errorDiv.textContent = "";
       } else {
-        addResult(file, `Ошибка HTTP ${resp.status}`, await resp.text(), true);
+        statusCell.textContent = `Ошибка HTTP ${res.status}`;
+        statusCell.className = "status-error";
+
+        const text = await res.text();
+        errorDiv.textContent = text || `Ошибка HTTP ${res.status}`;
       }
-    } catch (e) {
-      addResult(file, `Ошибка сети: ${e.message}`, '', true);
+    } catch (err) {
+      statusCell.textContent = "Ошибка запроса";
+      statusCell.className = "status-error";
+      errorDiv.textContent = err.message;
     }
   }
 
-  function addResult(file, status, details = '', isError = false) {
-    const li = document.createElement('li');
-    li.className = isError ? 'error' : 'ok';
-    li.textContent = `${file}: ${status}`;
-    if (details) {
-      const pre = document.createElement('pre');
-      pre.textContent = details;
-      pre.style.margin = '4px 0 0 20px';
-      li.appendChild(pre);
-    }
-    resultsEl.appendChild(li);
-  }
-
-  async function runCheck() {
-    resultsEl.textContent = 'Проверка API...';
-    resultsEl.innerHTML = '';
-    for (const file of apiFiles) {
-      await checkApi(file);
-    }
+  // Запуск проверки по всем API
+  function runCheck() {
+    apiList.forEach(apiName => {
+      const { tdStatus, errorDiv } = createRow(apiName);
+      checkAPI(apiName, tdStatus, errorDiv);
+    });
   }
 
   runCheck();
