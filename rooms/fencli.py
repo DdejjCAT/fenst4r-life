@@ -45,7 +45,7 @@ def print_json(data):
 
 def cmd_register(room):
     password = getpass.getpass("Новый пароль: ")
-    status, res = api("register", room=room, pass=password)
+    status, res = api("register", room=room, password=password)
     if status == 200:
         save_session(room, password)
         print("✅ Комната создана и сохранена в сессии")
@@ -54,7 +54,7 @@ def cmd_register(room):
 
 def cmd_login(room):
     password = getpass.getpass("Пароль: ")
-    status, res = api("login", room=room, pass=password)
+    status, res = api("login", room=room, password=password)
     if status == 200:
         save_session(room, password)
         print("✅ Вход выполнен")
