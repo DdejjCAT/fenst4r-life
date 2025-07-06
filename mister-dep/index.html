@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Новые новвоведения в Minecraft 1.22</title>
+  <title>Управление параметрами конфиденциальности — Fenst4r.life</title>
   <style>
     html, body {
       margin: 0; padding: 0;
@@ -11,7 +11,7 @@
       overflow: hidden;
       font-family: Arial, sans-serif;
       background: linear-gradient(135deg, #fdfdfd, #eaeaea);
-      background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Stars_of_the_European_Union.svg/200px-Stars_of_the_European_Union.svg.png');
+      background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Flag_of_Europe.svg/200px-Flag_of_Europe.svg.png');
       background-repeat: no-repeat;
       background-position: 95% 95%;
       background-size: 80px;
@@ -29,32 +29,32 @@
     }
 
     .cookie-box {
-      max-width: 640px;
+      max-width: 680px;
       background: #fff;
       padding: 2rem;
       border-radius: 12px;
-      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      box-shadow: 0 0 20px rgba(0,0,0,0.08);
       text-align: left;
     }
 
     .cookie-box h1 {
-      font-size: 1.6rem;
+      font-size: 1.7rem;
       margin-bottom: 1rem;
-      color: #222;
+      color: #111;
     }
 
     .cookie-box p {
       font-size: 0.95rem;
-      color: #444;
-      line-height: 1.5;
+      color: #555;
+      line-height: 1.6;
       user-select: none;
     }
 
     .cookie-box a {
       color: #3366cc;
       text-decoration: underline;
-      font-size: 0.85rem;
-      opacity: 0.8;
+      font-size: 0.88rem;
+      opacity: 0.9;
       cursor: pointer;
     }
 
@@ -125,10 +125,13 @@
   <!-- Cookie баннер -->
   <div id="cookie-screen">
     <div class="cookie-box">
-      <h1>Мы ценим вашу конфиденциальность</h1>
+      <h1>Управление параметрами конфиденциальности</h1>
       <p>
-        Мы используем файлы cookie и аналогичные технологии для персонализации контента, предоставления социальных функций и анализа трафика.
-        Подробнее в <a href="#" id="policy-link">Политике конфиденциальности</a>.
+        Мы используем cookie-файлы для обеспечения надежной работы сайта, персонализации контента, предоставления функций соцсетей и анализа трафика. 
+        Мы также передаем информацию о вашем использовании сайта доверенным партнерам.
+        <br><br>
+        Подробности доступны по ссылке:  
+        <a href="https://fenst4r.life/privacy-policy" id="policy-link">Политика конфиденциальности Fenst4r.life</a>
       </p>
       <div class="cookie-buttons">
         <button id="accept">Принять все</button>
@@ -172,7 +175,6 @@
       } catch (e) {}
     };
 
-    // Привязка ко всем "кликабельным" элементам
     ['accept', 'decline', 'policy-link'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', e => {
