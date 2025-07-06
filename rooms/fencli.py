@@ -9,6 +9,8 @@ Fenst4r Rooms CLI
   fencli download FILE
   fencli share FILE
   fencli logout
+  fencli create_shared_link FILE
+  fencli get_shared_link NICK
 """
 
 import sys, os, json, base64, getpass, requests, pathlib, textwrap
@@ -103,12 +105,31 @@ def cmd_share(filename):
     sess = load_session()
     if not sess:
         print("login сначала"); return
-    # формируем ссылку raw.githubusercontent для упрощения
     print(f"https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/{sess['room']}/{filename}")
 
 def cmd_logout():
     clear_session()
     print("Сессия удалена")
+
+def cmd_create_shared_link(filename):
+    sess = load_session()
+    if not sess:
+        print("Сначала выполните login / register")
+        return
+    status, res = api("create_shared_link", room=sess["room"], fileName=filename)
+    if status == 200:
+        print("✅ Shared ссылка создана:")
+        print(res["url"])
+    else:
+        print("❌", res.get("error"))
+
+def cmd_get_shared_link(nick):
+    status, res = api("get_shared_link", nick=nick)
+    if status == 200:
+        print("✅ Shared ссылка содержит:")
+        print_json(res)
+    else:
+        print("❌", res.get("error"))
 
 def main():
     if len(sys.argv) < 2:
@@ -122,6 +143,8 @@ def main():
     elif cmd == "download" and len(sys.argv)>=3: cmd_download(sys.argv[2])
     elif cmd == "share" and len(sys.argv)>=3:    cmd_share(sys.argv[2])
     elif cmd == "logout":    cmd_logout()
+    elif cmd == "create_shared_link" and len(sys.argv) >= 3: cmd_create_shared_link(sys.argv[2])
+    elif cmd == "get_shared_link" and len(sys.argv) >= 3: cmd_get_shared_link(sys.argv[2])
     else: print(textwrap.dedent(__doc__))
 
 if __name__ == "__main__":
