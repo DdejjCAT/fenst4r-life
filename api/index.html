@@ -66,32 +66,47 @@
 
   const apiTableBody = document.getElementById('api-table-body');
 
-  async function checkApi(url) {
+  async function checkApi(api) {
     try {
-      const response = await fetch(url, { method: 'POST' });
+      // Отправляем POST с пустым телом ({}), чтобы избежать 405 или ошибки отсутствия тела
+      const response = await fetch(api.url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+      });
+
       const text = await response.text();
 
       if (response.status === 404) {
         return { ok: false, status: 404, message: 'Ошибка: API не найден (404)' };
       }
+
       if (response.status === 400 || response.status === 500) {
-        // Сервер отвечает — считаем API работает
-        return { ok: true, status: response.status, message: 'Работает' };
+        // Сервер отвечает ошибкой 400 или 500 — считаем, что API работает (просто данные неправильные)
+        return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — данные неверны)' };
       }
+
       if (response.status === 200) {
-        // Если в теле HTML страница 404 — значит ошибка
-        if (text.includes('<html') && text.toLowerCase().includes('page not found')) {
+        // Проверяем, не вернул ли сервер HTML с "page not found" — тогда считаем ошибкой
+        const lower = text.toLowerCase();
+        if (text.includes('<html') && lower.includes('page not found')) {
           return { ok: false, status: 200, message: 'Ошибка: вместо API возвращена страница 404' };
         }
         return { ok: true, status: 200, message: 'Работает' };
       }
-      // Другие статусы считаем ошибкой
+
+      // Если 401 — тоже считать ошибкой, т.к. это не просто "неверные данные"
+      if (response.status === 401) {
+        return { ok: false, status: 401, message: 'Ошибка: Неавторизован (401)' };
+      }
+
+      // Для остальных статусов — считаем ошибкой
       return { ok: false, status: response.status, message: `Ошибка: HTTP ${response.status}` };
+
     } catch (e) {
       return { ok: false, status: 0, message: 'Ошибка: Не удалось выполнить запрос' };
     }
   }
-
 
   function createErrorRow(errorText) {
     const tr = document.createElement('tr');
@@ -125,27 +140,24 @@
       tr.appendChild(tdUrl);
 
       const tdStatus = document.createElement('td');
+      tdStatus.textContent = result.message;
 
       if (result.ok) {
-        tdStatus.textContent = 'Работает';
         tdStatus.className = 'ok';
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
       } else {
-        tdStatus.textContent = `Ошибка HTTP ${result.status}`;
         tdStatus.className = 'error';
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
 
-        const errorRow = createErrorRow(result.errorText);
+        // Добавляем дополнительную строку с подробностями (в нашем случае message уже показывает)
+        // Можно расширить при необходимости, сейчас просто дублируем
+        const errorRow = createErrorRow(`Статус: ${result.status}\nСообщение: ${result.message}`);
         apiTableBody.appendChild(errorRow);
 
         tdStatus.addEventListener('click', () => {
-          if (errorRow.style.display === 'none' || errorRow.style.display === '') {
-            errorRow.style.display = 'table-row';
-          } else {
-            errorRow.style.display = 'none';
-          }
+          errorRow.style.display = errorRow.style.display === 'none' || errorRow.style.display === '' ? 'table-row' : 'none';
         });
         errorRow.style.display = 'none';
       }
