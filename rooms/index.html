@@ -313,7 +313,7 @@
       updatedAt: new Date().toISOString()
     };
     try {
-      const res = await fetch(`${API_BASE}/saveRoom`, {
+      const res = await fetch(`${API_BASE}/saveRoom.js`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -339,7 +339,7 @@
       return;
     }
     try {
-      const res = await fetch(`${API_BASE}/loadRoom?roomId=${encodeURIComponent(currentRoomId)}`);
+      const res = await fetch(`${API_BASE}/loadRoom.js?roomId=${encodeURIComponent(currentRoomId)}`);
       if (!res.ok) throw new Error('Комната не найдена');
       const json = await res.json();
       const passwordHash = await sha256(currentPassword);
