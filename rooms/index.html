@@ -1,140 +1,99 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GitHub Rooms CLI & UI</title>
-  <style>
-    body { font-family: monospace; padding: 2rem; background: #000; color: #0f0; }
-    input, button { margin: 5px 0; padding: 10px; width: 100%; max-width: 400px; background: #111; color: #0f0; border: 1px solid #0f0; }
-    .hidden { display: none; }
-    #console { white-space: pre-wrap; margin-top: 1rem; background: #111; padding: 1rem; border: 1px solid #0f0; border-radius: 5px; height: 300px; overflow-y: auto; }
-    #commandInput { margin-top: 1rem; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GitHub Universal Console & Editor</title>
+<style>
+  body {font-family: monospace;background:#000;color:#0f0;margin:0;padding:1rem;display:flex;flex-direction:column;height:100vh;}
+  #console{flex:1;white-space:pre-wrap;background:#111;padding:1rem;border:1px solid #0f0;border-radius:6px;overflow-y:auto;}
+  #commandInput{margin-top:8px;padding:8px;background:#111;color:#0f0;border:1px solid #0f0;width:100%;}
+  #editorWrap{display:none;flex-direction:column;height:100%;}
+  #editorHead{background:#111;padding:4px 8px;font-weight:bold;}
+  #editorArea{flex:1;background:#111;color:#0f0;border:none;outline:none;padding:8px;font-family:monospace;font-size:14px;white-space:pre;overflow:auto;}
+  #editorBtns{background:#111;padding:6px;display:flex;gap:6px;}
+  button{background:#003300;color:#0f0;border:1px solid #0f0;padding:6px 12px;cursor:pointer;}
+  button:hover{background:#004d00;}
+</style>
 </head>
 <body>
-  <h1>GitHub Rooms — Консоль</h1>
-  <div id="console"></div>
-  <input id="commandInput" placeholder="Введите команду (help для справки)" onkeydown="if(event.key==='Enter')runCommand()" />
+<h2>GitHub API — терминал + он‑лайн редактор</h2>
+<div id="console" role="log" aria-live="polite"></div>
+<input id="commandInput" placeholder="help — список команд" onkeydown="if(event.key==='Enter')runCommand()" />
 
-  <script>
-    const owner = 'DdejjCAT';
-    const repo = 'fenst4r-life-rooms';
-    const branch = 'main';
-    const token = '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';
+<!-- Editor overlay -->
+<div id="editorWrap">
+  <div id="editorHead">Редактирование: <span id="editFileName"></span></div>
+  <textarea id="editorArea" spellcheck="false"></textarea>
+  <div id="editorBtns">
+    <button onclick="saveEdit()">💾 Сохранить</button>
+    <button onclick="cancelEdit()">✖ Отмена</button>
+  </div>
+</div>
 
-    let session = { room: null, pass: null, user: null };
-    const el = id => document.getElementById(id);
-    const log = msg => {
-      el('console').textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
-      el('console').scrollTop = el('console').scrollHeight;
-    };
+<script>
+const branch='main';
+let token='';
+let editing={path:null,sha:null};
 
-    async function gh(path, method = 'GET', body = null) {
-      const opts = { method, headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' } };
-      if (body) opts.body = JSON.stringify(body), opts.headers['Content-Type'] = 'application/json';
-      const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, opts);
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
-      return res.json();
-    }
+const consoleDiv=document.getElementById('console');
+const cmdInput=document.getElementById('commandInput');
+const editorWrap=document.getElementById('editorWrap');
+const editorArea=document.getElementById('editorArea');
+const editFileName=document.getElementById('editFileName');
 
-    async function encodePassword(password) {
-      const enc = new TextEncoder();
-      const data = enc.encode(password);
-      const hashBuffer = await crypto.subtle.digest('SHA-512', data);
-      return btoa(String.fromCharCode(...new Uint8Array(hashBuffer)));
-    }
+function log(m){consoleDiv.textContent+=`[${new Date().toLocaleTimeString()}] ${m}\n`;consoleDiv.scrollTop=consoleDiv.scrollHeight;}
+function api(path,method='GET',body=null){
+ const headers={'Accept':'application/vnd.github.v3+json'};
+ if(token)headers['Authorization']='token '+token;
+ if(body)headers['Content-Type']='application/json';
+ return fetch('https://api.github.com'+path,{method,headers,body:body?JSON.stringify(body):undefined})
+   .then(r=>r.ok?r.json():r.text().then(t=>Promise.reject(`${r.status}: ${t}`)));
+}
 
-    async function runCommand() {
-      const input = el('commandInput');
-      const args = input.value.trim().split(' ');
-      input.value = '';
-      const cmd = args[0];
-      try {
-        if (cmd === 'help') {
-          log('Команды:');
-          log('  register <room> <password>');
-          log('  login <room> <password>');
-          log('  upload <filename>');
-          log('  list');
-          log('  share <filename>');
-          log('  preview <filename>');
-          log('  download <filename>');
-          log('  logout');
-        } else if (cmd === 'register') {
-          const [_, room, password] = args;
-          if (!room || !password) return log('Использование: register <room> <password>');
-          try {
-            await gh(`rooms/${room}`);
-            return log('Комната уже существует');
-          } catch (e) {
-            if (!e.message.includes('404')) throw e;
-          }
-          const encoded = await encodePassword(password);
-          await gh(`rooms/${room}/.room_password`, 'PUT', {
-            message: 'Создание комнаты',
-            content: btoa(encoded),
-            branch
-          });
-          log(`Комната ${room} создана`);
-        } else if (cmd === 'login') {
-          const [_, room, password] = args;
-          if (!room || !password) return log('Использование: login <room> <password>');
-          const file = await gh(`rooms/${room}/.room_password`);
-          const encoded = atob(file.content.trim());
-          const inputEnc = await encodePassword(password);
-          if (encoded !== inputEnc) return log('Неверный пароль');
-          session = { room, pass: password, user: room };
-          log(`Вход выполнен: ${room}`);
-        } else if (cmd === 'upload') {
-          const [_, fileName] = args;
-          if (!fileName) return log('Укажите имя файла: upload <filename>');
-          const file = await fetch(fileName).then(r => r.blob());
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const b64 = reader.result.split(',')[1];
-            let sha = null;
-            try { sha = (await gh(`rooms/${session.room}/${fileName}`)).sha } catch {}
-            await gh(`rooms/${session.room}/${fileName}`, 'PUT', {
-              message: `Upload ${fileName}`,
-              content: b64,
-              branch,
-              ...(sha && { sha })
-            });
-            log(`Файл ${fileName} загружен`);
-          };
-          reader.readAsDataURL(file);
-        } else if (cmd === 'list') {
-          const res = await gh(`rooms/${session.room}`);
-          res.filter(f => f.type === 'file' && f.name !== '.room_password').forEach(f => log(f.name));
-        } else if (cmd === 'share') {
-          const [_, name] = args;
-          const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
-          log(`Ссылка: ${url}`);
-        } else if (cmd === 'preview') {
-          const [_, name] = args;
-          const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
-          window.open(url, '_blank');
-          log(`Открыт предпросмотр файла ${name}`);
-        } else if (cmd === 'download') {
-          const [_, name] = args;
-          const link = document.createElement('a');
-          link.href = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
-          link.download = name;
-          link.click();
-          log(`Скачивание файла ${name}`);
-        } else if (cmd === 'logout') {
-          session = { room: null, pass: null, user: null };
-          log('Выход выполнен');
-        } else {
-          log('Неизвестная команда. Введите help для списка команд.');
-        }
-      } catch (e) {
-        log(`Ошибка: ${e.message}`);
-      }
-    }
+async function runCommand(){
+ const parts=cmdInput.value.trim().split(' ');
+ cmdInput.value='';
+ const cmd=parts[0];
+ try{
+  switch(cmd){
+   case 'help':
+     log(`Команды:\n  auth <token>\n  user\n  get <api_path>\n  edit <owner>/<repo>/<path>\n  save  (используй кнопку)\n  cancel (к выходу из редактора)`);
+     break;
+   case 'auth':
+     token=parts[1]||'';log('token сохранён');break;
+   case 'user':
+     log(JSON.stringify(await api('/user'),null,2));break;
+   case 'get':
+     const p=parts[1];if(!p)return log('get <api_path>');log(JSON.stringify(await api(p.startsWith('/')?p:'/ '+p),null,2));break;
+   case 'edit':
+     const full=parts[1];if(!full)return log('edit <owner>/<repo>/<path>');
+     const [owner,repo,...pathArr]=full.split('/');
+     const path=pathArr.join('/');
+     const res=await api(`/repos/${owner}/${repo}/contents/${path}`);
+     const content=atob(res.content.replace(/\n/g,''));
+     editing={path:`/repos/${owner}/${repo}/contents/${path}`,sha:res.sha,owner,repo,filepath:path};
+     editorArea.value=content;editFileName.textContent=path;editorWrap.style.display='flex';
+     break;
+   case 'logout': token='';log('token удалён');break;
+   default: log('неизвестно, help');
+  }
+ }catch(e){log('❌ '+e);}
+}
 
-    log('Консоль готова. Введите help для списка команд.');
-  </script>
+function cancelEdit(){editorWrap.style.display='none';editing={path:null,sha:null};log('Редактор закрыт');}
+async function saveEdit(){
+  if(!editing.path)return;
+  try{
+    const newB64=btoa(editorArea.value);
+    const body={message:`edit ${editing.filepath}`,content:newB64,branch,sha:editing.sha};
+    await api(editing.path,'PUT',body);
+    log('💾 сохранено');
+    cancelEdit();
+  }catch(e){log('❌ '+e);}
+}
+
+log('Готово. help – список команд.');
+</script>
 </body>
 </html>
