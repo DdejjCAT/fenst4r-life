@@ -4,8 +4,8 @@ const octokit = new Octokit({
   auth: process.env.GITHUB_TOKEN,
 });
 
-const OWNER = 'ваш_гитхаб_юзер_или_организация';
-const REPO = 'ваш_репозиторий';
+const OWNER = 'DdejjCAT';
+const REPO = 'fenst4r-life-rooms';
 const BRANCH = 'main';
 
 export async function handler(event) {
