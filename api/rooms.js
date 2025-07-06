@@ -1,34 +1,45 @@
-export default async (req, res) => {
-  const { room, password, action } = req.query;
-  const token = process.env.GITHUB_TOKEN;
+import fetch from 'node-fetch';
+const owner='DdejjCAT', repo='fenst4r-life-rooms', branch='main';
+const token=process.env.GITHUB_PAT;
 
-  if (!token) return res.status(500).send("Missing GitHub token");
+const gh = (p,m='GET',body=null)=> fetch(
+  `https://api.github.com/repos/${owner}/${repo}/contents/${p}`,
+  {method:m, headers:{
+    Authorization:`token ${token}`,
+    Accept:'application/vnd.github.v3+json',
+    ...(body&&{'Content-Type':'application/json'})
+  }, body: body?JSON.stringify(body):undefined}
+).then(r=>r.ok?r.json():Promise.reject(r.status));
 
-  const headers = {
-    Authorization: `token ${token}`,
-    Accept: "application/vnd.github.v3+json"
-  };
-
-  const encodedPassword = btoa(
-    String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-512", new TextEncoder().encode(password))))
-  );
-
-  const fetchFile = async () => {
-    const r = await fetch(`https://api.github.com/repos/DdejjCAT/fenst4r-life-rooms/contents/rooms/${room}/.room_password`, { headers });
-    if (!r.ok) throw new Error(await r.text());
-    return await r.json();
-  };
-
-  try {
-    if (action === "login") {
-      const file = await fetchFile();
-      const content = atob(file.content.trim());
-      if (content === encodedPassword) return res.json({ ok: true });
-      return res.status(403).json({ error: "Invalid password" });
+export async function handler(evt){
+  if(evt.httpMethod!=='POST')return{statusCode:405,body:'POST only'};
+  const d=JSON.parse(evt.body||'{}'), {action,room,pass,fileName,base64}=d;
+  const b64pass = pass&&Buffer.from(pass).toString('base64');
+  try{
+    switch(action){
+      case 'register':
+        try{await gh(`rooms/${room}`);return err('exists',409);}catch(e){}
+        await gh(`rooms/${room}/.room_password`,'PUT',{message:'create',content:b64pass,branch});
+        return ok({message:'created'});
+      case 'login': {
+        const f=await gh(`rooms/${room}/.room_password`);
+        return Buffer.from(f.content,'base64').toString()===pass?ok({message:'ok'}):err('bad',401);
+      }
+      case 'list':{
+        const dir=await gh(`rooms/${room}`);
+        return ok({files:dir.filter(x=>x.type==='file'&&x.name!==' .room_password').map(x=>({name:x.name,url:x.download_url}))});
+      }
+      case 'upload': {
+        let sha=null; try{sha=(await gh(`rooms/${room}/${fileName}`)).sha;}catch{}
+        await gh(`rooms/${room}/${fileName}`,'PUT',{message:`up ${fileName}`,content:base64,branch,...(sha?{sha}:{})});
+        return ok({message:'uploaded'});
+      }
+      case 'download': {
+        const f=await gh(`rooms/${room}/${fileName}`); return{statusCode:302,headers:{Location:f.download_url}};
+      }
+      default: return err('unknown');
     }
-
-    res.status(400).json({ error: "Unsupported action" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
+  }catch(e){return err(e.toString(),500);}
+  function ok(o){return{statusCode:200,body:JSON.stringify(o)}}
+  function err(m,c=400){return{statusCode:c,body:JSON.stringify({error:m})}}
+}
