@@ -76,17 +76,15 @@ export async function handler(event) {
         };
       }
 
-      // --- Shared links ---
+      // Shared links
 
       case 'create_shared_link': {
         if (!room || !fileName) return err('room и fileName обязательны', 400);
-        // Генерируем случайный ник (8 символов)
         const nickGenerated = Math.random().toString(36).slice(2, 10);
         const path = `shared/${nickGenerated}.json`;
         const contentObj = { room, file: fileName };
         const contentB64 = Buffer.from(JSON.stringify(contentObj)).toString('base64');
 
-        // Проверяем, существует ли уже
         try {
           await gh(path);
           return err('shared link уже существует', 409);
