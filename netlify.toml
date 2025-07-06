@@ -1,6 +1,6 @@
 [build]
   functions = "api"
-  command = "npm install"
+  command = "npm init -y"
   
 [[redirects]]
   from = "/api/:name.js"
