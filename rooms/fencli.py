@@ -15,7 +15,7 @@ Fenst4r Rooms CLI
 
 import sys, os, json, base64, getpass, requests, pathlib, textwrap
 
-API = "https://fenst4r.life/custom-api/rooms"
+API = "https://fenst4r.life/custom-api/rooms.js"
 
 session_file = pathlib.Path.home() / ".fencli_session"
 
