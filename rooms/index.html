@@ -58,6 +58,8 @@
           log('  upload <filename>');
           log('  list');
           log('  share <filename>');
+          log('  preview <filename>');
+          log('  download <filename>');
           log('  logout');
         } else if (cmd === 'register') {
           const [_, room, password] = args;
@@ -109,6 +111,18 @@
           const [_, name] = args;
           const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
           log(`Ссылка: ${url}`);
+        } else if (cmd === 'preview') {
+          const [_, name] = args;
+          const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
+          window.open(url, '_blank');
+          log(`Открыт предпросмотр файла ${name}`);
+        } else if (cmd === 'download') {
+          const [_, name] = args;
+          const link = document.createElement('a');
+          link.href = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${name}`;
+          link.download = name;
+          link.click();
+          log(`Скачивание файла ${name}`);
         } else if (cmd === 'logout') {
           session = { room: null, pass: null, user: null };
           log('Выход выполнен');
