@@ -13,8 +13,8 @@ const gh = (p,m='GET',body=null)=> fetch(
 
 export async function handler(evt){
   if(evt.httpMethod!=='POST')return{statusCode:405,body:'POST only'};
-  const d=JSON.parse(evt.body||'{}'), {action,room,pass,fileName,base64}=d;
-  const b64pass = pass&&Buffer.from(pass).toString('base64');
+  const d=JSON.parse(evt.body||'{}'), {action,room,password,fileName,base64}=d;
+  const b64pass = password && Buffer.from(password).toString('base64');
   try{
     switch(action){
       case 'register':
@@ -23,11 +23,11 @@ export async function handler(evt){
         return ok({message:'created'});
       case 'login': {
         const f=await gh(`rooms/${room}/.room_password`);
-        return Buffer.from(f.content,'base64').toString()===pass?ok({message:'ok'}):err('bad',401);
+        return Buffer.from(f.content,'base64').toString()===password?ok({message:'ok'}):err('bad',401);
       }
       case 'list':{
         const dir=await gh(`rooms/${room}`);
-        return ok({files:dir.filter(x=>x.type==='file'&&x.name!==' .room_password').map(x=>({name:x.name,url:x.download_url}))});
+        return ok({files:dir.filter(x=>x.type==='file'&&x.name!=='.room_password').map(x=>({name:x.name,url:x.download_url}))});
       }
       case 'upload': {
         let sha=null; try{sha=(await gh(`rooms/${room}/${fileName}`)).sha;}catch{}
