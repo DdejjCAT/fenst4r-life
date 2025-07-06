@@ -48,7 +48,8 @@
     font-weight: bold;
     text-decoration: none;
   }
-  #download-block a:hover {
+  #download-block a:hover,
+  #download-block a:focus {
     text-decoration: underline;
   }
 </style>
@@ -58,35 +59,42 @@
 <h1>Fenst4r Rooms — Консоль</h1>
 
 <div id="console" aria-live="polite" aria-label="Консоль вывода"></div>
-<input id="cmd" placeholder="Введите команду (help)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter') runCmd()">
-<input id="fileInput" type="file" class="hidden" aria-hidden="true">
+
+<input id="cmd" placeholder="Введите команду (help)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter') runCmd()" aria-label="Ввод команды" />
+
+<input id="fileInput" type="file" class="hidden" aria-hidden="true" />
 
 <script>
-  const API = '/.netlify/functions/rooms'; // API endpoint
+  const API = '/.netlify/functions/rooms';
 
-  let session = {room: null, pass: null};
+  let session = { room: null, pass: null };
 
   const $ = id => document.getElementById(id);
-  const log = msg => {
-    $('console').textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
-    $('console').scrollTop = $('console').scrollHeight;
-  };
 
+  // Функция вывода сообщений в консоль с таймстампом и автопрокруткой
+  function log(msg) {
+    const consoleEl = $('console');
+    consoleEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  // Универсальный вызов API
   async function api(action, payload = {}) {
     try {
       const res = await fetch(API, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({action, ...payload}),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...payload }),
       });
       if (res.status === 302) return res.headers.get('Location');
-      const data = await res.json().catch(() => ({error: res.status}));
+      const data = await res.json().catch(() => ({ error: `Ошибка парсинга JSON, статус ${res.status}` }));
       return [res.status, data];
-    } catch(e) {
-      return [0, {error: e.message}];
+    } catch (e) {
+      return [0, { error: e.message }];
     }
   }
 
+  // Обработка команд пользователя
   async function runCmd() {
     const inp = $('cmd');
     const args = inp.value.trim().split(' ');
@@ -96,23 +104,23 @@
     const cmd = args[0].toLowerCase();
 
     try {
-      switch(cmd) {
+      switch (cmd) {
         case 'help':
-          log(`Команды:
+          log(`Доступные команды:
  register ROOM PASS           | login ROOM PASS
- list                         | get FILE
- edit FILE                    | upload FILE
- preview FILE                 | download FILE
- share_raw FILE               | create_shared FILE
+ list                        | get FILE
+ edit FILE                   | upload FILE
+ preview FILE                | download FILE
+ share_raw FILE              | create_shared FILE
  logout`);
           break;
 
         case 'register': {
           if (args.length < 3) return log('Использование: register room pass');
           const [, room, pass] = args;
-          const [status, res] = await api('register', {room, password: pass});
+          const [status, res] = await api('register', { room, password: pass });
           if (status === 200) {
-            session = {room, pass};
+            session = { room, pass };
             log('Комната создана и вход выполнен');
           } else {
             log('❌ ' + (res.error || 'Ошибка'));
@@ -123,9 +131,9 @@
         case 'login': {
           if (args.length < 3) return log('Использование: login room pass');
           const [, room, pass] = args;
-          const [status, res] = await api('login', {room, password: pass});
+          const [status, res] = await api('login', { room, password: pass });
           if (status === 200) {
-            session = {room, pass};
+            session = { room, pass };
             log('Вход выполнен');
           } else {
             log('❌ ' + (res.error || 'Ошибка'));
@@ -135,7 +143,7 @@
 
         case 'list': {
           if (!session.room) return log('Сначала выполните login');
-          const [status, res] = await api('list', {room: session.room});
+          const [status, res] = await api('list', { room: session.room });
           if (status === 200) {
             if (res.files && res.files.length) {
               res.files.forEach(f => log(f.name));
@@ -152,7 +160,7 @@
           if (!session.room) return log('Сначала выполните login');
           const f = args[1];
           if (!f) return log('Укажите имя файла');
-          const [status, res] = await api('download', {room: session.room, fileName: f});
+          const [status, res] = await api('download', { room: session.room, fileName: f });
           if (status === 302) {
             log('Ссылка для скачивания: ' + res);
           } else {
@@ -165,13 +173,13 @@
           if (!session.room) return log('Сначала выполните login');
           const f = args[1];
           if (!f) return log('Укажите имя файла');
-          const [status, url] = await api('download', {room: session.room, fileName: f});
+          const [status, url] = await api('download', { room: session.room, fileName: f });
           if (status !== 302) return log('❌ Не удалось загрузить файл');
           const oldText = await (await fetch(url)).text();
           const newText = prompt('Измените текст файла:', oldText);
           if (newText === null) return;
           const base64 = btoa(unescape(encodeURIComponent(newText)));
-          const [st, res] = await api('upload', {room: session.room, fileName: f, base64});
+          const [st, res] = await api('upload', { room: session.room, fileName: f, base64 });
           st === 200 ? log('Сохранено') : log('❌ ' + (res.error || 'Ошибка'));
           break;
         }
@@ -192,7 +200,7 @@
             }
             const arrayBuffer = await file.arrayBuffer();
             const b64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-            const [status, res] = await api('upload', {room: session.room, fileName: fname, base64: b64});
+            const [status, res] = await api('upload', { room: session.room, fileName: fname, base64: b64 });
             log(status === 200 ? 'Загружено' : '❌ ' + (res.error || 'Ошибка'));
           };
           break;
@@ -201,7 +209,7 @@
         case 'preview': {
           if (!session.room) return log('Сначала выполните login');
           const url = `https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/${session.room}/${args[1]}`;
-          window.open(url, '_blank');
+          window.open(url, '_blank', 'noopener');
           break;
         }
 
@@ -225,13 +233,13 @@
 
         case 'create_shared': {
           if (!session.room) return log('Сначала выполните login');
-          const [status, res] = await api('create_shared_link', {room: session.room, fileName: args[1]});
+          const [status, res] = await api('create_shared_link', { room: session.room, fileName: args[1] });
           status === 200 ? log('🔗 ' + res.url) : log('❌ ' + (res.error || 'Ошибка'));
           break;
         }
 
         case 'logout':
-          session = {};
+          session = { room: null, pass: null };
           log('Вышли из сессии');
           break;
 
@@ -243,11 +251,12 @@
     }
   }
 
+  // Автоматическая обработка shared ссылок вида #nick в URL
   (async () => {
     const nick = location.hash.slice(1);
     if (nick) {
       log('Shared ID обнаружен, ищем…');
-      const [status, res] = await api('get_shared_link', {nick});
+      const [status, res] = await api('get_shared_link', { nick });
       if (status === 200) {
         const url = `https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/${res.room}/${res.file}`;
         log('Перенаправление…');
