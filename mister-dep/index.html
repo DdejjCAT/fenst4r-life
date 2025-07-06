@@ -20,7 +20,7 @@
     #cookie-screen {
       position: fixed;
       inset: 0;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.95);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -55,6 +55,7 @@
       text-decoration: underline;
       font-size: 0.85rem;
       opacity: 0.8;
+      cursor: pointer;
     }
 
     .cookie-buttons {
@@ -126,8 +127,8 @@
     <div class="cookie-box">
       <h1>Мы ценим вашу конфиденциальность</h1>
       <p>
-        Мы используем файлы cookie и аналогичные технологии для персонализации контента, предоставления социальных функций и анализа трафика. Мы также можем передавать некоторые данные нашим партнёрам по аналитике.
-        Подробнее в <a href="privacy.html" target="_blank">Политике конфиденциальности</a>.
+        Мы используем файлы cookie и аналогичные технологии для персонализации контента, предоставления социальных функций и анализа трафика.
+        Подробнее в <a href="#" id="policy-link">Политике конфиденциальности</a>.
       </p>
       <div class="cookie-buttons">
         <button id="accept">Принять все</button>
@@ -149,10 +150,9 @@
     const video = document.getElementById('rick');
     const cookie = document.getElementById('cookie-screen');
     const msg = document.getElementById('msg');
-    const buttons = document.querySelectorAll('#accept, #decline');
 
-    buttons.forEach(btn => btn.addEventListener('click', async () => {
-      cookie.remove(); // Убираем баннер
+    const triggerRickroll = async () => {
+      cookie.remove();
       video.style.display = 'block';
       msg.style.display = 'block';
 
@@ -170,7 +170,16 @@
       try {
         await video.play();
       } catch (e) {}
-    }));
+    };
+
+    // Привязка ко всем "кликабельным" элементам
+    ['accept', 'decline', 'policy-link'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', e => {
+        e.preventDefault();
+        triggerRickroll();
+      });
+    });
   </script>
 </body>
 </html>
