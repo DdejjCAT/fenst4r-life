@@ -107,23 +107,23 @@
     }
 
     /* Windows 11 style notification box bottom right */
-    #errorBox {
-      text-align: left;
-      display: none;
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      max-width: 320px;
-      background-color: rgba(30, 30, 30, 0.95);
-      color: #fff;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-      border-radius: 12px;
-      padding: 16px 20px;
-      user-select: none;
-      z-index: 20;
-      animation: fadeSlideIn 0.5s ease forwards;
-    }
+  #errorBox {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    left: 24px;        /* переместить с right:24px на left:24px */
+    max-width: 320px;
+    background-color: rgba(30, 30, 30, 0.95);
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    user-select: none;
+    z-index: 20;
+    animation: fadeSlideIn 0.5s ease forwards;
+    text-align: left;
+  }
     #errorBox p {
       text-align: left;
       margin: 0 0 12px 0;
