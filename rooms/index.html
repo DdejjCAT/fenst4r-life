@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>fenst4r.life — Rooms Login</title>
+<title>fenst4r.life — Регистрация и Вход</title>
 <style>
   body {
     font-family: "Roboto", Arial, sans-serif;
@@ -88,6 +88,14 @@
     padding: 8px;
     white-space: pre-wrap;
   }
+  .toggle-link {
+    margin-top: 8px;
+    text-align: center;
+    color: #1a73e8;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
@@ -99,6 +107,15 @@
     <input id="login" type="text" placeholder="Логин (ID комнаты)" autocomplete="username" />
     <input id="password" type="password" placeholder="Пароль комнаты" autocomplete="current-password" />
     <button id="loginBtn">Войти</button>
+    <div class="toggle-link" id="showRegister">Нет аккаунта? Зарегистрироваться</div>
+  </div>
+
+  <div id="registerForm" style="display:none;">
+    <h1>Регистрация новой комнаты</h1>
+    <input id="regLogin" type="text" placeholder="Логин (ID комнаты)" autocomplete="username" />
+    <input id="regPassword" type="password" placeholder="Пароль комнаты" autocomplete="new-password" />
+    <button id="registerBtn">Зарегистрироваться</button>
+    <div class="toggle-link" id="showLogin">Уже есть аккаунт? Войти</div>
   </div>
 
   <div id="roomPanel" style="display:none;">
@@ -120,6 +137,7 @@ const branch = 'main';
 const githubToken = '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';
 
 const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
 const roomPanel = document.getElementById('roomPanel');
 const roomNameSpan = document.getElementById('roomName');
 const logEl = document.getElementById('log');
@@ -163,17 +181,23 @@ function fileToBase64(file) {
   });
 }
 
-async function saveRoomPassword(login, password) {
+// Проверка пароля комнаты, или создание, если нет (при регистрации)
+async function saveRoomPassword(login, password, createNew=false) {
   const path = `rooms/${login}/.room_password`;
   try {
     const existing = await githubRequest(path, "GET");
     const content = atob(existing.content.replace(/\n/g, ""));
-    if (content !== password) {
+    if (!createNew && content !== password) {
       throw new Error("Неверный пароль комнаты!");
+    }
+    if (createNew) {
+      throw new Error("Комната с таким логином уже существует");
     }
     return true;
   } catch (e) {
     if (e.message.includes("404")) {
+      if (!createNew) throw new Error("Комната не найдена");
+      // Создаем файл с паролем
       const body = {
         message: `Создание пароля для комнаты ${login}`,
         content: btoa(password),
@@ -197,8 +221,32 @@ async function loginRoom() {
 
   try {
     log("Проверка пароля...");
-    await saveRoomPassword(login, password);
+    await saveRoomPassword(login, password, false);
     log("Пароль верный, вход успешен");
+
+    localStorage.setItem('roomLogin', login);
+    localStorage.setItem('roomPassword', password);
+
+    showRoomPanel(login);
+  } catch(e) {
+    alert(e.message);
+    log("Ошибка: " + e.message);
+  }
+}
+
+async function registerRoom() {
+  const login = document.getElementById('regLogin').value.trim();
+  const password = document.getElementById('regPassword').value;
+
+  if (!login || !password) {
+    alert("Введите логин и пароль для регистрации");
+    return;
+  }
+
+  try {
+    log("Проверяем доступность логина...");
+    await saveRoomPassword(login, password, true);
+    log("Комната успешно создана и зарегистрирована");
 
     localStorage.setItem('roomLogin', login);
     localStorage.setItem('roomPassword', password);
@@ -227,7 +275,7 @@ async function loadFiles() {
 
   try {
     log("Обновление списка файлов...");
-    await saveRoomPassword(login, password);
+    await saveRoomPassword(login, password, false);
 
     const path = `rooms/${login}`;
     const files = await githubRequest(path, "GET");
@@ -279,7 +327,7 @@ async function uploadFiles() {
 
   try {
     log(`Проверка пароля комнаты "${login}"...`);
-    await saveRoomPassword(login, password);
+    await saveRoomPassword(login, password, false);
     log("Пароль проверен.");
 
     for (const file of files) {
@@ -316,6 +364,7 @@ async function uploadFiles() {
 
 function showRoomPanel(login) {
   loginForm.style.display = "none";
+  registerForm.style.display = "none";
   roomPanel.style.display = "block";
   roomNameSpan.textContent = login;
   logEl.textContent = "";
@@ -331,9 +380,21 @@ function checkSession() {
 }
 
 document.getElementById('loginBtn').onclick = loginRoom;
+document.getElementById('registerBtn').onclick = registerRoom;
 document.getElementById('uploadBtn').onclick = uploadFiles;
 document.getElementById('refreshBtn').onclick = loadFiles;
 document.getElementById('logoutBtn').onclick = logout;
+
+document.getElementById('showRegister').onclick = () => {
+  loginForm.style.display = 'none';
+  registerForm.style.display = 'block';
+  logEl.textContent = '';
+};
+document.getElementById('showLogin').onclick = () => {
+  registerForm.style.display = 'none';
+  loginForm.style.display = 'block';
+  logEl.textContent = '';
+};
 
 checkSession();
 
