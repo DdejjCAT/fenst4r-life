@@ -66,22 +66,32 @@
 
   const apiTableBody = document.getElementById('api-table-body');
 
-  async function checkApi(api) {
+  async function checkApi(url) {
     try {
-      const response = await fetch(api.url, { method: 'POST' });
-      const status = response.status;
+      const response = await fetch(url, { method: 'POST' });
+      const text = await response.text();
 
-      // Если статус 200,400 или 500 - считаем "работает"
-      if ([200, 400, 500].includes(status)) {
-        return { ok: true, status };
-      } else {
-        const errorText = await response.text();
-        return { ok: false, status, errorText };
+      if (response.status === 404) {
+        return { ok: false, status: 404, message: 'Ошибка: API не найден (404)' };
       }
+      if (response.status === 400 || response.status === 500) {
+        // Сервер отвечает — считаем API работает
+        return { ok: true, status: response.status, message: 'Работает' };
+      }
+      if (response.status === 200) {
+        // Если в теле HTML страница 404 — значит ошибка
+        if (text.includes('<html') && text.toLowerCase().includes('page not found')) {
+          return { ok: false, status: 200, message: 'Ошибка: вместо API возвращена страница 404' };
+        }
+        return { ok: true, status: 200, message: 'Работает' };
+      }
+      // Другие статусы считаем ошибкой
+      return { ok: false, status: response.status, message: `Ошибка: HTTP ${response.status}` };
     } catch (e) {
-      return { ok: false, status: 'Ошибка сети', errorText: e.message };
+      return { ok: false, status: 0, message: 'Ошибка: Не удалось выполнить запрос' };
     }
   }
+
 
   function createErrorRow(errorText) {
     const tr = document.createElement('tr');
