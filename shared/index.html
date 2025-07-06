@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Shared Link Redirect</title>
+  <style>
+    body { font-family: monospace; background: #111; color: #eee; padding: 20px; }
+    a { color: #0f0; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Защищённая ссылка</h1>
+  <div id="message">Загрузка...</div>
+
+  <script>
+    const owner = 'DdejjCAT';
+    const repo = 'fenst4r-life-rooms';
+    const branch = 'main';
+
+    async function main() {
+      const messageEl = document.getElementById('message');
+      const nick = location.hash.slice(1);
+      if (!nick) {
+        messageEl.textContent = 'Ошибка: не указан идентификатор ссылки.';
+        return;
+      }
+
+      try {
+        const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/shared/${nick}.json`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Ссылка не найдена или устарела.');
+
+        const data = await res.json();
+        const fileUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${data.room}/${data.file}`;
+
+        // Автоматический редирект через 3 секунды
+        messageEl.innerHTML = `
+          Ссылка действительна.<br>
+          Перенаправляем на файл:<br>
+          <a href="${fileUrl}" target="_blank">${fileUrl}</a><br>
+          <small>Если редирект не сработал, нажмите на ссылку.</small>
+        `;
+
+        setTimeout(() => {
+          window.location.href = fileUrl;
+        }, 3000);
+
+      } catch (e) {
+        messageEl.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
