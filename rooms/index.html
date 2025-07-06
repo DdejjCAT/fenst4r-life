@@ -2,47 +2,129 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Rooms на GitHub + fenst4r.life</title>
+<title>fenst4r.life — Rooms Login</title>
 <style>
-  body { background:#111; color:#eee; font-family:sans-serif; max-width: 600px; margin: auto; padding: 20px;}
-  input, button { padding: 8px; margin: 6px 0; border-radius: 6px; border: none; font-size: 1em; width: 100%; }
-  button { background: #8a2be2; color: white; cursor: pointer; }
-  button:hover { background: #6a1abf; }
-  #fileList { margin-top: 20px; }
-  .file-item { background: #330066; padding: 8px; margin: 4px 0; border-radius: 5px; }
-  a { color: #ff8af1; margin-left: 12px; text-decoration: none; }
-  label { font-weight: bold; display: block; margin-top: 12px; }
-  #log { background: #220055; padding: 10px; height: 120px; overflow-y: auto; margin-top: 15px; border-radius: 6px; white-space: pre-wrap; }
+  body {
+    font-family: "Roboto", Arial, sans-serif;
+    background: #fff;
+    color: #202124;
+    margin: 0; padding: 0;
+    display: flex; justify-content: center; align-items: center;
+    height: 100vh;
+  }
+  #app {
+    width: 380px;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgb(32 33 36 / 28%);
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  h1 {
+    font-weight: 400;
+    font-size: 24px;
+    margin-bottom: 24px;
+    color: #202124;
+  }
+  input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 16px;
+    margin: 8px 0 16px 0;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+  }
+  input:focus {
+    outline: none;
+    border-color: #1a73e8;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    background-color: #1a73e8;
+    border: none;
+    color: white;
+    font-size: 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+  button:hover {
+    background-color: #1669c1;
+  }
+  #fileList {
+    margin-top: 20px;
+  }
+  .file-item {
+    background: #f1f3f4;
+    padding: 8px;
+    margin: 6px 0;
+    border-radius: 4px;
+    color: #3c4043;
+  }
+  .file-item a {
+    margin-left: 12px;
+    color: #1a73e8;
+    text-decoration: none;
+  }
+  #logoutBtn {
+    margin-top: 12px;
+    background-color: #d93025;
+  }
+  #logoutBtn:hover {
+    background-color: #b1271b;
+  }
+  #log {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #5f6368;
+    height: 90px;
+    overflow-y: auto;
+    background: #f9f9f9;
+    border: 1px solid #dadce0;
+    border-radius: 4px;
+    padding: 8px;
+    white-space: pre-wrap;
+  }
 </style>
 </head>
 <body>
 
-<h2>Комнаты fenst4r.life с GitHub</h2>
+<div id="app">
 
-<label>Логин (ID комнаты):</label>
-<input id="login" type="text" placeholder="Уникальный логин комнаты" />
+  <div id="loginForm">
+    <h1>Вход в комнату fenst4r.life</h1>
+    <input id="login" type="text" placeholder="Логин (ID комнаты)" autocomplete="username" />
+    <input id="password" type="password" placeholder="Пароль комнаты" autocomplete="current-password" />
+    <button id="loginBtn">Войти</button>
+  </div>
 
-<label>Пароль комнаты:</label>
-<input id="password" type="password" placeholder="Пароль комнаты" />
+  <div id="roomPanel" style="display:none;">
+    <h1>Комната: <span id="roomName"></span></h1>
+    <input id="fileInput" type="file" multiple />
+    <button id="uploadBtn">Загрузить файлы</button>
+    <button id="refreshBtn">Обновить список файлов</button>
+    <button id="logoutBtn">Выйти</button>
+    <div id="fileList"></div>
+    <div id="log"></div>
+  </div>
 
-<label>Выбери файлы для загрузки:</label>
-<input id="fileInput" type="file" multiple />
-
-<button onclick="uploadFiles()">Загрузить файлы</button>
-<button onclick="loadFiles()">Показать файлы комнаты</button>
-
-<div id="fileList"></div>
-
-<div id="log"></div>
+</div>
 
 <script>
-const owner = 'DdejjCAT';  // пример: 'DdejjCAT'
-const repo = 'fenst4r-life-rooms'; // пример: 'fenst4r-life'
-const branch = 'main'; // ветка репозитория
-const githubToken = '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'; // твой GitHub PAT с правами repo:contents
+const owner = 'DdejjCAT';
+const repo = 'fenst4r-life-rooms';
+const branch = 'main';
+const githubToken = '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';
+
+const loginForm = document.getElementById('loginForm');
+const roomPanel = document.getElementById('roomPanel');
+const roomNameSpan = document.getElementById('roomName');
+const logEl = document.getElementById('log');
 
 function log(msg) {
-  const logEl = document.getElementById('log');
   logEl.textContent += msg + "\n";
   logEl.scrollTop = logEl.scrollHeight;
 }
@@ -62,7 +144,7 @@ async function githubRequest(path, method = "GET", body = null) {
   });
 
   if (!res.ok) {
-    let msg = `Ошибка GitHub API: ${res.status} ${res.statusText}`;
+    let msg = `GitHub API ошибка: ${res.status} ${res.statusText}`;
     try {
       const err = await res.json();
       if (err.message) msg += ` — ${err.message}`;
@@ -104,66 +186,53 @@ async function saveRoomPassword(login, password) {
   }
 }
 
-async function uploadFiles() {
-  const login = document.getElementById("login").value.trim();
-  const password = document.getElementById("password").value;
-  const files = document.getElementById("fileInput").files;
+async function loginRoom() {
+  const login = document.getElementById('login').value.trim();
+  const password = document.getElementById('password').value;
 
-  if (!login || !password) return alert("Заполни логин и пароль комнаты");
-  if (!files.length) return alert("Выбери файлы для загрузки");
+  if (!login || !password) {
+    alert("Введите логин и пароль комнаты");
+    return;
+  }
 
   try {
-    log(`Проверяем/сохраняем пароль комнаты "${login}"...`);
+    log("Проверка пароля...");
     await saveRoomPassword(login, password);
-    log("Пароль проверен.");
+    log("Пароль верный, вход успешен");
 
-    for (const file of files) {
-      log(`Читаю файл ${file.name}...`);
-      const base64 = await fileToBase64(file);
+    localStorage.setItem('roomLogin', login);
+    localStorage.setItem('roomPassword', password);
 
-      const path = `rooms/${login}/${file.name}`;
-
-      let sha = null;
-      try {
-        const existing = await githubRequest(path, "GET");
-        sha = existing.sha;
-      } catch {}
-
-      const body = {
-        message: `Upload ${file.name} to room ${login}`,
-        content: base64,
-        branch,
-      };
-      if (sha) body.sha = sha;
-
-      log(`Загружаю файл ${file.name}...`);
-      await githubRequest(path, "PUT", body);
-      log(`Файл ${file.name} загружен.`);
-    }
-
-    document.getElementById("fileInput").value = "";
-    loadFiles();
-  } catch (e) {
+    showRoomPanel(login);
+  } catch(e) {
     alert(e.message);
     log("Ошибка: " + e.message);
   }
 }
 
-async function loadFiles() {
-  const login = document.getElementById("login").value.trim();
-  const password = document.getElementById("password").value;
+function logout() {
+  localStorage.removeItem('roomLogin');
+  localStorage.removeItem('roomPassword');
+  location.reload();
+}
 
-  if (!login || !password) return alert("Заполни логин и пароль комнаты");
+async function loadFiles() {
+  const login = localStorage.getItem('roomLogin');
+  const password = localStorage.getItem('roomPassword');
+
+  if (!login || !password) {
+    logout();
+    return;
+  }
 
   try {
-    log(`Проверяем пароль комнаты "${login}"...`);
+    log("Обновление списка файлов...");
     await saveRoomPassword(login, password);
-    log("Пароль подтверждён.");
 
     const path = `rooms/${login}`;
     const files = await githubRequest(path, "GET");
 
-    const fileListDiv = document.getElementById("fileList");
+    const fileListDiv = document.getElementById('fileList');
     fileListDiv.innerHTML = "";
 
     const userFiles = files.filter(f => f.type === "file" && f.name !== ".room_password");
@@ -187,11 +256,87 @@ async function loadFiles() {
       fileListDiv.appendChild(div);
     });
 
+    log("Файлы обновлены");
   } catch (e) {
     alert(e.message);
     log("Ошибка: " + e.message);
   }
 }
+
+async function uploadFiles() {
+  const login = localStorage.getItem('roomLogin');
+  const password = localStorage.getItem('roomPassword');
+  const files = document.getElementById("fileInput").files;
+
+  if (!login || !password) {
+    logout();
+    return;
+  }
+  if (!files.length) {
+    alert("Выберите файлы для загрузки");
+    return;
+  }
+
+  try {
+    log(`Проверка пароля комнаты "${login}"...`);
+    await saveRoomPassword(login, password);
+    log("Пароль проверен.");
+
+    for (const file of files) {
+      log(`Чтение файла ${file.name}...`);
+      const base64 = await fileToBase64(file);
+
+      const path = `rooms/${login}/${file.name}`;
+
+      let sha = null;
+      try {
+        const existing = await githubRequest(path, "GET");
+        sha = existing.sha;
+      } catch {}
+
+      const body = {
+        message: `Upload ${file.name} to room ${login}`,
+        content: base64,
+        branch,
+      };
+      if (sha) body.sha = sha;
+
+      log(`Загрузка файла ${file.name}...`);
+      await githubRequest(path, "PUT", body);
+      log(`Файл ${file.name} загружен.`);
+    }
+
+    document.getElementById("fileInput").value = "";
+    loadFiles();
+  } catch (e) {
+    alert(e.message);
+    log("Ошибка: " + e.message);
+  }
+}
+
+function showRoomPanel(login) {
+  loginForm.style.display = "none";
+  roomPanel.style.display = "block";
+  roomNameSpan.textContent = login;
+  logEl.textContent = "";
+  loadFiles();
+}
+
+function checkSession() {
+  const login = localStorage.getItem('roomLogin');
+  const password = localStorage.getItem('roomPassword');
+  if (login && password) {
+    showRoomPanel(login);
+  }
+}
+
+document.getElementById('loginBtn').onclick = loginRoom;
+document.getElementById('uploadBtn').onclick = uploadFiles;
+document.getElementById('refreshBtn').onclick = loadFiles;
+document.getElementById('logoutBtn').onclick = logout;
+
+checkSession();
+
 </script>
 
 </body>
