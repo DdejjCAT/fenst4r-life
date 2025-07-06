@@ -86,13 +86,27 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ...payload }),
       });
-      if (res.status === 302) return res.headers.get('Location');
-      const data = await res.json().catch(() => ({ error: `Ошибка парсинга JSON, статус ${res.status}` }));
-      return [res.status, data];
+  
+      if (res.status === 302) {
+        return res.headers.get('Location');
+      }
+  
+      const contentType = res.headers.get('content-type') || '';
+  
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        return [res.status, data];
+        } else {
+        // Если не JSON — выводим полный текст ответа для диагностики
+        const text = await res.text();
+        log('❌ Ошибка: сервер вернул не JSON, а:\n' + text);
+        return [res.status, { error: 'Неожиданный ответ от сервера' }];
+      }
     } catch (e) {
       return [0, { error: e.message }];
     }
   }
+
 
   // Обработка команд пользователя
   async function runCmd() {
