@@ -1,63 +1,57 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Проверка API fenst4r.life (Netlify Functions)</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #1a002f;
-      color: #eee;
-      margin: 0;
-      padding: 20px;
-    }
-    h1 {
-      color: #ff4fd8;
-      margin-bottom: 20px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #2b004a;
-    }
-    th, td {
-      padding: 10px;
-      border: 1px solid #4a0073;
-      text-align: left;
-    }
-    th {
-      background: #4a0073;
-    }
-    .ok {
-      color: #4caf50;
-      font-weight: bold;
-    }
-    .error {
-      color: #f44336;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    pre {
-      background: #3b005e;
-      padding: 10px;
-      border-radius: 5px;
-      white-space: pre-wrap;
-      max-height: 200px;
-      overflow-y: auto;
-      margin-top: 5px;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Проверка API fenst4r.life (Netlify Functions)</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #1a002f;
+    color: #eee;
+    margin: 20px;
+  }
+  h1 {
+    color: #ff4fd8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #2b004a;
+  }
+  th, td {
+    padding: 10px;
+    border: 1px solid #4a0073;
+    text-align: left;
+  }
+  th {
+    background: #4a0073;
+  }
+  .ok {
+    color: #4caf50;
+    font-weight: bold;
+  }
+  .error {
+    color: #f44336;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  pre {
+    background: #3b005e;
+    padding: 10px;
+    border-radius: 5px;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 5px;
+  }
+</style>
 </head>
 <body>
   <h1>Проверка API fenst4r.life (Netlify Functions)</h1>
   <table>
     <thead>
-      <tr>
-        <th>API функция</th>
-        <th>URL</th>
-        <th>Статус</th>
-      </tr>
+      <tr><th>API функция</th><th>URL</th><th>Статус</th></tr>
     </thead>
     <tbody id="api-table-body"></tbody>
   </table>
@@ -74,18 +68,15 @@
 
   async function checkApi(api) {
     try {
-      const response = await fetch(api.url, {
-        method: 'POST',
-      });
+      const response = await fetch(api.url, { method: 'POST' });
+      const status = response.status;
 
-      if (response.status === 200) {
-        return { ok: true, status: 200 };
-      } else if (response.status === 400 || response.status === 500) {
-        // Функция отвечает, но данные не те — считаем "работает"
-        return { ok: true, status: response.status, isWorking: true };
+      // Если статус 200,400 или 500 - считаем "работает"
+      if ([200, 400, 500].includes(status)) {
+        return { ok: true, status };
       } else {
         const errorText = await response.text();
-        return { ok: false, status: response.status, errorText };
+        return { ok: false, status, errorText };
       }
     } catch (e) {
       return { ok: false, status: 'Ошибка сети', errorText: e.message };
@@ -126,30 +117,27 @@
       const tdStatus = document.createElement('td');
 
       if (result.ok) {
-        if (result.isWorking) {
-          tdStatus.textContent = 'Работает';
-          tdStatus.className = 'ok';
-        } else {
-          tdStatus.textContent = 'OK';
-          tdStatus.className = 'ok';
-        }
+        tdStatus.textContent = 'Работает';
+        tdStatus.className = 'ok';
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
       } else {
         tdStatus.textContent = `Ошибка HTTP ${result.status}`;
         tdStatus.className = 'error';
-        tdStatus.style.cursor = 'pointer';
-
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
 
         const errorRow = createErrorRow(result.errorText);
-        errorRow.style.display = 'none';
         apiTableBody.appendChild(errorRow);
 
         tdStatus.addEventListener('click', () => {
-          errorRow.style.display = errorRow.style.display === 'none' ? 'table-row' : 'none';
+          if (errorRow.style.display === 'none' || errorRow.style.display === '') {
+            errorRow.style.display = 'table-row';
+          } else {
+            errorRow.style.display = 'none';
+          }
         });
+        errorRow.style.display = 'none';
       }
     }
   }
