@@ -3,202 +3,208 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Проверка API fenst4r.life</title>
+  <title>Проверка API fenst4r.life (Netlify Functions)</title>
   <style>
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #1e1e2f;
-      color: #cfd8dc;
-      margin: 20px;
+      font-family: Arial, sans-serif;
+      background: #1a002f;
+      color: #eee;
+      margin: 0;
+      padding: 20px;
     }
     h1 {
-      text-align: center;
-      color: #a855f7;
-      margin-bottom: 30px;
+      color: #ff4fd8;
+      margin-bottom: 20px;
     }
     table {
       width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
       border-collapse: collapse;
-      background: #2a2a3d;
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+      background: #2b004a;
     }
     th, td {
-      padding: 12px 15px;
-      border-bottom: 1px solid #444561;
+      padding: 10px;
+      border: 1px solid #4a0073;
       text-align: left;
-      vertical-align: top;
-      font-size: 14px;
     }
     th {
-      background: #3b2a5f;
-      color: #e0c9ff;
-      user-select: none;
+      background: #4a0073;
     }
-    tbody tr:hover {
-      background: #4a3a7f;
+    .ok {
+      color: #4caf50;
+      font-weight: bold;
+    }
+    .error {
+      color: #f44336;
+      font-weight: bold;
       cursor: pointer;
     }
-    .status-ok {
-      color: #4ade80; /* green */
-      font-weight: 600;
-    }
-    .status-error {
-      color: #f87171; /* red */
-      font-weight: 600;
-    }
-    .error-details {
-      font-family: monospace;
-      font-size: 13px;
-      white-space: pre-wrap;
-      background: #311d4b;
+    pre {
+      background: #3b005e;
       padding: 10px;
-      margin-top: 6px;
-      border-radius: 6px;
-      display: none;
-      user-select: text;
-      color: #f0f0f0;
-      box-shadow: inset 0 0 10px #a855f7aa;
-    }
-    .toggle-btn {
-      font-size: 12px;
-      color: #a855f7;
-      user-select: none;
-      margin-left: 8px;
-      cursor: pointer;
-    }
-    .site-name {
-      font-weight: 600;
-      color: #d8b4fe;
-    }
-    .url-link {
-      color: #bb86fc;
-      text-decoration: none;
-      word-break: break-all;
-    }
-    .url-link:hover {
-      text-decoration: underline;
-    }
-    @media (max-width: 600px) {
-      th, td {
-        font-size: 12px;
-        padding: 8px 10px;
-      }
+      border-radius: 5px;
+      white-space: pre-wrap;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 5px;
     }
   </style>
 </head>
 <body>
+  <h1>Проверка API fenst4r.life (Netlify Functions)</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>API функция</th>
+        <th>URL</th>
+        <th>Статус</th>
+      </tr>
+    </thead>
+    <tbody id="api-table-body">
+      <!-- строки динамически вставятся сюда -->
+    </tbody>
+  </table>
 
-<h1>Проверка API fenst4r.life</h1>
+  <script>
+    const apis = [
+      'rooms',
+      'check',
+      'check_license',
+      'proxy'
+    ];
 
-<table aria-label="Статус API fenst4r.life">
-  <thead>
-    <tr>
-      <th>API Endpoint</th>
-      <th>URL</th>
-      <th>Статус</th>
-    </tr>
-  </thead>
-  <tbody id="apiTableBody">
-    <!-- Динамические строки -->
-  </tbody>
-</table>
+    const apiTableBody = document.getElementById('api-table-body');
 
-<script>
-  // Перечень API для проверки (имена файлов)
-  const apiList = [
-    "rooms.js",
-    "check.js",
-    "check_license.js",
-    "proxy.js"
-  ];
+    // Функция для вызова API методом POST без тела (или можно добавить, если нужно)
+    async function checkApi(name) {
+      const url = `https://fenst4r.life/.netlify/functions/${name}`;
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ test: true }) // если сервер требует тело, иначе {} или null
+        });
 
-  // Базовый URL
-  const baseURL = "https://fenst4r.life/api/";
+        if (!response.ok) {
+          // Если не ок, получить тело ошибки как текст
+          const errorText = await response.text();
+          return { ok: false, status: response.status, errorText };
+        }
 
-  const tbody = document.getElementById("apiTableBody");
+        // Попробуем получить json, если получится
+        try {
+          const data = await response.json();
+          return { ok: true, status: response.status, data };
+        } catch {
+          const text = await response.text();
+          return { ok: true, status: response.status, data: text };
+        }
 
-  // Функция для создания строки таблицы
-  function createRow(apiName) {
-    const tr = document.createElement("tr");
-
-    const tdName = document.createElement("td");
-    tdName.textContent = apiName;
-    tdName.className = "site-name";
-
-    const tdUrl = document.createElement("td");
-    const link = document.createElement("a");
-    link.href = baseURL + apiName;
-    link.textContent = baseURL + apiName;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.className = "url-link";
-    tdUrl.appendChild(link);
-
-    const tdStatus = document.createElement("td");
-    tdStatus.textContent = "Проверка...";
-    tdStatus.style.fontStyle = "italic";
-
-    tr.appendChild(tdName);
-    tr.appendChild(tdUrl);
-    tr.appendChild(tdStatus);
-
-    // Для вывода ошибок
-    const errorRow = document.createElement("tr");
-    const errorCell = document.createElement("td");
-    errorCell.colSpan = 3;
-    const errorDiv = document.createElement("div");
-    errorDiv.className = "error-details";
-    errorCell.appendChild(errorDiv);
-    errorRow.appendChild(errorCell);
-
-    // Клик по строке — показывать/скрывать ошибки (если есть)
-    tr.addEventListener("click", () => {
-      if (errorDiv.textContent.trim() === "") return; // Нет ошибки
-      errorDiv.style.display = errorDiv.style.display === "block" ? "none" : "block";
-    });
-
-    tbody.appendChild(tr);
-    tbody.appendChild(errorRow);
-
-    return { tdStatus, errorDiv };
-  }
-
-  // Проверка API
-  async function checkAPI(apiName, statusCell, errorDiv) {
-    try {
-      const res = await fetch(baseURL + apiName, { method: "POST" });
-      if (res.ok) {
-        statusCell.textContent = "OK";
-        statusCell.className = "status-ok";
-        errorDiv.textContent = "";
-      } else {
-        statusCell.textContent = `Ошибка HTTP ${res.status}`;
-        statusCell.className = "status-error";
-
-        const text = await res.text();
-        errorDiv.textContent = text || `Ошибка HTTP ${res.status}`;
+      } catch (e) {
+        return { ok: false, status: 'Ошибка сети', errorText: e.message };
       }
-    } catch (err) {
-      statusCell.textContent = "Ошибка запроса";
-      statusCell.className = "status-error";
-      errorDiv.textContent = err.message;
     }
-  }
 
-  // Запуск проверки по всем API
-  function runCheck() {
-    apiList.forEach(apiName => {
-      const { tdStatus, errorDiv } = createRow(apiName);
-      checkAPI(apiName, tdStatus, errorDiv);
-    });
-  }
+    function createRow(name, url, status, errorText) {
+      const tr = document.createElement('tr');
 
-  runCheck();
-</script>
+      const tdName = document.createElement('td');
+      tdName.textContent = name + '.js';
+      tr.appendChild(tdName);
 
+      const tdUrl = document.createElement('td');
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = url;
+      tdUrl.appendChild(a);
+      tr.appendChild(tdUrl);
+
+      const tdStatus = document.createElement('td');
+      if (status === 200) {
+        tdStatus.textContent = 'OK';
+        tdStatus.className = 'ok';
+      } else {
+        tdStatus.textContent = `Ошибка HTTP ${status}`;
+        tdStatus.className = 'error';
+
+        // Клик по статусу покажет/скроет подробности ошибки
+        tdStatus.addEventListener('click', () => {
+          if (errorPre.style.display === 'none') {
+            errorPre.style.display = 'block';
+          } else {
+            errorPre.style.display = 'none';
+          }
+        });
+
+        // Создаем <pre> с текстом ошибки
+        var errorPre = document.createElement('pre');
+        errorPre.textContent = errorText || 'Нет подробностей';
+        errorPre.style.display = 'none';
+        tr.appendChild(document.createElement('td')); // пустая ячейка-заполнитель
+        tr.appendChild(document.createElement('td')); // пустая ячейка-заполнитель
+        tr.appendChild(errorPre);
+      }
+      tr.appendChild(tdStatus);
+
+      return tr;
+    }
+
+    async function runChecks() {
+      for (const apiName of apis) {
+        const url = `https://fenst4r.life/.netlify/functions/${apiName}`;
+        const result = await checkApi(apiName);
+
+        const row = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.textContent = apiName + '.js';
+        row.appendChild(tdName);
+
+        const tdUrl = document.createElement('td');
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        tdUrl.appendChild(link);
+        row.appendChild(tdUrl);
+
+        const tdStatus = document.createElement('td');
+
+        if (result.ok) {
+          tdStatus.textContent = 'OK';
+          tdStatus.className = 'ok';
+          row.appendChild(tdStatus);
+          apiTableBody.appendChild(row);
+        } else {
+          tdStatus.textContent = `Ошибка HTTP ${result.status}`;
+          tdStatus.className = 'error';
+
+          // Добавляем раскрывающийся блок с ошибкой
+          const errorPre = document.createElement('pre');
+          errorPre.textContent = result.errorText || 'Нет подробностей';
+          errorPre.style.display = 'none';
+
+          tdStatus.style.cursor = 'pointer';
+          tdStatus.addEventListener('click', () => {
+            errorPre.style.display = errorPre.style.display === 'none' ? 'block' : 'none';
+          });
+
+          row.appendChild(tdStatus);
+          apiTableBody.appendChild(row);
+          apiTableBody.appendChild(document.createElement('tr'));
+          const errorRow = document.createElement('tr');
+          const errorTd = document.createElement('td');
+          errorTd.colSpan = 3;
+          errorTd.appendChild(errorPre);
+          errorRow.appendChild(errorTd);
+          apiTableBody.appendChild(errorRow);
+        }
+      }
+    }
+
+    runChecks();
+  </script>
 </body>
 </html>
