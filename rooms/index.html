@@ -435,4 +435,62 @@
       const created = await createRoom(room, p1);
       if(!created) return;
       sessionStorage.setItem('room', room);
-     
+      sessionStorage.setItem('pass', p1);
+      await showRoom(room);
+    });
+
+    // --- Загрузка файлов ---
+    btnUpload.addEventListener('click', async () => {
+      const room = sessionStorage.getItem('room');
+      if(!room) return alert('Сначала войдите в комнату');
+      const files = fileInput.files;
+      if(files.length === 0) return alert('Выберите файлы для загрузки');
+      for(const file of files) {
+        try {
+          await uploadFile(file, room);
+        } catch(e) {
+          alert('Ошибка загрузки ' + file.name + ': ' + e.message);
+        }
+      }
+      const filesAfter = await loadRoomFiles(room);
+      board.innerHTML = '';
+      let offsetX = 20;
+      let offsetY = 20;
+      filesAfter.forEach(file => {
+        createWidget(file, offsetX, offsetY);
+        offsetX += 170;
+        if(offsetX > board.clientWidth - 150) {
+          offsetX = 20;
+          offsetY += 120;
+        }
+      });
+      alert('Файлы успешно загружены');
+      fileInput.value = '';
+    });
+
+    // --- Выход ---
+    btnLogout.addEventListener('click', () => {
+      sessionStorage.clear();
+      roomBox.style.display = 'none';
+      authContainer.style.display = 'block';
+      loginForm.reset();
+      registerForm.reset();
+      board.innerHTML = '';
+    });
+
+    // --- Автовход ---
+    window.addEventListener('load', async () => {
+      const room = sessionStorage.getItem('room');
+      const pass = sessionStorage.getItem('pass');
+      if(room && pass) {
+        const ok = await checkRoomPassword(room, pass);
+        if(ok) {
+          await showRoom(room);
+        } else {
+          sessionStorage.clear();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
