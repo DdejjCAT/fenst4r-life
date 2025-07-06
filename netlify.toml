@@ -1,10 +1,8 @@
 [build]
   functions = "api"
-  command = "npm install pg"
-  
+
 [[redirects]]
   from = "/api/:name.js"
   to = "/.netlify/functions/:name"
   status = 200
   force = true
-
