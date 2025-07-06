@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Комнаты с паролем</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; }
+    textarea { width: 100%; height: 150px; font-family: monospace; font-size: 14px; }
+    input, button { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    #preview { border: 1px solid #ccc; padding: 10px; margin-top: 15px; min-height: 200px; background: #fafafa; }
+  </style>
+</head>
+<body>
+
+  <h1>Создать комнату</h1>
+  <input id="createPassword" placeholder="Пароль" type="password" />
+  <textarea id="createContent" placeholder="HTML контент комнаты"></textarea>
+  <button id="btnCreate">Создать</button>
+  <div id="createResult"></div>
+
+  <hr />
+
+  <h1>Войти в комнату</h1>
+  <input id="roomId" placeholder="ID комнаты" />
+  <input id="roomPassword" placeholder="Пароль" type="password" />
+  <button id="btnLoad">Загрузить комнату</button>
+
+  <h2>Редактировать комнату</h2>
+  <textarea id="editContent" placeholder="Контент" disabled></textarea>
+  <button id="btnSave" disabled>Сохранить изменения</button>
+
+  <h2>Предпросмотр комнаты</h2>
+  <div id="preview"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@2.4.3/dist/purify.min.js"></script>
+<script>
+  const btnCreate = document.getElementById('btnCreate');
+  const createPassword = document.getElementById('createPassword');
+  const createContent = document.getElementById('createContent');
+  const createResult = document.getElementById('createResult');
+
+  const roomIdInput = document.getElementById('roomId');
+  const roomPassword = document.getElementById('roomPassword');
+  const btnLoad = document.getElementById('btnLoad');
+
+  const editContent = document.getElementById('editContent');
+  const btnSave = document.getElementById('btnSave');
+
+  const preview = document.getElementById('preview');
+
+  let currentRoomId = null;
+  let currentPassword = null;
+
+  btnCreate.onclick = async () => {
+    const password = createPassword.value.trim();
+    const content = createContent.value;
+
+    if (!password) return alert('Введите пароль');
+    if (!content) return alert('Введите контент');
+
+    const res = await fetch('/.netlify/functions/roomManager', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'create', password, content }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return alert('Ошибка: ' + text);
+    }
+
+    const data = await res.json();
+    createResult.innerHTML = `Комната создана! ID: <b>${data.roomId}</b><br>Сохрани этот ID и пароль, чтобы заходить.`;
+    createPassword.value = '';
+    createContent.value = '';
+  };
+
+  btnLoad.onclick = async () => {
+    const roomId = roomIdInput.value.trim().toUpperCase();
+    const password = roomPassword.value;
+
+    if (!roomId || !password) return alert('Введите ID и пароль');
+
+    const res = await fetch('/.netlify/functions/roomManager', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'load', roomId, password }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return alert('Ошибка: ' + text);
+    }
+
+    const data = await res.json();
+    currentRoomId = roomId;
+    currentPassword = password;
+
+    editContent.disabled = false;
+    btnSave.disabled = false;
+    editContent.value = data.content;
+
+    updatePreview(data.content);
+  };
+
+  btnSave.onclick = async () => {
+    if (!currentRoomId || !currentPassword) return alert('Сначала загрузите комнату');
+
+    const content = editContent.value;
+
+    const res = await fetch('/.netlify/functions/roomManager', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'save', roomId: currentRoomId, password: currentPassword, content }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return alert('Ошибка: ' + text);
+    }
+
+    alert('Комната сохранена');
+    updatePreview(content);
+  };
+
+  function updatePreview(html) {
+    const clean = DOMPurify.sanitize(html);
+    preview.innerHTML = clean;
+  }
+
+  editContent.addEventListener('input', () => {
+    updatePreview(editContent.value);
+  });
+</script>
+
+</body>
+</html>
