@@ -5,18 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>GitHub Rooms Console — Fenst4r</title>
 <style>
-  /* Базовый стиль терминала Ubuntu */
+  /* Ubuntu Terminal style */
   body, html {
     height: 100%;
     margin: 0; padding: 0;
-    background: #300a24; /* фиолетовый фон Ubuntu-terminal like */
+    background: #300a24;
     color: #eee;
     font-family: 'Ubuntu Mono', 'Courier New', Courier, monospace;
     font-size: 14px;
     display: flex;
     flex-direction: column;
   }
-
   #header {
     background: #5e2750;
     padding: 10px 15px;
@@ -28,39 +27,35 @@
     justify-content: space-between;
     align-items: center;
   }
-
   #status {
     font-size: 0.9rem;
     font-weight: normal;
     color: #c4a7e7;
   }
-
   #terminal {
     flex: 1;
     background: #1e002b;
     padding: 15px;
     overflow-y: auto;
     box-sizing: border-box;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
-
   .line {
     white-space: pre-wrap;
     word-break: break-word;
   }
-
   #inputLine {
     display: flex;
     align-items: center;
     padding: 0 15px 15px;
     background: #300a24;
   }
-
   #prompt {
     color: #ff79c6;
     user-select: none;
     font-weight: bold;
   }
-
   #cmdInput {
     flex: 1;
     background: transparent;
@@ -71,36 +66,34 @@
     font-size: inherit;
     padding-left: 8px;
   }
-
-  /* Курсор */
   #cmdInput::placeholder {
     color: #666;
   }
-
-  /* Выделение ссылок */
   a {
     color: #8be9fd;
     text-decoration: underline;
     cursor: pointer;
   }
-
   a:hover {
     color: #50fa7b;
   }
-
-  /* Подсветка ошибок */
   .error {
     color: #ff5555;
   }
-
-  /* Подсветка успеха */
   .success {
     color: #50fa7b;
   }
-
-  /* Подсветка системных сообщений */
   .info {
     color: #f1fa8c;
+  }
+  #dropzone {
+    border: 2px dashed #8be9fd;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 10px 15px 0;
+    color: #8be9fd;
+    font-style: italic;
+    text-align: center;
   }
 </style>
 </head>
@@ -118,8 +111,9 @@
   <input type="text" id="cmdInput" autocomplete="off" autofocus aria-autocomplete="list" aria-haspopup="true" aria-controls="terminal" aria-label="Введите команду" placeholder="help — список команд" />
 </div>
 
+<div id="dropzone" title="Перетащите сюда файлы для загрузки"></div>
+
 <script>
-  // Конфигурация GitHub
   const owner = 'DdejjCAT';
   const repo = 'fenst4r-life-rooms';
   const branch = 'main';
@@ -129,12 +123,15 @@
   const cmdInput = document.getElementById('cmdInput');
   const status = document.getElementById('status');
   const prompt = document.getElementById('prompt');
+  const dropzone = document.getElementById('dropzone');
 
   let currentRoom = null;
   let currentPassword = null;
   let filesCache = null;
+  let commandHistory = [];
+  let historyIndex = -1;
 
-  // --- Вспомогательная функция вывода в терминал ---
+  // Вывод строки в терминал
   function printLine(text, cssClass = '') {
     const line = document.createElement('div');
     line.className = `line ${cssClass}`;
@@ -143,7 +140,7 @@
     terminal.scrollTop = terminal.scrollHeight;
   }
 
-  // --- Печать с HTML ссылками ---
+  // Вывод строки с html
   function printHTML(html) {
     const line = document.createElement('div');
     line.className = 'line';
@@ -152,12 +149,12 @@
     terminal.scrollTop = terminal.scrollHeight;
   }
 
-  // --- Очистка терминала ---
+  // Очистка терминала
   function clearTerminal() {
     terminal.innerHTML = '';
   }
 
-  // --- GitHub API запрос ---
+  // GitHub API запрос
   async function ghRequest(path, method = 'GET', body = null) {
     const headers = {
       Authorization: `token ${githubToken}`,
@@ -176,7 +173,7 @@
     return await response.json();
   }
 
-  // --- Проверка пароля (в открытом виде, как просили) ---
+  // Проверка пароля
   async function checkRoomPassword(room, password) {
     try {
       const pwFile = await ghRequest(`rooms/${room}/.room_password`);
@@ -187,7 +184,7 @@
     }
   }
 
-  // --- Создание комнаты ---
+  // Создание комнаты
   async function createRoom(room, password) {
     try {
       await ghRequest(`rooms/${room}`);
@@ -206,7 +203,7 @@
     return true;
   }
 
-  // --- Получить список файлов ---
+  // Получение списка файлов
   async function listFiles(room) {
     try {
       const dir = await ghRequest(`rooms/${room}`);
@@ -224,9 +221,8 @@
     }
   }
 
-  // --- Загрузка файла (base64) ---
+  // Загрузка файла
   async function uploadFile(room, fileName, base64Content) {
-    // Проверяем существует ли файл, чтобы получить sha
     let sha = null;
     try {
       const existingFile = await ghRequest(`rooms/${room}/${fileName}`);
@@ -244,24 +240,27 @@
     printLine(`Файл "${fileName}" загружен успешно.`, 'success');
   }
 
-  // --- Помощь ---
+  // Показать помощь
   function printHelp() {
     printLine('Доступные команды:', 'info');
     printLine('help — показать список команд');
     printLine('login <room> <password> — войти в комнату');
     printLine('register <room> <password> — создать новую комнату');
     printLine('list — показать файлы в текущей комнате');
-    printLine('upload <filename> <base64content> — загрузить файл в текущую комнату');
+    printLine('upload <filename> <base64content> — загрузить файл (если очень длинно, используйте drag&drop)');
     printLine('download <filename> — показать ссылку для скачивания файла');
     printLine('logout — выйти из комнаты');
     printLine('clear — очистить экран');
-    printLine('exit — закрыть терминал (просто очистить)');
+    printLine('exit — закрыть терминал (заблокировать ввод)');
+    printLine('');
+    printLine('Drag&Drop файлов — загрузка файлов в текущую комнату');
   }
 
-  // --- Обработка команд ---
+  // Обработка команд
   async function handleCommand(line) {
     const args = line.trim().split(' ');
     const cmd = args[0]?.toLowerCase();
+    if (!cmd) return;
     try {
       switch(cmd) {
         case 'help':
@@ -286,6 +285,7 @@
               status.textContent = `Вошли в комнату: ${room}`;
               printLine(`Успешный вход в комнату "${room}".`, 'success');
               await listFiles(room);
+              saveSession();
             }
           }
           break;
@@ -304,6 +304,7 @@
               currentPassword = pass;
               status.textContent = `Вошли в комнату: ${room}`;
               await listFiles(room);
+              saveSession();
             }
           }
           break;
@@ -358,11 +359,7 @@
           break;
 
         case 'logout':
-          currentRoom = null;
-          currentPassword = null;
-          filesCache = null;
-          status.textContent = 'Not logged in';
-          printLine('Вы вышли из комнаты.', 'info');
+          logout();
           break;
 
         case 'clear':
@@ -375,10 +372,6 @@
           cmdInput.disabled = true;
           break;
 
-        case '':
-          // пустая команда - ничего не делать
-          break;
-
         default:
           printLine(`Неизвестная команда: ${cmd}. Введите "help" для списка команд.`, 'error');
       }
@@ -387,19 +380,110 @@
     }
   }
 
-  // --- Обработчик ввода ---
+  function logout() {
+    currentRoom = null;
+    currentPassword = null;
+    filesCache = null;
+    status.textContent = 'Not logged in';
+    printLine('Вы вышли из комнаты.', 'info');
+    clearSession();
+  }
+
+  // История команд
   cmdInput.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter') {
-      const val = cmdInput.value;
-      printLine(`fenst4r> ${val}`, 'info');
+      const val = cmdInput.value.trim();
+      if (val) {
+        printLine(`fenst4r> ${val}`, 'info');
+        commandHistory.push(val);
+        historyIndex = commandHistory.length;
+        await handleCommand(val);
+      }
       cmdInput.value = '';
-      await handleCommand(val);
+    } else if (e.key === 'ArrowUp') {
+      if (historyIndex > 0) {
+        historyIndex--;
+        cmdInput.value = commandHistory[historyIndex] || '';
+      }
+      e.preventDefault();
+    } else if (e.key === 'ArrowDown') {
+      if (historyIndex < commandHistory.length - 1) {
+        historyIndex++;
+        cmdInput.value = commandHistory[historyIndex] || '';
+      } else {
+        historyIndex = commandHistory.length;
+        cmdInput.value = '';
+      }
+      e.preventDefault();
     }
   });
 
-  // --- Начальный приветственный вывод ---
-  printLine('Добро пожаловать в GitHub Rooms Console (Fenst4r).', 'info');
-  printLine('Введите "help" для списка доступных команд.', 'info');
+  // Drag & Drop загрузка файлов
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.style.backgroundColor = '#4b0f72';
+  });
+  dropzone.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dropzone.style.backgroundColor = '';
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.style.backgroundColor = '';
+    if (!currentRoom) {
+      printLine('Сначала войдите в комнату (login), чтобы загружать файлы.', 'error');
+      return;
+    }
+    const files = e.dataTransfer.files;
+    if (!files.length) return;
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result.split(',')[1];
+        printLine(`Загрузка файла "${file.name}"...`);
+        try {
+          await uploadFile(currentRoom, file.name, base64);
+          await listFiles(currentRoom);
+        } catch (e) {
+          printLine(`Ошибка загрузки файла "${file.name}": ${e.message}`, 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+
+  // Сохранение сессии в localStorage
+  function saveSession() {
+    if (currentRoom && currentPassword) {
+      localStorage.setItem('fenst4r_room', currentRoom);
+      localStorage.setItem('fenst4r_pass', currentPassword);
+    }
+  }
+  // Очистка сессии
+  function clearSession() {
+    localStorage.removeItem('fenst4r_room');
+    localStorage.removeItem('fenst4r_pass');
+  }
+  // Автовход при загрузке
+  window.addEventListener('load', async () => {
+    const savedRoom = localStorage.getItem('fenst4r_room');
+    const savedPass = localStorage.getItem('fenst4r_pass');
+    if (savedRoom && savedPass) {
+      printLine(`Автовход в комнату "${savedRoom}"...`);
+      const ok = await checkRoomPassword(savedRoom, savedPass);
+      if (ok) {
+        currentRoom = savedRoom;
+        currentPassword = savedPass;
+        status.textContent = `Вошли в комнату: ${savedRoom}`;
+        printLine(`Успешный вход в комнату "${savedRoom}".`, 'success');
+        await listFiles(savedRoom);
+      } else {
+        clearSession();
+        printLine('Автовход не удался, неверный пароль.', 'error');
+      }
+    }
+    printLine('Введите "help" для списка команд.', 'info');
+  });
 </script>
 
 </body>
