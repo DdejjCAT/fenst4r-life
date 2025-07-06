@@ -2,292 +2,189 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Комнаты с виджетами и сохранением в GitHub</title>
+<title>Rooms Disk через GitHub API</title>
 <style>
-  body {
-    font-family: Arial, sans-serif;
-    background: #2e003e;
-    color: #fceeff;
-    padding: 1em;
-    max-width: 900px;
-    margin: auto;
-  }
-  input, button, select, textarea {
-    font-size: 1em;
-    margin: 0.3em 0;
-    padding: 0.3em 0.5em;
-    border-radius: 4px;
-    border: none;
-  }
-  button {
-    background: #ff4fd8;
-    color: white;
-    cursor: pointer;
-    transition: background 0.3s;
-  }
-  button:hover {
-    background: #e040c9;
-  }
-  #widgets {
-    margin-top: 1em;
-    background: #42006f;
-    border-radius: 8px;
-    padding: 1em;
-    min-height: 200px;
-  }
-  .widget {
-    border: 1px solid #ff4fd8;
-    margin: 0.5em 0;
-    padding: 0.5em;
-    border-radius: 6px;
-    background: #3a005d;
-  }
-  .widget textarea, .widget input[type=text] {
-    width: 100%;
-    background: #5d0080;
-    color: #fceeff;
-    border-radius: 4px;
-    border: none;
-    resize: vertical;
-    font-family: monospace;
-  }
-  .widget video, .widget img {
-    max-width: 100%;
-    display: block;
-    margin-top: 0.5em;
-    border-radius: 6px;
-  }
-  pre {
-    background: #5d0080;
-    color: #fceeff;
-    padding: 0.5em;
-    overflow-x: auto;
-    border-radius: 4px;
-  }
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; background: #111; color: #eee; padding: 1em; }
+  input, button { margin: 0.5em 0; padding: 0.5em; font-size: 1em; border-radius: 5px; border: none; }
+  button { background: #6a1abf; color: #fff; cursor: pointer; }
+  button:hover { background: #8a2be2; }
+  .file-item { margin: 5px 0; padding: 5px; background: #330066; border-radius: 5px; }
+  a { color: #ff8af1; margin-left: 1em; text-decoration: none; }
 </style>
 </head>
 <body>
 
-<h1>Комнаты с виджетами и сохранением в GitHub</h1>
+<h2>Rooms Disk (чистый JS + GitHub API)</h2>
 
-<label>Room ID: <input id="roomId" type="text" placeholder="ID комнаты" /></label><br/>
-<label>Password: <input id="password" type="password" placeholder="Пароль комнаты" /></label><br/>
+<label>GitHub Token:<br/>
+  <input id="token" type="password" placeholder="Вставь свой GitHub Token" style="width: 100%;" />
+</label><br/>
 
-<button onclick="loadRoom()">Загрузить комнату</button>
-<button onclick="saveRoom()">Сохранить комнату</button>
+<label>Room ID:<br/>
+  <input id="roomId" type="text" placeholder="ID комнаты" />
+</label><br/>
 
-<h2>Добавить виджет</h2>
-<select id="widgetType">
-  <option value="text">Текст</option>
-  <option value="image">Фото (URL)</option>
-  <option value="video">Видео (URL)</option>
-  <option value="code">Код (HTML)</option>
-</select>
-<button onclick="addWidget()">Добавить</button>
+<input id="fileInput" type="file" multiple /><br/>
 
-<div id="widgets"></div>
+<button onclick="uploadFiles()">Загрузить файлы</button>
+<button onclick="loadFiles()">Показать файлы комнаты</button>
 
-<h3>Лог</h3>
-<div id="log" style="white-space: pre-wrap; background:#330054; padding:0.5em; border-radius:6px; height:100px; overflow-y:auto;"></div>
+<div id="fileList"></div>
+
+<div id="log" style="white-space: pre-wrap; margin-top: 15px; height: 120px; overflow-y: auto; background: #220055; padding: 10px; border-radius: 8px;"></div>
 
 <script>
+
   // === Настройки GitHub API ===
-  const owner = 'DdejjCAT';  // пример: 'DdejjCAT'
-  const repo = 'fenst4r-life-rooms';               // пример: 'fenst4r-life'
-  const branch = 'main';                  // ветка репозитория
-  const githubToken = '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'; // твой GitHub PAT с правами repo:contents
-
-  const widgetsDiv = document.getElementById('widgets');
+const owner = 'DdejjCAT';  // пример: 'DdejjCAT'
+const repo = 'fenst4r-life-rooms';               // пример: 'fenst4r-life'
+const branch = 'main';                  // ветка репозитория
+const githubToken = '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'; // твой GitHub PAT с правами repo:contents
+  
+function log(msg) {
   const logEl = document.getElementById('log');
-  function log(msg) {
-    logEl.textContent += msg + '\n';
-    logEl.scrollTop = logEl.scrollHeight;
+  logEl.textContent += msg + '\n';
+  logEl.scrollTop = logEl.scrollHeight;
+}
+  if (typeof token === 'undefined' || !token) {
+    throw new Error("GitHub token не задан");
   }
 
-  // Комната хранится как { password: "...", widgets: [ {type:..., content:...}, ... ] }
-  let roomData = { password: '', widgets: [] };
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
 
-  function renderWidgets() {
-    widgetsDiv.innerHTML = '';
-    roomData.widgets.forEach((w, i) => {
-      const div = document.createElement('div');
-      div.className = 'widget';
+  const headers = {
+    "Authorization": `token ${token}`,
+    "Accept": "application/vnd.github+json"
+  };
 
-      if (w.type === 'text') {
-        const ta = document.createElement('textarea');
-        ta.value = w.content;
-        ta.oninput = e => roomData.widgets[i].content = e.target.value;
-        div.appendChild(ta);
-      } else if (w.type === 'image') {
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.placeholder = 'URL изображения';
-        inp.value = w.content;
-        inp.oninput = e => {
-          roomData.widgets[i].content = e.target.value;
-          img.src = e.target.value;
-        };
-        const img = document.createElement('img');
-        img.src = w.content;
-        div.appendChild(inp);
-        div.appendChild(img);
-      } else if (w.type === 'video') {
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.placeholder = 'URL видео (mp4)';
-        inp.value = w.content;
-        inp.oninput = e => {
-          roomData.widgets[i].content = e.target.value;
-          video.src = e.target.value;
-        };
-        const video = document.createElement('video');
-        video.src = w.content;
-        video.controls = true;
-        div.appendChild(inp);
-        div.appendChild(video);
-      } else if (w.type === 'code') {
-        const ta = document.createElement('textarea');
-        ta.value = w.content;
-        ta.oninput = e => roomData.widgets[i].content = e.target.value;
-        div.appendChild(ta);
-
-        // Показываем рендер HTML кода снизу
-        const preview = document.createElement('div');
-        preview.style = 'margin-top:0.5em; border:1px solid #ff4fd8; padding:0.5em; border-radius:4px; background:#5d0080; color:#fceeff;';
-        preview.innerHTML = w.content;
-        div.appendChild(preview);
-
-        ta.addEventListener('input', () => {
-          preview.innerHTML = ta.value;
-        });
-      }
-
-      // Кнопка удаления
-      const delBtn = document.createElement('button');
-      delBtn.textContent = 'Удалить виджет';
-      delBtn.style.marginTop = '0.5em';
-      delBtn.onclick = () => {
-        roomData.widgets.splice(i, 1);
-        renderWidgets();
-      };
-      div.appendChild(delBtn);
-
-      widgetsDiv.appendChild(div);
-    });
+  if (body) {
+    headers["Content-Type"] = "application/json";
   }
 
-  function addWidget() {
-    const type = document.getElementById('widgetType').value;
-    let content = '';
-    if (type === 'text' || type === 'code') content = '';
-    else if (type === 'image') content = 'https://via.placeholder.com/300x150.png?text=Image';
-    else if (type === 'video') content = '';
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : null
+  });
 
-    roomData.widgets.push({ type, content });
-    renderWidgets();
-  }
-
-  // Base64 для UTF-8
-  function b64EncodeUnicode(str) {
-    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,
-      function(match, p1) {
-        return String.fromCharCode('0x' + p1);
-      }));
-  }
-  function b64DecodeUnicode(str) {
-    return decodeURIComponent(Array.prototype.map.call(atob(str), function(c) {
-      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-  }
-
-  async function loadRoom() {
-    const roomId = document.getElementById('roomId').value.trim();
-    const password = document.getElementById('password').value;
-    if (!roomId) return alert('Введите ID комнаты');
-    if (!password) return alert('Введите пароль комнаты');
-
-    log(`Загрузка комнаты ${roomId}...`);
-    const url = `https://api.github.com/repos/${owner}/${repo}/contents/rooms/room-${roomId}.json?ref=${branch}`;
-
+  if (!response.ok) {
+    // Пытаемся получить сообщение об ошибке
+    let errorMessage = `GitHub API ошибка: ${response.status} ${response.statusText}`;
     try {
-      const res = await fetch(url, {
-        headers: { Authorization: `token ${githubToken}` }
+      const errData = await response.json();
+      if (errData.message) errorMessage += ` — ${errData.message}`;
+    } catch {}
+    throw new Error(errorMessage);
+  }
+
+  return await response.json();
+}
+// Получить список файлов комнаты (папка rooms/room-<id>)
+async function loadFiles() {
+  const token = document.getElementById('token').value.trim();
+  const roomId = document.getElementById('roomId').value.trim();
+  if (!token || !roomId) return alert("Заполни токен и ID комнаты");
+  log(`Загружаю список файлов комнаты ${roomId}...`);
+
+  try {
+    const data = await githubRequest(`rooms/room-${roomId}`, 'GET', token);
+    const fileListDiv = document.getElementById('fileList');
+    fileListDiv.innerHTML = '';
+    const files = data.filter(f => f.type === 'file' && f.name !== 'meta.json');
+    if (!files.length) fileListDiv.textContent = 'Файлы не найдены';
+    else {
+      files.forEach(f => {
+        const div = document.createElement('div');
+        div.className = 'file-item';
+        div.textContent = f.name;
+        // Скачать
+        const a = document.createElement('a');
+        a.href = '#';
+        a.textContent = 'Скачать';
+        a.onclick = async (e) => {
+          e.preventDefault();
+          await downloadFile(roomId, f.name, token);
+        };
+        div.appendChild(a);
+        fileListDiv.appendChild(div);
       });
-      if (res.status === 404) {
-        alert('Комната не найдена');
-        log('Ошибка: файл не найден.');
-        return;
-      }
-      if (!res.ok) throw new Error(`GitHub API error: ${res.status}`);
-
-      const data = await res.json();
-      const content = b64DecodeUnicode(data.content);
-      const obj = JSON.parse(content);
-
-      if (obj.password !== password) {
-        alert('Неверный пароль!');
-        log('Ошибка: неверный пароль.');
-        return;
-      }
-
-      roomData = obj;
-      renderWidgets();
-      log('Комната успешно загружена.');
-    } catch (e) {
-      alert('Ошибка при загрузке: ' + e.message);
-      log('Ошибка: ' + e.message);
     }
+    log(`Список файлов загружен, всего: ${files.length}`);
+  } catch (e) {
+    alert(e.message);
+    log('Ошибка: ' + e.message);
   }
+}
 
-  async function saveRoom() {
-    const roomId = document.getElementById('roomId').value.trim();
-    const password = document.getElementById('password').value;
-    if (!roomId) return alert('Введите ID комнаты');
-    if (!password) return alert('Введите пароль комнаты');
+// Скачать файл, получить контент, показать ссылку на скачивание
+async function downloadFile(roomId, filename, token) {
+  log(`Скачиваю файл ${filename}...`);
+  try {
+    const data = await githubRequest(`rooms/room-${roomId}/${filename}`, 'GET', token);
+    const content = atob(data.content.replace(/\n/g, ''));
+    const blob = new Blob([content], {type: 'application/octet-stream'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    log(`Файл ${filename} скачан`);
+  } catch (e) {
+    log('Ошибка скачивания: ' + e.message);
+    alert(e.message);
+  }
+}
 
-    roomData.password = password;
+// Прочитать файл в base64
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = e => res(e.target.result.split(',')[1]);
+    reader.onerror = e => rej(e);
+    reader.readAsDataURL(file);
+  });
+}
 
-    const url = `https://api.github.com/repos/${owner}/${repo}/contents/rooms/room-${roomId}.json`;
-    log(`Сохраняем комнату ${roomId}...`);
+// Загрузить файл в репо (PUT с обязательным sha, если обновление)
+async function uploadFiles() {
+  const token = document.getElementById('token').value.trim();
+  const roomId = document.getElementById('roomId').value.trim();
+  const files = document.getElementById('fileInput').files;
+  if (!token || !roomId) return alert("Заполни токен и ID комнаты");
+  if (!files.length) return alert("Выбери файлы для загрузки");
+  log(`Загружаю ${files.length} файл(ов) в комнату ${roomId}...`);
 
+  for (const file of files) {
     try {
+      log(`Читаю файл ${file.name}...`);
+      const base64 = await fileToBase64(file);
+
+      // Проверим, есть ли файл - чтобы получить sha
       let sha = null;
-      const getRes = await fetch(url + `?ref=${branch}`, {
-        headers: { Authorization: `token ${githubToken}` }
-      });
-      if (getRes.ok) {
-        const getData = await getRes.json();
-        sha = getData.sha;
-      }
+      try {
+        const existing = await githubRequest(`rooms/room-${roomId}/${file.name}`, 'GET', token);
+        sha = existing.sha;
+      } catch {}
 
       const body = {
-        message: `Save room ${roomId}`,
-        content: b64EncodeUnicode(JSON.stringify(roomData, null, 2)),
-        branch: branch,
+        message: `Upload file ${file.name} to room ${roomId}`,
+        content: base64,
+        branch,
       };
       if (sha) body.sha = sha;
 
-      const putRes = await fetch(url, {
-        method: 'PUT',
-        headers: {
-          Authorization: `token ${githubToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body)
-      });
+      await githubRequest(`rooms/room-${roomId}/${file.name}`, 'PUT', token, body);
 
-      if (!putRes.ok) {
-        const err = await putRes.json();
-        throw new Error(err.message || 'Ошибка при сохранении');
-      }
-
-      log('Комната успешно сохранена в GitHub!');
-      alert('Комната сохранена!');
+      log(`Файл ${file.name} загружен`);
     } catch (e) {
-      alert('Ошибка при сохранении: ' + e.message);
-      log('Ошибка: ' + e.message);
+      alert(`Ошибка загрузки файла ${file.name}: ${e.message}`);
+      log(`Ошибка: ${e.message}`);
     }
   }
+  loadFiles();
+  document.getElementById('fileInput').value = '';
+}
 </script>
 
 </body>
