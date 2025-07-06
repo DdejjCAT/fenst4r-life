@@ -1,89 +1,134 @@
 import fetch from 'node-fetch';
-import { Client } from 'pg';
 
 const owner = 'DdejjCAT';
 const repo = 'fenst4r-life-rooms';
 const branch = 'main';
 const token = process.env.GITHUB_PAT;
 
-const gh = (path, method = 'GET', body = null) => fetch(
-  `https://api.github.com/repos/${owner}/${repo}/contents/${path}`,
-  {
-    method,
-    headers: {
-      Authorization: `token ${token}`,
-      Accept: 'application/vnd.github.v3+json',
-      ...(body && { 'Content-Type': 'application/json' }),
-    },
-    body: body ? JSON.stringify(body) : undefined,
+if (!token) {
+  console.error('Error: No GitHub token in GITHUB_PAT env variable');
+}
+
+async function gh(path, method = 'GET', body = null) {
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const headers = {
+    Authorization: `token ${token}`,
+    Accept: 'application/vnd.github.v3+json',
+  };
+  if (body) {
+    headers['Content-Type'] = 'application/json';
   }
-).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`GitHub API error ${res.status}: ${text}`);
+  }
+  return res.json();
+}
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'POST only' };
+    return { statusCode: 405, body: 'Method Not Allowed, POST only' };
   }
 
-  const d = JSON.parse(event.body || '{}');
+  if (!token) {
+    return { statusCode: 500, body: JSON.stringify({ error: 'GitHub token not configured' }) };
+  }
+
+  let d;
+  try {
+    d = JSON.parse(event.body || '{}');
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
+  }
+
   const { action, room, password, fileName, base64 } = d;
 
   try {
     switch (action) {
-      case 'register':
+      case 'register': {
+        if (!room || !password) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room or password' }) };
+        }
         try {
           await gh(`rooms/${room}`);
-          return { statusCode: 409, body: JSON.stringify({ error: 'exists' }) };
+          // Если папка уже есть
+          return { statusCode: 409, body: JSON.stringify({ error: 'Room already exists' }) };
         } catch (e) {
-          if (e !== 404) throw e;
+          if (!e.message.includes('404')) throw e;
+          // Если 404 — можно создавать
         }
         await gh(`rooms/${room}/.room_password`, 'PUT', {
-          message: 'create',
+          message: 'Create room password',
           content: Buffer.from(password).toString('base64'),
           branch,
         });
-        return { statusCode: 200, body: JSON.stringify({ message: 'created' }) };
+        return { statusCode: 200, body: JSON.stringify({ message: 'Room created' }) };
+      }
 
       case 'login': {
+        if (!room || !password) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room or password' }) };
+        }
         const f = await gh(`rooms/${room}/.room_password`);
         const saved = Buffer.from(f.content, 'base64').toString();
         if (saved === password) {
-          return { statusCode: 200, body: JSON.stringify({ message: 'ok' }) };
+          return { statusCode: 200, body: JSON.stringify({ message: 'Login success' }) };
         }
-        return { statusCode: 401, body: JSON.stringify({ error: 'bad' }) };
+        return { statusCode: 401, body: JSON.stringify({ error: 'Invalid password' }) };
       }
 
       case 'list': {
+        if (!room) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room' }) };
+        }
         const dir = await gh(`rooms/${room}`);
-        const files = dir.filter((x) => x.type === 'file' && x.name !== '.room_password').map((x) => ({
-          name: x.name,
-          url: x.download_url,
-        }));
+        const files = dir
+          .filter((x) => x.type === 'file' && x.name !== '.room_password')
+          .map((x) => ({ name: x.name, url: x.download_url }));
         return { statusCode: 200, body: JSON.stringify({ files }) };
       }
 
       case 'upload': {
+        if (!room || !fileName || !base64) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room, fileName or base64 content' }) };
+        }
         let sha = null;
         try {
-          sha = (await gh(`rooms/${room}/${fileName}`)).sha;
+          const existing = await gh(`rooms/${room}/${fileName}`);
+          sha = existing.sha;
         } catch {}
         await gh(`rooms/${room}/${fileName}`, 'PUT', {
-          message: `up ${fileName}`,
+          message: `Upload ${fileName}`,
           content: base64,
           branch,
           ...(sha ? { sha } : {}),
         });
-        return { statusCode: 200, body: JSON.stringify({ message: 'uploaded' }) };
+        return { statusCode: 200, body: JSON.stringify({ message: 'File uploaded' }) };
       }
 
       case 'download': {
+        if (!room || !fileName) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room or fileName' }) };
+        }
         const f = await gh(`rooms/${room}/${fileName}`);
-        return { statusCode: 302, headers: { Location: f.download_url } };
+        return {
+          statusCode: 302,
+          headers: { Location: f.download_url },
+          body: '',
+        };
       }
 
       default:
-        return { statusCode: 400, body: JSON.stringify({ error: 'unknown' }) };
+        return { statusCode: 400, body: JSON.stringify({ error: 'Unknown action' }) };
     }
   } catch (e) {
-    return { statusCode: 500, body: JSON.stringify({ error: e.toString() }) };
+    console.error(e);
+    return { statusCode: 500, body: JSON.stringify({ error: e.message }) };
   }
 }
