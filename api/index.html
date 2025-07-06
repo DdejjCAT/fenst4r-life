@@ -1,46 +1,77 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-    <title>Проверка лицензии</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Проверка API fenst4r.life</title>
+<style>
+  body { font-family: monospace; background: #111; color: #eee; padding: 20px; }
+  h1 { color: #ff4fd8; }
+  ul { list-style: none; padding: 0; }
+  li { margin: 8px 0; }
+  .ok { color: #0f0; }
+  .error { color: #f44; }
+</style>
 </head>
 <body>
-    <h1>Проверка лицензии</h1>
-    
-    <form id="licenseForm">
-        <label>User ID: <input type="text" name="user_id" required></label><br>
-        <label>HWID: <input type="text" name="hwid" required></label><br>
-        <button type="submit">Проверить</button>
-    </form>
 
-    <div id="result"></div>
+<h1>Проверка API fenst4r.life</h1>
+<ul id="results"></ul>
 
-    <script>
-        document.getElementById('licenseForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const formData = new FormData(e.target);
-            const data = {
-                user_id: formData.get('user_id'),
-                hwid: formData.get('hwid')
-            };
+<script>
+  // Здесь укажи список API-скриптов, которые хочешь проверить
+  const apiFiles = [
+    "rooms.js",
+    "check.js",
+    "check_license.js",
+    "proxy.js",
+    // добавь сюда другие .js, которые лежат в /api/
+  ];
 
-            try {
-                const response = await fetch('https://ваш-домен.netlify.app/api/check', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(data)
-                });
+  const resultsEl = document.getElementById('results');
 
-                const result = await response.json();
-                document.getElementById('result').innerHTML = 
-                    `<pre>${JSON.stringify(result, null, 2)}</pre>`;
-            } catch (error) {
-                document.getElementById('result').innerHTML = 
-                    `<p style="color: red;">Ошибка: ${error.message}</p>`;
-            }
-        });
-    </script>
+  async function checkApi(file) {
+    const url = `https://fenst4r.life/api/${file}`;
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ test: "ping" }),
+      });
+      if (resp.ok) {
+        const text = await resp.text();
+        addResult(file, 'OK', text);
+      } else {
+        addResult(file, `Ошибка HTTP ${resp.status}`, await resp.text(), true);
+      }
+    } catch (e) {
+      addResult(file, `Ошибка сети: ${e.message}`, '', true);
+    }
+  }
+
+  function addResult(file, status, details = '', isError = false) {
+    const li = document.createElement('li');
+    li.className = isError ? 'error' : 'ok';
+    li.textContent = `${file}: ${status}`;
+    if (details) {
+      const pre = document.createElement('pre');
+      pre.textContent = details;
+      pre.style.margin = '4px 0 0 20px';
+      li.appendChild(pre);
+    }
+    resultsEl.appendChild(li);
+  }
+
+  async function runCheck() {
+    resultsEl.textContent = 'Проверка API...';
+    resultsEl.innerHTML = '';
+    for (const file of apiFiles) {
+      await checkApi(file);
+    }
+  }
+
+  runCheck();
+</script>
+
 </body>
 </html>
