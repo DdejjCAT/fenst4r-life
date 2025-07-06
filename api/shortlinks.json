@@ -1,0 +1,68 @@
+const fetch = require('node-fetch');
+
+const owner = 'DdejjCAT';
+const repo = 'fenst4r-life-rooms';
+const branch = 'main';
+const githubToken = process.env.GITHUB_TOKEN;
+
+async function ghGetFile(path) {
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+    headers: {
+      Authorization: `token ${githubToken}`,
+      Accept: 'application/vnd.github.v3+json',
+    },
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+async function ghPutFile(path, contentB64, sha, message) {
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `token ${githubToken}`,
+      Accept: 'application/vnd.github.v3+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message,
+      content: contentB64,
+      sha,
+      branch,
+    }),
+  });
+  if (!res.ok) throw new Error(`GitHub API PUT error: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+async function ghGetJSON(path) {
+  const res = await ghGetFile(path);
+  return {
+    content: JSON.parse(Buffer.from(res.content, 'base64').toString('utf-8')),
+    sha: res.sha,
+  };
+}
+
+async function createShortLink(room, filename) {
+  let shortlinks, sha;
+  try {
+    ({ content: shortlinks, sha } = await ghGetJSON('rooms/shortlinks.json'));
+  } catch {
+    shortlinks = {};
+    sha = null;
+  }
+
+  // Проверяем, есть ли уже такая ссылка
+  for (const [key, val] of Object.entries(shortlinks)) {
+    if (val.room === room && val.filename === filename) return key;
+  }
+
+  const crypto = require('crypto');
+  const key = crypto.randomBytes(8).toString('base64url');
+
+  shortlinks[key] = { room, filename };
+
+  await ghPutFile('rooms/shortlinks.json', Buffer.from(JSON.stringify(shortlinks, null, 2)).toString('base64'), sha, `Add shortlink for ${room}/${filename}`);
+
+  return key;
+}
