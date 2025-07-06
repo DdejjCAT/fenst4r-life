@@ -25,45 +25,45 @@
       color:var(--accent);
     }
     #controls{
-      display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;
-      padding:10px;background:var(--panel-bg);backdrop-filter:blur(10px);
-      overflow-y:auto;-webkit-overflow-scrolling:touch; /* smooth mobile scroll */
+      display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;
+      padding:6px;background:var(--panel-bg);backdrop-filter:blur(10px);
+      overflow-y:auto;-webkit-overflow-scrolling:touch;
+      font-size:12px;
     }
     #controls>*{
       background:#300036;color:#fff;border:1px solid var(--accent-dim);
-      border-radius:6px;padding:6px 10px;font-family:inherit;
+      border-radius:4px;padding:3px 6px;font-family:inherit;
     }
     #controls label{
-      display:flex;align-items:center;gap:6px;flex-direction:column;
-      font-size:14px;color:#ffccff;min-width:110px;text-align:center;
+      display:flex;align-items:center;gap:4px;flex-direction:column;
+      font-size:12px;color:#ffccff;min-width:90px;text-align:center;
     }
     #container{
-      flex:1;display:flex;gap:6px;padding:6px;box-sizing:border-box;overflow:hidden;
+      flex:1;display:flex;gap:4px;padding:4px;box-sizing:border-box;overflow:hidden;
     }
     #ascii,#videoWrap{
       flex:1;overflow:auto;background:rgba(0,0,0,.35);
-      padding:8px;box-sizing:border-box;border-radius:10px;
+      padding:4px;box-sizing:border-box;border-radius:6px;
     }
     #ascii{
-      white-space:pre-wrap;line-height:1;font-size:clamp(6px,2vw,8px);
+      white-space:pre-wrap;line-height:1;font-size:clamp(5px,2vw,8px);
       user-select:text;overflow-wrap:break-word;font-family:monospace;
     }
-    video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:10px}
+    video{width:100%;height:100%;object-fit:contain;background:#000;border-radius:6px}
     canvas{display:none}
     #log{
-      height:100px;overflow-y:auto;background:rgba(0,0,0,.6);
-      padding:6px;font-size:12px;border-top:1px solid var(--accent-dim);color:#c9f;
+      height:80px;overflow-y:auto;background:rgba(0,0,0,.6);
+      padding:4px;font-size:11px;border-top:1px solid var(--accent-dim);color:#c9f;
     }
-    /* ---------- Responsive tweaks ---------- */
     @media(max-width:768px){
-      #controls{gap:8px}
+      #controls{gap:4px}
       #container{flex-direction:column}
       #ascii,#videoWrap{height:45vh}
     }
     @media(max-width:480px){
       #controls{flex-direction:column}
-      #controls label{font-size:12px}
-      #log{font-size:11px;height:80px}
+      #controls label{font-size:11px}
+      #log{font-size:10px;height:60px}
     }
   </style>
 </head>
@@ -100,7 +100,7 @@
         <option value="Consolas">Consolas</option>
       </select>
     </label>
-    <a href="https://github.com/DdejjCAT/ascii-ubuntu" target="_blank" style="text-decoration:none;color:#aaf">📥 Скачать версию для Ubuntu (Python)</a>
+    <a href="https://github.com/DdejjCAT/ascii-ubuntu" target="_blank" style="text-decoration:none;color:#aaf">📥 Ubuntu версия</a>
   </div>
   <div id="container">
     <div id="ascii">Загрузите видео или изображение</div>
