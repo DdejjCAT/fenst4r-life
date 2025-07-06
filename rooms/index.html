@@ -2,11 +2,17 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Комнаты с GitHub API</title>
+<title>Комнаты с виджетами и сохранением в GitHub</title>
 <style>
-  body { font-family: monospace; background: #2e003e; color: #fceeff; padding: 1em; }
-  input, button, textarea, select {
-    font-family: monospace;
+  body {
+    font-family: Arial, sans-serif;
+    background: #2e003e;
+    color: #fceeff;
+    padding: 1em;
+    max-width: 900px;
+    margin: auto;
+  }
+  input, button, select, textarea {
     font-size: 1em;
     margin: 0.3em 0;
     padding: 0.3em 0.5em;
@@ -14,45 +20,174 @@
     border: none;
   }
   button {
-    background: #ff4fd8; color: white;
+    background: #ff4fd8;
+    color: white;
     cursor: pointer;
     transition: background 0.3s;
   }
-  button:hover { background: #e040c9; }
-  #roomContent { width: 100%; height: 200px; background: #42006f; color: #fceeff; border-radius: 6px; padding: 0.5em; }
-  #log { white-space: pre-wrap; background: #330054; padding: 0.5em; border-radius: 6px; height: 100px; overflow-y: auto; }
+  button:hover {
+    background: #e040c9;
+  }
+  #widgets {
+    margin-top: 1em;
+    background: #42006f;
+    border-radius: 8px;
+    padding: 1em;
+    min-height: 200px;
+  }
+  .widget {
+    border: 1px solid #ff4fd8;
+    margin: 0.5em 0;
+    padding: 0.5em;
+    border-radius: 6px;
+    background: #3a005d;
+  }
+  .widget textarea, .widget input[type=text] {
+    width: 100%;
+    background: #5d0080;
+    color: #fceeff;
+    border-radius: 4px;
+    border: none;
+    resize: vertical;
+    font-family: monospace;
+  }
+  .widget video, .widget img {
+    max-width: 100%;
+    display: block;
+    margin-top: 0.5em;
+    border-radius: 6px;
+  }
+  pre {
+    background: #5d0080;
+    color: #fceeff;
+    padding: 0.5em;
+    overflow-x: auto;
+    border-radius: 4px;
+  }
 </style>
 </head>
 <body>
 
-<h1>Создать/Открыть комнату с GitHub</h1>
+<h1>Комнаты с виджетами и сохранением в GitHub</h1>
 
-<label>Room ID: <input id="roomId" type="text" placeholder="Введите ID комнаты" /></label><br/>
-<label>Password: <input id="password" type="password" placeholder="Введите пароль комнаты" /></label><br/>
+<label>Room ID: <input id="roomId" type="text" placeholder="ID комнаты" /></label><br/>
+<label>Password: <input id="password" type="password" placeholder="Пароль комнаты" /></label><br/>
 
 <button onclick="loadRoom()">Загрузить комнату</button>
 <button onclick="saveRoom()">Сохранить комнату</button>
 
-<h3>Контент комнаты (JSON)</h3>
-<textarea id="roomContent" placeholder='{"widgets":[]}'> </textarea>
+<h2>Добавить виджет</h2>
+<select id="widgetType">
+  <option value="text">Текст</option>
+  <option value="image">Фото (URL)</option>
+  <option value="video">Видео (URL)</option>
+  <option value="code">Код (HTML)</option>
+</select>
+<button onclick="addWidget()">Добавить</button>
+
+<div id="widgets"></div>
 
 <h3>Лог</h3>
-<div id="log"></div>
+<div id="log" style="white-space: pre-wrap; background:#330054; padding:0.5em; border-radius:6px; height:100px; overflow-y:auto;"></div>
 
 <script>
-  // === Настройки: вставь свои данные ===
+  // === Настройки GitHub API ===
   const owner = 'DdejjCAT';  // пример: 'DdejjCAT'
   const repo = 'fenst4r-life-rooms';               // пример: 'fenst4r-life'
   const branch = 'main';                  // ветка репозитория
   const githubToken = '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'; // твой GitHub PAT с правами repo:contents
 
+  const widgetsDiv = document.getElementById('widgets');
   const logEl = document.getElementById('log');
   function log(msg) {
     logEl.textContent += msg + '\n';
     logEl.scrollTop = logEl.scrollHeight;
   }
 
-  // Помощь: Base64 encode/decode для UTF-8
+  // Комната хранится как { password: "...", widgets: [ {type:..., content:...}, ... ] }
+  let roomData = { password: '', widgets: [] };
+
+  function renderWidgets() {
+    widgetsDiv.innerHTML = '';
+    roomData.widgets.forEach((w, i) => {
+      const div = document.createElement('div');
+      div.className = 'widget';
+
+      if (w.type === 'text') {
+        const ta = document.createElement('textarea');
+        ta.value = w.content;
+        ta.oninput = e => roomData.widgets[i].content = e.target.value;
+        div.appendChild(ta);
+      } else if (w.type === 'image') {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.placeholder = 'URL изображения';
+        inp.value = w.content;
+        inp.oninput = e => {
+          roomData.widgets[i].content = e.target.value;
+          img.src = e.target.value;
+        };
+        const img = document.createElement('img');
+        img.src = w.content;
+        div.appendChild(inp);
+        div.appendChild(img);
+      } else if (w.type === 'video') {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.placeholder = 'URL видео (mp4)';
+        inp.value = w.content;
+        inp.oninput = e => {
+          roomData.widgets[i].content = e.target.value;
+          video.src = e.target.value;
+        };
+        const video = document.createElement('video');
+        video.src = w.content;
+        video.controls = true;
+        div.appendChild(inp);
+        div.appendChild(video);
+      } else if (w.type === 'code') {
+        const ta = document.createElement('textarea');
+        ta.value = w.content;
+        ta.oninput = e => roomData.widgets[i].content = e.target.value;
+        div.appendChild(ta);
+
+        // Показываем рендер HTML кода снизу
+        const preview = document.createElement('div');
+        preview.style = 'margin-top:0.5em; border:1px solid #ff4fd8; padding:0.5em; border-radius:4px; background:#5d0080; color:#fceeff;';
+        preview.innerHTML = w.content;
+        div.appendChild(preview);
+
+        ta.addEventListener('input', () => {
+          preview.innerHTML = ta.value;
+        });
+      }
+
+      // Кнопка удаления
+      const delBtn = document.createElement('button');
+      delBtn.textContent = 'Удалить виджет';
+      delBtn.style.marginTop = '0.5em';
+      delBtn.onclick = () => {
+        roomData.widgets.splice(i, 1);
+        renderWidgets();
+      };
+      div.appendChild(delBtn);
+
+      widgetsDiv.appendChild(div);
+    });
+  }
+
+  function addWidget() {
+    const type = document.getElementById('widgetType').value;
+    let content = '';
+    if (type === 'text' || type === 'code') content = '';
+    else if (type === 'image') content = 'https://via.placeholder.com/300x150.png?text=Image';
+    else if (type === 'video') content = '';
+
+    roomData.widgets.push({ type, content });
+    renderWidgets();
+  }
+
+  // Base64 для UTF-8
   function b64EncodeUnicode(str) {
     return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,
       function(match, p1) {
@@ -65,7 +200,6 @@
     }).join(''));
   }
 
-  // Получить содержимое файла комнаты
   async function loadRoom() {
     const roomId = document.getElementById('roomId').value.trim();
     const password = document.getElementById('password').value;
@@ -88,7 +222,6 @@
 
       const data = await res.json();
       const content = b64DecodeUnicode(data.content);
-
       const obj = JSON.parse(content);
 
       if (obj.password !== password) {
@@ -97,7 +230,8 @@
         return;
       }
 
-      document.getElementById('roomContent').value = JSON.stringify(obj, null, 2);
+      roomData = obj;
+      renderWidgets();
       log('Комната успешно загружена.');
     } catch (e) {
       alert('Ошибка при загрузке: ' + e.message);
@@ -105,31 +239,18 @@
     }
   }
 
-  // Сохранить комнату (создать или обновить)
   async function saveRoom() {
     const roomId = document.getElementById('roomId').value.trim();
     const password = document.getElementById('password').value;
     if (!roomId) return alert('Введите ID комнаты');
     if (!password) return alert('Введите пароль комнаты');
 
-    let roomContent = document.getElementById('roomContent').value;
-    let roomData;
-    try {
-      roomData = JSON.parse(roomContent);
-    } catch {
-      alert('Контент комнаты должен быть валидным JSON!');
-      return;
-    }
-
-    // Встраиваем пароль в JSON для проверки при загрузке
     roomData.password = password;
 
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/rooms/room-${roomId}.json`;
-
     log(`Сохраняем комнату ${roomId}...`);
 
     try {
-      // Сначала получить sha файла, если он существует
       let sha = null;
       const getRes = await fetch(url + `?ref=${branch}`, {
         headers: { Authorization: `token ${githubToken}` }
@@ -139,7 +260,6 @@
         sha = getData.sha;
       }
 
-      // Подготовка тела запроса
       const body = {
         message: `Save room ${roomId}`,
         content: b64EncodeUnicode(JSON.stringify(roomData, null, 2)),
@@ -147,7 +267,6 @@
       };
       if (sha) body.sha = sha;
 
-      // PUT-запрос на создание/обновление файла
       const putRes = await fetch(url, {
         method: 'PUT',
         headers: {
