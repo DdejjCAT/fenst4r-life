@@ -2,514 +2,213 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
-<title>Fenst4r Rooms с логами</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Комнаты с файлами на GitHub</title>
 <style>
-  body, html {
-    margin: 0; padding: 0; height: 100vh;
-    font-family: Arial, sans-serif;
-    background: #121212;
-    color: #eee;
-    display: flex;
-    flex-direction: column;
-  }
-  header {
-    background: #1f1f1f;
-    padding: 12px 24px;
-    font-size: 24px;
-    font-weight: bold;
-  }
-  #loginBox, #registerBox, #board, #controls {
-    margin: 20px auto;
-    max-width: 600px;
-    width: 90%;
-    background: #222;
-    padding: 20px;
-    border-radius: 10px;
-    box-shadow: 0 0 15px #00ffffaa;
-  }
-  input {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border-radius: 6px;
-    border: none;
-    font-size: 16px;
-  }
-  button {
-    padding: 12px 20px;
-    background: #00ffff;
-    border: none;
-    border-radius: 8px;
-    color: #111;
-    font-weight: bold;
-    cursor: pointer;
-    margin-right: 10px;
-  }
-  button:hover {
-    background: #00cccc;
-  }
-  #board {
-    position: relative;
-    height: 400px;
-    background: #111;
-    overflow: hidden;
-  }
-  .widget {
-    position: absolute;
-    background: #333;
-    border-radius: 8px;
-    padding: 10px;
-    box-shadow: 0 0 10px #0ff;
-    cursor: move;
-    user-select: none;
-    max-width: 250px;
-    max-height: 150px;
-  }
-  .widget img, .widget video {
-    max-width: 100%;
-    max-height: 100%;
-    display: block;
-    border-radius: 6px;
-  }
-  #controls {
-    display: flex;
-    align-items: center;
-  }
-  #errorMsg, #errorMsgLogin, #errorMsgReg {
-    color: #f66;
-    margin-bottom: 12px;
-  }
-  #logOutput {
-    background:#111;
-    color:#0f0;
-    padding:10px;
-    height:150px;
-    overflow:auto;
-    font-family: monospace;
-    max-width: 600px;
-    margin: 0 auto 30px auto;
-    border-radius: 8px;
-    box-shadow: 0 0 10px #0f0a;
-  }
+  body { font-family: Arial, sans-serif; background: #f0f0f0; margin: 0; padding: 20px; }
+  #log { background: #222; color: #0f0; font-family: monospace; height: 150px; overflow-y: scroll; padding: 10px; margin-top: 10px; }
+  .hidden { display: none; }
+  input, button { font-size: 1em; padding: 6px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+  #roomFiles { margin-top: 20px; }
+  .file-item { background: white; margin: 6px 0; padding: 6px; border-radius: 4px; }
 </style>
 </head>
 <body>
 
-<header>Fenst4r Rooms с логами</header>
-
-<div id="registerBox" style="display:none;">
-  <h2>Регистрация комнаты</h2>
-  <div id="errorMsgReg"></div>
-  <input id="regLogin" placeholder="Имя комнаты" autocomplete="off" />
-  <input id="regPass" type="password" placeholder="Пароль" autocomplete="off" />
-  <button id="regBtn">Зарегистрироваться</button>
-  <button onclick="showLogin()">Уже есть комната? Войти</button>
+<h1>Вход в комнату</h1>
+<div id="loginDiv">
+  <input id="inputRoom" placeholder="Название комнаты" />
+  <input id="inputPass" type="password" placeholder="Пароль комнаты" />
+  <button id="btnLogin">Войти</button>
 </div>
 
-<div id="loginBox">
-  <h2>Вход в комнату</h2>
-  <div id="errorMsgLogin"></div>
-  <input id="loginLogin" placeholder="Имя комнаты" autocomplete="off" />
-  <input id="loginPass" type="password" placeholder="Пароль" autocomplete="off" />
-  <button id="loginBtn">Войти</button>
-  <button onclick="showRegister()">Создать новую комнату</button>
-</div>
-
-<div id="controls" style="display:none; margin-top: 10px;">
+<div id="roomDiv" class="hidden">
+  <h2>Комната: <span id="roomNameSpan"></span></h2>
   <input type="file" id="fileInput" multiple />
-  <button id="uploadBtn">Загрузить файлы</button>
-  <button id="saveBtn">Сохранить виджеты</button>
-  <button id="logoutBtn">Выйти</button>
+  <button id="btnUpload">Загрузить файлы</button>
+  <button id="btnLogout">Выйти</button>
+
+  <h3>Файлы в комнате:</h3>
+  <div id="roomFiles"></div>
 </div>
 
-<div id="board" style="display:none;"></div>
-
-<pre id="logOutput"></pre>
+<h3>Лог</h3>
+<div id="log"></div>
 
 <script>
-// --- Настройки GitHub ---
-const owner = 'DdejjCAT';
-const repo = 'fenst4r-life-rooms';
-const branch = 'main';
-const githubToken = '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';
+  // === Конфигурация ===
+  const owner = 'DdejjCAT'; // владелец репо
+  const repo = 'fenst4r-life-rooms'; // репозиторий с комнатами
+  const branch = 'main'; // ветка
+  const githubToken = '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'; // твой токен PAT с правами repo:contents
 
-// --- DOM ---
-const registerBox = document.getElementById('registerBox');
-const loginBox = document.getElementById('loginBox');
-const controls = document.getElementById('controls');
-const board = document.getElementById('board');
-const errorMsgLogin = document.getElementById('errorMsgLogin');
-const errorMsgReg = document.getElementById('errorMsgReg');
+  // DOM
+  const logDiv = document.getElementById('log');
+  const loginDiv = document.getElementById('loginDiv');
+  const roomDiv = document.getElementById('roomDiv');
+  const inputRoom = document.getElementById('inputRoom');
+  const inputPass = document.getElementById('inputPass');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnLogout = document.getElementById('btnLogout');
+  const fileInput = document.getElementById('fileInput');
+  const btnUpload = document.getElementById('btnUpload');
+  const roomFilesDiv = document.getElementById('roomFiles');
+  const roomNameSpan = document.getElementById('roomNameSpan');
 
-const regLogin = document.getElementById('regLogin');
-const regPass = document.getElementById('regPass');
-const regBtn = document.getElementById('regBtn');
+  let currentRoom = null;
 
-const loginLogin = document.getElementById('loginLogin');
-const loginPass = document.getElementById('loginPass');
-const loginBtn = document.getElementById('loginBtn');
+  function log(msg, data) {
+    console.log(msg, data || '');
+    const el = document.createElement('div');
+    el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}` + (data ? `: ${JSON.stringify(data)}` : '');
+    logDiv.appendChild(el);
+    logDiv.scrollTop = logDiv.scrollHeight;
+  }
 
-const fileInput = document.getElementById('fileInput');
-const uploadBtn = document.getElementById('uploadBtn');
-const saveBtn = document.getElementById('saveBtn');
-const logoutBtn = document.getElementById('logoutBtn');
-
-const logOutput = document.getElementById('logOutput');
-
-function log(...args) {
-  const msg = args.map(a => (typeof a === 'object' ? JSON.stringify(a, null, 2) : a)).join(' ');
-  logOutput.textContent += msg + '\n';
-  logOutput.scrollTop = logOutput.scrollHeight;
-}
-
-// --- Локальные данные ---
-let roomName = '';
-let roomPass = '';
-let widgets = [];
-let widgetsSha = '';
-let passSha = '';
-
-// --- Функции работы с GitHub API ---
-
-async function ghRequest(path, method = 'GET', body = null) {
-  log(`[ghRequest] ${method} /${path}`, body ? body : '');
-  const options = {
-    method,
-    headers: {
+  async function ghRequest(path, method = 'GET', body = null) {
+    log(`[ghRequest] ${method} /${path}`, body);
+    const headers = {
       Authorization: `token ${githubToken}`,
-      Accept: 'application/vnd.github.v3+json'
+      Accept: 'application/vnd.github.v3+json',
+    };
+    const options = { method, headers };
+    if (body) {
+      headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
     }
-  };
-  if (body) {
-    options.body = JSON.stringify(body);
-  }
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, options);
-  if (!res.ok) {
-    const text = await res.text();
-    log(`[ghRequest] ERROR: ${res.status} ${text}`);
-    throw new Error(`GitHub API error: ${res.status} ${text}`);
-  }
-  const data = await res.json();
-  log(`[ghRequest] Success`, data);
-  return data;
-}
-
-async function ghGetFile(path) {
-  try {
-    const data = await ghRequest(path);
-    return atob(data.content.replace(/\n/g, ''));
-  } catch (e) {
-    if (e.message.includes('404')) {
-      log(`[ghGetFile] File not found: ${path}`);
-      return null;
+    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, options);
+    if (!response.ok) {
+      const text = await response.text();
+      log(`[ghRequest] ERROR ${response.status}`, text);
+      throw new Error(`GitHub API error: ${response.status} ${text}`);
     }
-    log(`[ghGetFile] ERROR`, e);
-    throw e;
-  }
-}
-
-async function ghPutFile(path, contentStr, sha = null, message = 'Update from Fenst4r') {
-  log(`[ghPutFile] Writing file: ${path}`);
-  const body = {
-    message,
-    content: btoa(unescape(encodeURIComponent(contentStr))),
-    branch
-  };
-  if (sha) body.sha = sha;
-  return await ghRequest(path, 'PUT', body);
-}
-
-// --- Регистрация ---
-
-async function registerRoom(name, pass) {
-  log(`[registerRoom] Creating room: ${name}`);
-  const storedPass = await ghGetFile(`rooms/${name}/.room_password`);
-  if (storedPass !== null) {
-    log(`[registerRoom] Room already exists: ${name}`);
-    throw new Error('Комната с таким именем уже существует');
+    return await response.json();
   }
 
-  const base64Pass = btoa(pass);
-  const passRes = await ghPutFile(`rooms/${name}/.room_password`, base64Pass, null, `Create password for room ${name}`);
-  passSha = passRes.content.sha;
-  log(`[registerRoom] Password saved`);
-
-  const emptyWidgets = JSON.stringify([], null, 2);
-  const widgetsRes = await ghPutFile(`rooms/${name}/widgets.json`, emptyWidgets, null, `Create widgets.json for room ${name}`);
-  widgetsSha = widgetsRes.content.sha;
-  log(`[registerRoom] widgets.json created`);
-
-  return true;
-}
-
-// --- Вход ---
-
-async function checkRoomPassword(name, pass) {
-  log(`[checkRoomPassword] Checking password for room: ${name}`);
-  const stored = await ghGetFile(`rooms/${name}/.room_password`);
-  if (stored === null) {
-    log(`[checkRoomPassword] Room not found: ${name}`);
-    throw new Error('Комната не найдена');
-  }
-  const storedPass = atob(stored);
-  return storedPass === pass;
-}
-
-// --- Загрузка виджетов ---
-
-async function loadWidgets() {
-  log(`[loadWidgets] Loading widgets for room: ${roomName}`);
-  const raw = await ghGetFile(`rooms/${roomName}/widgets.json`);
-  if (!raw) return [];
-  return JSON.parse(raw);
-}
-
-// --- Сохранение виджетов ---
-
-async function saveWidgets() {
-  log(`[saveWidgets] Saving widgets for room: ${roomName}`);
-  const content = JSON.stringify(widgets, null, 2);
-  const res = await ghRequest(`rooms/${roomName}/widgets.json`);
-  widgetsSha = res.sha;
-  await ghPutFile(`rooms/${roomName}/widgets.json`, content, widgetsSha, `Update widgets.json for room ${roomName}`);
-  log(`[saveWidgets] Widgets saved`);
-}
-
-// --- Загрузка файла ---
-
-async function uploadFile(file) {
-  log(`[uploadFile] Uploading file: ${file.name}`);
-  const path = `rooms/${roomName}/${file.name}`;
-  const arrayBuffer = await file.arrayBuffer();
-  const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-
-  // Проверим есть ли файл
-  let sha = null;
-  try {
-    const existing = await ghRequest(path);
-    sha = existing.sha;
-  } catch (e) {
-    if (!e.message.includes('404')) throw e;
+  async function checkRoomPassword(room, password) {
+    log(`[checkRoomPassword] Checking password for room: ${room}`);
+    try {
+      const pwFile = await ghRequest(`rooms/${room}/.room_password`);
+      const content = atob(pwFile.content.trim());
+      log(`[checkRoomPassword] Password file content (decoded): ${content}`);
+      return content === password;
+    } catch (e) {
+      log(`[checkRoomPassword] Error fetching password file`, e.message);
+      return false;
+    }
   }
 
-  const body = {
-    message: `Upload ${file.name} to room ${roomName}`,
-    content: base64,
-    branch
-  };
-  if (sha) body.sha = sha;
-
-  await ghRequest(path, 'PUT', body);
-  log(`[uploadFile] Uploaded file: ${file.name}`);
-  return path;
-}
-
-// --- Получить raw url ---
-
-function getRawFileUrl(filename) {
-  return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${encodeURIComponent(roomName)}/${encodeURIComponent(filename)}`;
-}
-
-// --- Создание DOM виджета ---
-
-function createWidgetDOM(widget) {
-  const el = document.createElement('div');
-  el.className = 'widget';
-  el.style.left = widget.pos.x + 'px';
-  el.style.top = widget.pos.y + 'px';
-  el.setAttribute('data-id', widget.id);
-
-  if (widget.type === 'video') {
-    const v = document.createElement('video');
-    v.src = getRawFileUrl(widget.file);
-    v.controls = true;
-    el.appendChild(v);
-  } else if (widget.type === 'image') {
-    const img = document.createElement('img');
-    img.src = getRawFileUrl(widget.file);
-    el.appendChild(img);
-  } else if (widget.type === 'text') {
-    const div = document.createElement('div');
-    div.textContent = widget.content || '';
-    div.style.whiteSpace = 'pre-wrap';
-    div.style.color = '#0ff';
-    el.appendChild(div);
-  } else {
-    el.textContent = 'Unknown widget type';
+  async function loadRoomFiles(room) {
+    log(`[loadRoomFiles] Loading files for room: ${room}`);
+    try {
+      const dir = await ghRequest(`rooms/${room}`);
+      roomFilesDiv.innerHTML = '';
+      for (const file of dir) {
+        if (file.type === 'file') {
+          const fileEl = document.createElement('div');
+          fileEl.className = 'file-item';
+          fileEl.innerHTML = `<a href="${file.download_url}" target="_blank">${file.name}</a>`;
+          roomFilesDiv.appendChild(fileEl);
+        }
+      }
+      log(`[loadRoomFiles] Loaded ${dir.length} files`);
+    } catch (e) {
+      log(`[loadRoomFiles] Error loading room files`, e.message);
+      roomFilesDiv.innerHTML = '<i>Папка не найдена или пустая</i>';
+    }
   }
 
-  enableDrag(el, widget);
+  async function uploadFileToRoom(file, room) {
+    log(`[uploadFile] Uploading file: ${file.name}`);
+    // Конвертируем в base64
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve(reader.result.split(',')[1]);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
 
-  board.appendChild(el);
-}
+    const path = `rooms/${room}/${file.name}`;
 
-// --- Drag & Drop виджетов ---
+    // Проверяем, есть ли файл — чтобы взять SHA для обновления
+    let sha = null;
+    try {
+      const existingFile = await ghRequest(path);
+      sha = existingFile.sha;
+    } catch (e) {
+      if (!e.message.includes('404')) throw e;
+    }
 
-function enableDrag(el, widget) {
-  let dragging = false;
-  let startX, startY, origX, origY;
+    const body = {
+      message: `Upload ${file.name} to room ${room}`,
+      content: base64,
+      branch,
+    };
+    if (sha) body.sha = sha;
 
-  el.addEventListener('pointerdown', e => {
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    origX = parseInt(el.style.left);
-    origY = parseInt(el.style.top);
-    el.setPointerCapture(e.pointerId);
-    el.style.zIndex = 10000;
-  });
-
-  el.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    el.style.left = origX + dx + 'px';
-    el.style.top = origY + dy + 'px';
-  });
-
-  el.addEventListener('pointerup', e => {
-    dragging = false;
-    el.releasePointerCapture(e.pointerId);
-    el.style.zIndex = '';
-    widget.pos.x = parseInt(el.style.left);
-    widget.pos.y = parseInt(el.style.top);
-  });
-}
-
-// --- Отрисовка доски ---
-
-function renderBoard() {
-  board.innerHTML = '';
-  widgets.forEach(createWidgetDOM);
-}
-
-// --- Переключение между формами ---
-
-function showRegister() {
-  registerBox.style.display = 'block';
-  loginBox.style.display = 'none';
-  controls.style.display = 'none';
-  board.style.display = 'none';
-  errorMsgLogin.textContent = '';
-  errorMsgReg.textContent = '';
-}
-
-function showLogin() {
-  registerBox.style.display = 'none';
-  loginBox.style.display = 'block';
-  controls.style.display = 'none';
-  board.style.display = 'none';
-  errorMsgLogin.textContent = '';
-  errorMsgReg.textContent = '';
-}
-
-// --- Выход из комнаты ---
-
-function logout() {
-  roomName = '';
-  roomPass = '';
-  widgets = [];
-  widgetsSha = '';
-  passSha = '';
-  controls.style.display = 'none';
-  board.style.display = 'none';
-  showLogin();
-}
-
-// --- Обработчики кнопок ---
-
-regBtn.onclick = async () => {
-  const name = regLogin.value.trim();
-  const pass = regPass.value.trim();
-  if (!name || !pass) {
-    errorMsgReg.textContent = 'Введите имя комнаты и пароль';
-    return;
+    await ghRequest(path, 'PUT', body);
+    log(`[uploadFile] Uploaded file: ${file.name}`);
   }
-  try {
-    await registerRoom(name, pass);
-    alert('Комната успешно создана! Теперь войдите.');
-    showLogin();
-  } catch (e) {
-    errorMsgReg.textContent = e.message;
-  }
-};
 
-loginBtn.onclick = async () => {
-  const name = loginLogin.value.trim();
-  const pass = loginPass.value.trim();
-  if (!name || !pass) {
-    errorMsgLogin.textContent = 'Введите имя комнаты и пароль';
-    return;
-  }
-  try {
-    const ok = await checkRoomPassword(name, pass);
-    if (!ok) {
-      errorMsgLogin.textContent = 'Неверный пароль';
+  // --- Обработчики ---
+
+  btnLogin.onclick = async () => {
+    const room = inputRoom.value.trim();
+    const pass = inputPass.value.trim();
+    if (!room || !pass) {
+      alert('Введите название комнаты и пароль');
       return;
     }
-    roomName = name;
-    roomPass = pass;
-    widgets = await loadWidgets();
-    if (!widgets) widgets = [];
-    widgetsSha = '';
-    passSha = '';
-    loginBox.style.display = 'none';
-    registerBox.style.display = 'none';
-    controls.style.display = 'flex';
-    board.style.display = 'block';
-    renderBoard();
-  } catch (e) {
-    errorMsgLogin.textContent = 'Ошибка: ' + e.message;
-  }
-};
-
-uploadBtn.onclick = async () => {
-  if (fileInput.files.length === 0) {
-    alert('Выберите файлы для загрузки');
-    return;
-  }
-  try {
-    for (let file of fileInput.files) {
-      await uploadFile(file);
-
-      let type = 'text';
-      if (file.type.startsWith('video/')) type = 'video';
-      else if (file.type.startsWith('image/')) type = 'image';
-
-      const newWidget = {
-        id: 'w' + Date.now() + Math.random().toString(36).substr(2, 5),
-        type,
-        file: file.name,
-        pos: { x: 20 + widgets.length * 30, y: 20 + widgets.length * 30 }
-      };
-      widgets.push(newWidget);
+    try {
+      const ok = await checkRoomPassword(room, pass);
+      if (!ok) {
+        alert('Неверный пароль');
+        return;
+      }
+      currentRoom = room;
+      loginDiv.classList.add('hidden');
+      roomDiv.classList.remove('hidden');
+      roomNameSpan.textContent = room;
+      await loadRoomFiles(room);
+      log(`Успешный вход в комнату ${room}`);
+    } catch (e) {
+      alert('Ошибка при входе: ' + e.message);
     }
-    renderBoard();
-    fileInput.value = '';
-  } catch (e) {
-    alert('Ошибка загрузки: ' + e.message);
-    log('Ошибка загрузки: ', e.message);
-  }
-};
+  };
 
-saveBtn.onclick = async () => {
-  try {
-    await saveWidgets();
-    alert('Виджеты сохранены');
-  } catch (e) {
-    alert('Ошибка сохранения: ' + e.message);
-    log('Ошибка сохранения: ', e.message);
-  }
-};
+  btnLogout.onclick = () => {
+    currentRoom = null;
+    loginDiv.classList.remove('hidden');
+    roomDiv.classList.add('hidden');
+    inputPass.value = '';
+    inputRoom.value = '';
+    roomFilesDiv.innerHTML = '';
+    log('Пользователь вышел из комнаты');
+  };
 
-logoutBtn.onclick = () => {
-  logout();
-};
-
-// --- Начинаем с показа формы входа ---
-showLogin();
-
+  btnUpload.onclick = async () => {
+    if (!currentRoom) {
+      alert('Сначала войдите в комнату');
+      return;
+    }
+    const files = fileInput.files;
+    if (!files.length) {
+      alert('Выберите файлы для загрузки');
+      return;
+    }
+    try {
+      for (const file of files) {
+        await uploadFileToRoom(file, currentRoom);
+      }
+      fileInput.value = '';
+      await loadRoomFiles(currentRoom);
+      alert('Файлы загружены успешно');
+    } catch (e) {
+      alert('Ошибка загрузки: ' + e.message);
+    }
+  };
 </script>
-
 </body>
 </html>
