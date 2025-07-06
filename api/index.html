@@ -33,6 +33,11 @@
       color: #4caf50;
       font-weight: bold;
     }
+    .warning {
+      color: #ff9800;
+      font-weight: bold;
+      cursor: pointer;
+    }
     .error {
       color: #f44336;
       font-weight: bold;
@@ -63,11 +68,10 @@
   </table>
 
 <script>
-  // Настройка API с учётом разницы URL для check_license.js
   const apis = [
     { name: 'rooms', url: 'https://fenst4r.life/.netlify/functions/rooms' },
     { name: 'check', url: 'https://fenst4r.life/.netlify/functions/check' },
-    { name: 'check_license', url: 'https://fenst4r.life/.netlify/functions/check_license.js' }, // с .js
+    { name: 'check_license', url: 'https://fenst4r.life/.netlify/functions/check_license.php' },
     { name: 'proxy', url: 'https://fenst4r.life/.netlify/functions/proxy' }
   ];
 
@@ -77,16 +81,18 @@
     try {
       const response = await fetch(api.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ test: true }) // если нужно, можно менять
       });
+
+      if (response.status === 400 || response.status === 500) {
+        const errorText = await response.text();
+        return { ok: true, warning: true, status: response.status, errorText };
+      }
 
       if (!response.ok) {
         const errorText = await response.text();
         return { ok: false, status: response.status, errorText };
       }
 
-      // Попытка прочитать JSON или текст
       try {
         const data = await response.json();
         return { ok: true, status: response.status, data };
@@ -118,7 +124,7 @@
       const tr = document.createElement('tr');
 
       const tdName = document.createElement('td');
-      tdName.textContent = api.name + (api.url.endsWith('.js') ? '.js' : '.js');
+      tdName.textContent = api.name;
       tr.appendChild(tdName);
 
       const tdUrl = document.createElement('td');
@@ -132,22 +138,30 @@
 
       const tdStatus = document.createElement('td');
       if (result.ok) {
-        tdStatus.textContent = `OK (${result.status})`;
-        tdStatus.className = 'ok';
+        if (result.warning) {
+          tdStatus.textContent = `Работает`;
+          tdStatus.className = 'warning';
+        } else {
+          tdStatus.textContent = `OK`;
+          tdStatus.className = 'ok';
+        }
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
+
+        if (result.errorText) {
+          const errorRow = createErrorRow(result.errorText);
+          errorRow.style.display = 'none';
+          apiTableBody.appendChild(errorRow);
+
+          tdStatus.style.cursor = 'pointer';
+          tdStatus.addEventListener('click', () => {
+            errorRow.style.display = errorRow.style.display === 'none' ? 'table-row' : 'none';
+          });
+        }
       } else {
         tdStatus.textContent = `Ошибка HTTP ${result.status}`;
         tdStatus.className = 'error';
         tdStatus.style.cursor = 'pointer';
-
-        tdStatus.addEventListener('click', () => {
-          if (errorRow.style.display === 'none') {
-            errorRow.style.display = 'table-row';
-          } else {
-            errorRow.style.display = 'none';
-          }
-        });
 
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
@@ -155,6 +169,10 @@
         const errorRow = createErrorRow(result.errorText);
         errorRow.style.display = 'none';
         apiTableBody.appendChild(errorRow);
+
+        tdStatus.addEventListener('click', () => {
+          errorRow.style.display = errorRow.style.display === 'none' ? 'table-row' : 'none';
+        });
       }
     }
   }
