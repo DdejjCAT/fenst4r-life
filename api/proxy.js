@@ -3,7 +3,7 @@ const fetch = require('node-fetch');
 const owner = 'DdejjCAT';
 const repo = 'fenst4r-life-rooms';
 const branch = 'main';
-const githubToken = process.env.GITHUB_TOKEN; // токен из env
+const githubToken = process.env.GITHUB_TOKEN;
 
 async function ghGetFile(path) {
   const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
@@ -16,9 +16,9 @@ async function ghGetFile(path) {
   return res.json();
 }
 
-exports.handler = async function (event) {
+exports.handler = async function(event) {
   try {
-    // Ожидается URL: /api/proxy/{mode}/{key}
+    // URL: /api/proxy/{mode}/{key}
     const parts = event.path.split('/');
     if (parts.length < 4) {
       return { statusCode: 400, body: 'Bad request' };
@@ -36,10 +36,8 @@ exports.handler = async function (event) {
       return { statusCode: 404, body: 'Link not found' };
     }
 
-    // Получаем файл с GitHub
-    const fileRes = await fetch(
-      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${info.room}/${info.filename}`
-    );
+    // Получаем файл из GitHub raw
+    const fileRes = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${info.room}/${info.filename}`);
     if (!fileRes.ok) {
       return { statusCode: 502, body: 'Error fetching file from GitHub' };
     }
