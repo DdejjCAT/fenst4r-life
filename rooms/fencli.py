@@ -103,7 +103,7 @@ def cmd_share(filename):
     sess = load_session()
     if not sess:
         print("login сначала"); return
-    # ссылка формируется по конвенции raw.githubusercontent
+    # формируем ссылку raw.githubusercontent для упрощения
     print(f"https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/{sess['room']}/{filename}")
 
 def cmd_logout():
