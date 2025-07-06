@@ -1,6 +1,6 @@
 [build]
   functions = "api"
-  command = "npm init -y"
+  command = "npm install pg && npm init -y"
   
 [[redirects]]
   from = "/api/:name.js"
