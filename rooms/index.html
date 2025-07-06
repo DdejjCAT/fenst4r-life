@@ -1,309 +1,144 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GitHub Rooms — Консоль</title>
-  <style>
-    body { font-family: monospace; background: #000; color: #0f0; padding: 20px; }
-    #console { height: 300px; overflow-y: auto; border: 1px solid #0f0; padding: 10px; white-space: pre-wrap; }
-    #commandInput { width: 100%; max-width: 600px; margin-top: 10px; padding: 8px; background: #111; color: #0f0; border: 1px solid #0f0; }
-    .hidden { display: none; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fenst4r Rooms — CLI UI</title>
+<style>
+  body{font-family:monospace;background:#000;color:#0f0;padding:20px}
+  #console{height:320px;overflow-y:auto;border:1px solid #0f0;padding:10px;white-space:pre-wrap}
+  #cmd{width:100%;max-width:620px;margin-top:10px;padding:8px;background:#111;color:#0f0;border:1px solid #0f0}
+  .hidden{display:none}
+</style>
 </head>
 <body>
 
-<h1>GitHub Rooms — Консоль</h1>
+<h1>Fenst4r Rooms — Консоль</h1>
 
 <div id="console"></div>
-<input id="commandInput" placeholder="Введите команду (help для справки)" onkeydown="if(event.key==='Enter') runCommand()" />
-<input id="fileUploadInput" type="file" class="hidden" />
+<input id="cmd" placeholder="Введите команду (help)" onkeydown="if(event.key==='Enter')runCmd()">
+<input id="fileInput" type="file" class="hidden">
 
 <script>
-  const owner = 'DdejjCAT';
-  const repo = 'fenst4r-life-rooms';
-  const branch = 'main';
-  const token = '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';
+/* === Конфигурация === */
+const API = '/api/rooms.js';                  // серверный endpoint
+const owner='DdejjCAT', repo='fenst4r-life-rooms', branch='main';
+const ghRaw = (room,f)=>`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${room}/${f}`;
 
-  let session = { room: null, password: null };
+/* === Состояние === */
+let session = {room:null, pass:null};
 
-  const el = id => document.getElementById(id);
-  const log = msg => {
-    el('console').textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
-    el('console').scrollTop = el('console').scrollHeight;
-  };
+/* === Утилиты вывода === */
+const $ = id=>document.getElementById(id);
+const log = m=>{ $('console').textContent+=`[${new Date().toLocaleTimeString()}] ${m}\n`; $('console').scrollTop=$('console').scrollHeight; };
 
-  async function ghRequest(path, method = 'GET', body = null) {
-    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-    const headers = {
-      'Authorization': `token ${token}`,
-      'Accept': 'application/vnd.github.v3+json'
-    };
-    let opts = { method, headers };
-    if (body) {
-      headers['Content-Type'] = 'application/json';
-      opts.body = JSON.stringify(body);
+/* === Запрос к API === */
+async function api(action, payload={}) {
+  const r = await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...payload})});
+  if(r.status===302) return r.headers.get('Location');
+  const js=await r.json().catch(()=>({error:r.status}));
+  return [r.status,js];
+}
+
+/* === Команды === */
+async function runCmd(){
+  const inp=$('cmd'); const args=inp.value.trim().split(' '); inp.value='';
+  if(!args[0])return;
+  const c=args[0];
+
+  try{
+    switch(c){
+      case 'help':
+        log(`Команды:
+ register ROOM PASS           | login ROOM PASS
+ list                         | get FILE
+ edit FILE                    | upload FILE
+ preview FILE                 | download FILE
+ share_raw FILE               | create_shared FILE
+ logout`);
+        break;
+
+      case 'register':{
+        if(args.length<3)return log('Исп: register room pass');
+        const [ ,room,pass]=args; const [s,res]=await api('register',{room,password:pass});
+        if(s===200){session={room,pass};log('Комната создана и вход выполнен');}
+        else log('❌ '+res.error); break;}
+
+      case 'login':{
+        if(args.length<3)return log('Исп: login room pass');
+        const [ ,room,pass]=args; const [s,res]=await api('login',{room,password:pass});
+        if(s===200){session={room,pass};log('Вход выполнен');}
+        else log('❌ '+res.error); break;}
+
+      case 'list':{
+        if(!session.room)return log('Сначала login');
+        const [s,res]=await api('list',{room:session.room});
+        if(s===200) res.files.forEach(f=>log(f.name)); else log('❌ '+res.error); break;}
+
+      case 'get':{
+        const f=args[1]; if(!f)return log('Имя файла?');
+        const [s,res]=await api('download',{room:session.room,fileName:f});
+        s===302? log(res):log('❌ не найден'); break;}
+
+      case 'edit':{
+        const f=args[1]; if(!f)return;
+        const [s,file]=await api('download',{room:session.room,fileName:f});
+        if(s!==302)return log('❌');
+        const old=await (await fetch(file)).text();
+        const n=prompt('Измените текст:',old);
+        if(n===null)return;
+        const b64=btoa(unescape(encodeURIComponent(n)));
+        const [st,r]=await api('upload',{room:session.room,fileName:f,base64:b64});
+        st===200?log('Сохранено'):log('❌ '+r.error);break;}
+
+      case 'upload':{
+        const fname=args[1]; if(!fname)return log('Имя?');
+        $('fileInput').click();
+        $('fileInput').onchange=async e=>{
+          const file=e.target.files[0]; if(!file)return;
+          if(file.name!==fname){log('Имя не совпадает');return;}
+          const b=await file.arrayBuffer(); const b64=btoa(String.fromCharCode(...new Uint8Array(b)));
+          const [s,res]=await api('upload',{room:session.room,fileName:fname,base64:b64});
+          log(s===200?'Загружено':'❌ '+res.error);
+        }; break;}
+
+      case 'preview':{
+        if(!session.room)return;
+        const url=ghRaw(session.room,args[1]); window.open(url,'_blank'); break;}
+
+      case 'download':{
+        if(!session.room)return;
+        const url=ghRaw(session.room,args[1]); const a=document.createElement('a');
+        a.href=url;a.download=args[1];document.body.appendChild(a);a.click();a.remove(); break;}
+
+      case 'share_raw':{
+        if(!session.room)return;
+        log(ghRaw(session.room,args[1])); break;}
+
+      case 'create_shared':{
+        if(!session.room)return;
+        const [s,res]=await api('create_shared_link',{room:session.room,fileName:args[1]});
+        s===200?log('🔗 '+res.url):log('❌ '+res.error); break;}
+
+      case 'logout': session={};log('Вышли');break;
+
+      default: log('Неизвестная команда');
     }
-    const res = await fetch(url, opts);
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`${res.status}: ${text}`);
-    }
-    return res.json();
+  }catch(e){log('Ошибка: '+e.message);}
+}
+
+/* === Авто‑обработка shared ссылки (#nick) === */
+(async ()=>{
+  const nick=location.hash.slice(1);
+  if(nick){
+    log('Shared ID обнаружен, ищем…');
+    const [s,res]=await api('get_shared_link',{nick});
+    if(s===200){
+      const url=ghRaw(res.room,res.file);
+      log('Перенаправление…'); location.href=url;
+    }else log('❌ Shared‑ссылка не найдена');
   }
-
-  async function encodePassword(password) {
-    const enc = new TextEncoder();
-    const data = enc.encode(password);
-    const hashBuffer = await crypto.subtle.digest('SHA-512', data);
-    return btoa(String.fromCharCode(...new Uint8Array(hashBuffer)));
-  }
-
-  async function checkRoomPassword(room, password) {
-    try {
-      const file = await ghRequest(`rooms/${room}/.room_password`);
-      const savedHash = atob(file.content.trim());
-      const inputHash = await encodePassword(password);
-      return savedHash === inputHash;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  async function createRoom(room, password) {
-    try {
-      await ghRequest(`rooms/${room}`);
-      log("Комната уже существует");
-      return false;
-    } catch (e) {
-      if (!e.message.includes("404")) throw e;
-    }
-    const passHash = await encodePassword(password);
-    await ghRequest(`rooms/${room}/.room_password`, 'PUT', {
-      message: `Создание комнаты ${room}`,
-      content: btoa(passHash),
-      branch
-    });
-    log(`Комната ${room} создана`);
-    return true;
-  }
-
-  async function login(room, password) {
-    const ok = await checkRoomPassword(room, password);
-    if (ok) {
-      session.room = room;
-      session.password = password;
-      log(`Вход выполнен в комнату ${room}`);
-    } else {
-      log("Неверный пароль или комната не найдена");
-    }
-  }
-
-  async function listFiles() {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const dir = await ghRequest(`rooms/${session.room}`);
-    const files = dir.filter(f => f.type === 'file' && f.name !== '.room_password');
-    if (!files.length) log("Файлы не найдены");
-    else files.forEach(f => log(f.name));
-  }
-
-  async function getFileContent(filename) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const file = await ghRequest(`rooms/${session.room}/${filename}`);
-    const content = atob(file.content);
-    return { content, sha: file.sha };
-  }
-
-  async function editFile(filename, newContent) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const file = await ghRequest(`rooms/${session.room}/${filename}`);
-    const sha = file.sha;
-    const encoded = btoa(newContent);
-    await ghRequest(`rooms/${session.room}/${filename}`, 'PUT', {
-      message: `Редактирование файла ${filename}`,
-      content: encoded,
-      sha,
-      branch
-    });
-    log(`Файл ${filename} сохранён`);
-  }
-
-  async function uploadFile(filename, file) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    let sha = null;
-    try {
-      const f = await ghRequest(`rooms/${session.room}/${filename}`);
-      sha = f.sha;
-    } catch (e) {
-      if (!e.message.includes("404")) throw e;
-    }
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const b64 = reader.result.split(',')[1];
-      await ghRequest(`rooms/${session.room}/${filename}`, 'PUT', {
-        message: `Загрузка файла ${filename}`,
-        content: b64,
-        sha,
-        branch
-      });
-      log(`Файл ${filename} загружен`);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function shareFile(filename) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${filename}`;
-    log(`Ссылка на файл:\n${url}`);
-  }
-
-  function previewFile(filename) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${filename}`;
-    window.open(url, '_blank');
-    log(`Открыт предпросмотр файла ${filename}`);
-  }
-
-  function downloadFile(filename) {
-    if (!session.room) return log("Сначала выполните вход (login)");
-    const url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${session.room}/${filename}`;
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    log(`Начато скачивание файла ${filename}`);
-  }
-
-  async function runCommand() {
-    const input = el('commandInput');
-    const args = input.value.trim().split(' ');
-    input.value = '';
-
-    if (!args[0]) return;
-
-    try {
-      switch(args[0]) {
-        case 'help':
-          log(`Команды:
-  register <room> <password> - Создать комнату
-  login <room> <password>    - Войти в комнату
-  list                       - Показать файлы комнаты
-  get <filename>             - Показать содержимое файла
-  edit <filename>            - Редактировать файл
-  upload <filename>          - Загрузить файл с ПК
-  share <filename>           - Показать ссылку на файл
-  preview <filename>         - Открыть файл в новой вкладке
-  download <filename>        - Скачать файл
-  logout                     - Выйти из комнаты`);
-          break;
-
-        case 'register':
-          if (args.length < 3) {
-            log('Использование: register <room> <password>');
-            break;
-          }
-          await createRoom(args[1], args[2]);
-          break;
-
-        case 'login':
-          if (args.length < 3) {
-            log('Использование: login <room> <password>');
-            break;
-          }
-          await login(args[1], args[2]);
-          break;
-
-        case 'list':
-          await listFiles();
-          break;
-
-        case 'get':
-          if (args.length < 2) {
-            log('Использование: get <filename>');
-            break;
-          }
-          const fileData = await getFileContent(args[1]);
-          log(`Содержимое файла ${args[1]}:\n${fileData.content}`);
-          break;
-
-        case 'edit':
-          if (args.length < 2) {
-            log('Использование: edit <filename>');
-            break;
-          }
-          const currentFile = await getFileContent(args[1]);
-          let newContent = prompt(`Редактирование файла ${args[1]}.\n\nТекущие данные:\n\n${currentFile.content}\n\nВведите новый текст:`);
-          if (newContent !== null) {
-            await editFile(args[1], newContent);
-          } else {
-            log('Редактирование отменено');
-          }
-          break;
-
-        case 'upload':
-          if (args.length < 2) {
-            log('Использование: upload <filename>');
-            break;
-          }
-          const fileInput = el('fileUploadInput');
-          fileInput.onchange = async e => {
-            const file = e.target.files[0];
-            if (!file) {
-              log('Файл не выбран');
-              return;
-            }
-            if (file.name !== args[1]) {
-              log(`Выбранный файл имеет имя "${file.name}", а ожидается "${args[1]}"`);
-              return;
-            }
-            await uploadFile(file.name, file);
-            fileInput.value = '';
-          };
-          fileInput.click();
-          break;
-
-        case 'share':
-          if (args.length < 2) {
-            log('Использование: share <filename>');
-            break;
-          }
-          shareFile(args[1]);
-          break;
-
-        case 'preview':
-          if (args.length < 2) {
-            log('Использование: preview <filename>');
-            break;
-          }
-          previewFile(args[1]);
-          break;
-
-        case 'download':
-          if (args.length < 2) {
-            log('Использование: download <filename>');
-            break;
-          }
-          downloadFile(args[1]);
-          break;
-
-        case 'logout':
-          session = { room: null, password: null };
-          log('Выход выполнен');
-          break;
-
-        default:
-          log('Неизвестная команда. help - список команд');
-          break;
-      }
-    } catch (e) {
-      log(`Ошибка: ${e.message}`);
-    }
-  }
-
-  log("Консоль готова. Введите help для списка команд.");
+})();
 </script>
-
 </body>
 </html>
