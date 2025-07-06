@@ -377,29 +377,6 @@
     log('Пользователь вышел из комнаты');
   };
 
-  // --- Загрузка файлов ---
-  btnUpload.onclick = async () => {
-    if (!currentRoom) {
-      alert('Сначала войдите в комнату');
-      return;
-    }
-    const files = fileInput.files;
-    if (!files.length) {
-      alert('Выберите файлы для загрузки');
-      return;
-    }
-    try {
-      for (const file of files) {
-        await uploadFileToRoom(file, currentRoom);
-      }
-      fileInput.value = '';
-      await loadRoomFiles(currentRoom);
-      alert('Файлы загружены успешно');
-    } catch (e) {
-      alert('Ошибка загрузки: ' + e.message);
-    }
-  };
-
   // --- Автовход если сессия сохранена ---
   window.onload = async () => {
     const savedRoom = localStorage.getItem('currentRoom');
