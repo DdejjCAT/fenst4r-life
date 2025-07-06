@@ -89,10 +89,11 @@ export async function handler(event) {
         let shortlinks = {};
         try {
           const file = await gh('rooms/shortlinks.json');
-          shortlinks = JSON.parse(Buffer.from(file.content, 'base64').toString());
+          const decoded = Buffer.from(file.content, 'base64').toString();
+          shortlinks = JSON.parse(decoded);
         } catch (e) {
           if (!e.message.includes('404')) {
-            throw e;
+            return { statusCode: 500, body: JSON.stringify({ error: 'Failed to read shortlinks.json', detail: e.message }) };
           }
         }
 
@@ -109,12 +110,18 @@ export async function handler(event) {
           sha = existing.sha;
         } catch {}
 
-        await gh('rooms/shortlinks.json', 'PUT', {
+        const body = {
           message: `Add shared link for ${fileName} in ${room}`,
           content: Buffer.from(JSON.stringify(shortlinks, null, 2)).toString('base64'),
           branch,
           ...(sha ? { sha } : {}),
-        });
+        };
+
+        try {
+          await gh('rooms/shortlinks.json', 'PUT', body);
+        } catch (e) {
+          return { statusCode: 500, body: JSON.stringify({ error: 'Failed to write shortlinks.json', detail: e.message }) };
+        }
 
         const url = `https://fenst4r.life/api/proxy/rooms/${key}`;
         return {
