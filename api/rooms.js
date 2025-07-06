@@ -83,6 +83,54 @@ export async function handler(event) {
         return { statusCode: 401, body: JSON.stringify({ error: 'Invalid password' }) };
       }
 
+      case 'create_shared_link': {
+        if (!room || !fileName) {
+          return { statusCode: 400, body: JSON.stringify({ error: 'Missing room or fileName' }) };
+        }
+      
+        // Получаем current shortlinks.json
+        let shortlinks = {};
+        try {
+          const file = await gh('rooms/shortlinks.json');
+          shortlinks = JSON.parse(Buffer.from(file.content, 'base64').toString());
+        } catch (e) {
+          // Если файла нет — создаём пустой объект
+          if (!e.message.includes('404')) {
+            throw e;
+          }
+        }
+      
+        // Генерируем уникальный ключ (8 символов, [a-z0-9])
+        let key;
+        do {
+          key = Math.random().toString(36).slice(2, 10);
+        } while (shortlinks[key]);
+      
+        // Добавляем запись
+        shortlinks[key] = { room, filename: fileName };
+      
+        // Получаем sha файла shortlinks.json если он существует (нужно для обновления)
+        let sha = null;
+        try {
+          const existing = await gh('rooms/shortlinks.json');
+          sha = existing.sha;
+        } catch {}
+      
+        // Записываем обновлённый shortlinks.json обратно на GitHub
+        await gh('rooms/shortlinks.json', 'PUT', {
+          message: `Add shared link for ${fileName} in ${room}`,
+          content: Buffer.from(JSON.stringify(shortlinks, null, 2)).toString('base64'),
+          branch,
+          ...(sha ? { sha } : {}),
+        });
+      
+        const url = `https://fenst4r.life/api/proxy/rooms/${key}`;
+        return {
+          statusCode: 200,
+          body: JSON.stringify({ url }),
+        };
+      }
+      
       case 'list': {
         if (!room) {
           return { statusCode: 400, body: JSON.stringify({ error: 'Missing room' }) };
