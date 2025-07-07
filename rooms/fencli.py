@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
 Fenst4r Rooms CLI
+!ВНИМАНИЕ! Пароли сохраняются в НЕЗАШИФРОВАННОМ виде. НЕ ИСПОЛЬЗУЙТЕ СВОИ ОСНОВНЫЕ ПАРОЛИ — Fenst4r
+
 Команды:
   fencli register ROOM
   fencli login ROOM
@@ -16,7 +18,6 @@ Fenst4r Rooms CLI
 import sys, os, json, base64, getpass, requests, pathlib, textwrap
 
 API = "https://fenst4r.life/.netlify/functions/rooms"
-
 session_file = pathlib.Path.home() / ".fencli_session"
 
 def save_session(room, password):
@@ -36,9 +37,9 @@ def clear_session():
 def api(action, **payload):
     payload["action"] = action
     r = requests.post(API, json=payload, timeout=30)
-    if r.status_code == 302:          # download redirect
+    if r.status_code == 302:
         return r.headers["Location"]
-    if r.headers.get("content-type","").startswith("application/json"):
+    if r.headers.get("content-type", "").startswith("application/json"):
         return r.status_code, r.json()
     return r.status_code, {"error": r.text.strip() or r.reason}
 
@@ -93,7 +94,7 @@ def cmd_download(filename):
     if not sess:
         print("Сначала login"); return
     url = api("download", room=sess["room"], fileName=filename)
-    if isinstance(url,str) and url.startswith("http"):
+    if isinstance(url, str) and url.startswith("http"):
         out = pathlib.Path.cwd() / filename
         data = requests.get(url, timeout=60).content
         out.write_bytes(data)
@@ -136,12 +137,12 @@ def main():
         print(textwrap.dedent(__doc__))
         return
     cmd = sys.argv[1]
-    if cmd == "register" and len(sys.argv)>=3: cmd_register(sys.argv[2])
-    elif cmd == "login"   and len(sys.argv)>=3: cmd_login(sys.argv[2])
+    if cmd == "register" and len(sys.argv) >= 3: cmd_register(sys.argv[2])
+    elif cmd == "login"   and len(sys.argv) >= 3: cmd_login(sys.argv[2])
     elif cmd == "list":      cmd_list()
-    elif cmd == "upload" and len(sys.argv)>=3: cmd_upload(sys.argv[2])
-    elif cmd == "download" and len(sys.argv)>=3: cmd_download(sys.argv[2])
-    elif cmd == "share" and len(sys.argv)>=3:    cmd_share(sys.argv[2])
+    elif cmd == "upload" and len(sys.argv) >= 3: cmd_upload(sys.argv[2])
+    elif cmd == "download" and len(sys.argv) >= 3: cmd_download(sys.argv[2])
+    elif cmd == "share" and len(sys.argv) >= 3:    cmd_share(sys.argv[2])
     elif cmd == "logout":    cmd_logout()
     elif cmd == "create_shared_link" and len(sys.argv) >= 3: cmd_create_shared_link(sys.argv[2])
     elif cmd == "get_shared_link" and len(sys.argv) >= 3: cmd_get_shared_link(sys.argv[2])
