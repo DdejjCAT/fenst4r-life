@@ -115,26 +115,47 @@
       align-items: center;
       z-index: 1000;
       padding: 10px;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
     }
 
     .modal {
       background: white;
       border-radius: 15px;
-      max-width: 320px;
+      max-width: 640px;
       width: 100%;
-      padding: 20px 20px 30px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      padding: 20px 30px 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
       position: relative;
-      text-align: center;
+      text-align: left;
       font-family: 'Roboto Slab', serif;
       color: #222;
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      animation: slideUp 0.3s ease forwards;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .modal .close-btn {
       position: absolute;
-      top: 10px;
-      right: 15px;
-      font-size: 22px;
+      top: 12px;
+      right: 18px;
+      font-size: 28px;
       color: #888;
       cursor: pointer;
       font-weight: bold;
@@ -146,85 +167,92 @@
       color: #555;
     }
 
-    .modal .head-container {
-      position: relative;
-      margin: 0 auto 20px;
-      width: 120px;
-      height: 120px;
-      perspective: 700px;
+    .modal .skin-container {
+      flex-shrink: 0;
+      width: 180px;
+      height: 360px;
+      perspective: 900px;
     }
 
-    /* Вращение головы */
-    .head-container img {
-      width: 120px;
-      height: 120px;
+    .modal .skin-container img {
+      width: 180px;
+      height: 360px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      /* поворот влево с наклоном */
       transform-style: preserve-3d;
       transform-origin: center center;
-      transform: rotateY(20deg) rotateX(10deg);
-      border-radius: 15px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transform: rotateY(90deg) rotateX(8deg);
+      background: #fff;
       display: block;
-      margin: 0 auto;
+      user-select: none;
     }
 
-    /* Ник сверху в стиле Minecraft */
+    .modal .info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 20px;
+      user-select: text;
+    }
+
+    /* Ник в стиле Minecraft сверху */
     .minecraft-nick {
-      position: absolute;
-      top: -30px;
-      left: 50%;
-      transform: translateX(-50%);
       font-family: 'Press Start 2P', cursive;
-      font-size: 14px;
+      font-size: 20px;
       color: #0f52ba;
       text-shadow:
-         -1px -1px 0 #fff,
-          1px -1px 0 #fff,
-         -1px 1px 0 #fff,
-          1px 1px 0 #fff;
-      letter-spacing: 2px;
+         -2px -2px 0 #fff,
+          2px -2px 0 #fff,
+         -2px 2px 0 #fff,
+          2px 2px 0 #fff;
+      letter-spacing: 3px;
       user-select: none;
       white-space: nowrap;
+      margin: 0;
     }
 
-    .modal .description {
-      font-size: 0.95rem;
+    .description {
+      font-size: 1rem;
       color: #444;
-      line-height: 1.4;
+      line-height: 1.5;
       white-space: pre-line; /* чтобы \n работали */
     }
 
     /* Мобильная адаптация */
-    @media (max-width: 480px) {
-      h1 {
-        font-size: 2rem;
-      }
-
-      .ip {
-        font-size: 1.5rem;
-      }
-
-      .staff-list {
-        max-width: 100%;
-      }
-
+    @media (max-width: 700px) {
       .modal {
+        flex-direction: column;
         max-width: 90vw;
-        padding: 15px;
+        padding: 20px;
+        height: auto;
       }
 
-      .head-container {
-        width: 100px;
-        height: 100px;
+      .modal .skin-container {
+        width: 140px;
+        height: 280px;
+        margin: 0 auto;
       }
 
-      .head-container img {
-        width: 100px;
-        height: 100px;
+      .modal .skin-container img {
+        width: 140px;
+        height: 280px;
+        transform: rotateY(90deg) rotateX(8deg);
+      }
+
+      .modal .info {
+        margin-top: 20px;
       }
 
       .minecraft-nick {
-        font-size: 12px;
-        top: -24px;
+        font-size: 16px;
+        letter-spacing: 2px;
+        text-align: center;
+      }
+
+      .description {
+        text-align: center;
       }
     }
   </style>
@@ -257,14 +285,16 @@
   </footer>
 
   <!-- Модальное окно -->
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
-      <div class="close-btn" id="modalClose" aria-label="Закрыть">&times;</div>
-      <div class="head-container">
-        <div class="minecraft-nick" id="modalNick"></div>
-        <img src="" alt="Голова Minecraft" id="modalHead" />
+  <div class="modal-overlay" id="modalOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalNick" aria-describedby="modalDesc">
+    <div class="modal">
+      <button class="close-btn" id="modalClose" aria-label="Закрыть">&times;</button>
+      <div class="skin-container">
+        <img src="" alt="Полный скин Minecraft игрока" id="modalSkin" />
       </div>
-      <div class="description" id="modalDesc"></div>
+      <div class="info">
+        <h2 class="minecraft-nick" id="modalNick"></h2>
+        <p class="description" id="modalDesc"></p>
+      </div>
     </div>
   </div>
 
@@ -278,19 +308,19 @@
     const staffData = {
       hoodrich: {
         nick: 'Manzi',
-        headUrl: 'https://minotar.net/helm/Manzi/120.png',
+        skinUrl: 'https://crafatar.com/renders/body/Manzi?size=180&overlay&yaw=270',
         description: `Создатель и хостер проекта,\nпридумал образ, помог с реализацией,\n#fhoodrich11.07.25`
       },
       fenst4r: {
         nick: 'DdejjCAT',
-        headUrl: 'https://minotar.net/helm/DdejjCAT/120.png',
+        skinUrl: 'https://crafatar.com/renders/body/DdejjCAT?size=180&overlay&yaw=270',
         description: `Депрессивный кодер, тех поддержка и тех админ сервера.\nРеализовал механики. Онлайн на постоянке`
       }
     };
 
     const modalOverlay = document.getElementById('modalOverlay');
     const modalNick = document.getElementById('modalNick');
-    const modalHead = document.getElementById('modalHead');
+    const modalSkin = document.getElementById('modalSkin');
     const modalDesc = document.getElementById('modalDesc');
     const modalClose = document.getElementById('modalClose');
 
@@ -299,11 +329,11 @@
         const key = item.getAttribute('data-staff');
         if (staffData[key]) {
           modalNick.textContent = staffData[key].nick;
-          modalHead.src = staffData[key].headUrl;
-          modalHead.alt = `Голова Minecraft игрока ${staffData[key].nick}`;
+          modalSkin.src = staffData[key].skinUrl;
+          modalSkin.alt = `Полный скин Minecraft игрока ${staffData[key].nick}`;
           modalDesc.textContent = staffData[key].description;
           modalOverlay.style.display = 'flex';
-          // Фокус для доступности
+          modalOverlay.setAttribute('aria-hidden', 'false');
           modalClose.focus();
         }
       });
@@ -311,19 +341,20 @@
 
     modalClose.addEventListener('click', () => {
       modalOverlay.style.display = 'none';
+      modalOverlay.setAttribute('aria-hidden', 'true');
     });
 
-    // Закрытие по клику вне модального окна
     modalOverlay.addEventListener('click', (e) => {
       if (e.target === modalOverlay) {
         modalOverlay.style.display = 'none';
+        modalOverlay.setAttribute('aria-hidden', 'true');
       }
     });
 
-    // Закрытие по ESC
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && modalOverlay.style.display === 'flex') {
         modalOverlay.style.display = 'none';
+        modalOverlay.setAttribute('aria-hidden', 'true');
       }
     });
   </script>
