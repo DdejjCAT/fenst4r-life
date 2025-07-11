@@ -63,9 +63,26 @@
 
   const apiTableBody = document.getElementById('api-table-body');
 
-  async function checkApi(api) {
+  async function checkSiteBase(urlBase) {
     try {
-      // Отправляем POST с пустым телом ({}), чтобы избежать 405 или ошибки отсутствия тела
+      const response = await fetch(urlBase, { method: 'HEAD' });
+      if (!response.ok) {
+        return { ok: false, status: response.status, message: `Сайт доступен, но ошибка HTTP: ${response.status}` };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, status: 0, message: 'Сайт недоступен (нет ответа)' };
+    }
+  }
+
+  async function checkApi(api) {
+    const baseUrl = new URL(api.url).origin;
+    const siteCheck = await checkSiteBase(baseUrl);
+    if (!siteCheck.ok) {
+      return siteCheck;
+    }
+
+    try {
       const response = await fetch(api.url, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -79,25 +96,30 @@
       }
 
       if (response.status === 400 || response.status === 500) {
-        // Сервер отвечает ошибкой 400 или 500 — считаем, что API работает (просто данные неправильные)
         return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — нужны особые данные)' };
       }
 
       if (response.status === 200) {
-        // Проверяем, не вернул ли сервер HTML с "page not found" — тогда считаем ошибкой
+        if (!text.trim()) {
+          return { ok: false, status: 200, message: 'Ошибка: Пустой ответ от API' };
+        }
         const lower = text.toLowerCase();
-        if (text.includes('<html') && lower.includes('page not found')) {
-          return { ok: false, status: 200, message: 'Ошибка: вместо API возвращена страница 404' };
+        if (
+          text.includes('<html') ||
+          text.includes('<!doctype html') ||
+          lower.includes('page not found') ||
+          lower.includes('not found') ||
+          lower.includes('error')
+        ) {
+          return { ok: false, status: 200, message: 'Ошибка: вместо API возвращена HTML-страница или сообщение об ошибке' };
         }
         return { ok: true, status: 200, message: 'Работает' };
       }
 
-      // Если 401 — тоже считать ошибкой, т.к. это не просто "неверные данные"
       if (response.status === 401) {
         return { ok: false, status: 401, message: 'Ошибка: Неавторизован (401)' };
       }
 
-      // Для остальных статусов — считаем ошибкой
       return { ok: false, status: response.status, message: `Ошибка: HTTP ${response.status}` };
 
     } catch (e) {
@@ -148,8 +170,6 @@
         tr.appendChild(tdStatus);
         apiTableBody.appendChild(tr);
 
-        // Добавляем дополнительную строку с подробностями (в нашем случае message уже показывает)
-        // Можно расширить при необходимости, сейчас просто дублируем
         const errorRow = createErrorRow(`Статус: ${result.status}\nСообщение: ${result.message}`);
         apiTableBody.appendChild(errorRow);
 
