@@ -86,18 +86,7 @@
     consoleEl.scrollTop = consoleEl.scrollHeight;
   }
 
-  // Дружелюбное отображение ошибок с подстановкой
-  function friendlyErrorMessage(err) {
-    if (!err) return 'Ошибка';
-    const errLower = err.toLowerCase();
-    if (errLower.includes('invalid password')) return 'Неверный пароль!';
-    if (errLower.includes('room not found')) return 'Комната не найдена!';
-    if (errLower.includes('file not found')) return 'Файл не найден!';
-    if (errLower.includes('access denied')) return 'Доступ запрещён!';
-    return err;
-  }
-
-  // Универсальный вызов API
+  // Универсальный вызов API с попыткой парсить JSON всегда
   async function api(action, payload = {}) {
     try {
       const res = await fetch(API, {
@@ -110,20 +99,65 @@
         return res.headers.get('Location');
       }
 
-      const contentType = res.headers.get('content-type') || '';
-
-      // Проверяем JSON игнорируя регистр и возможные параметры charset и т.п.
-      if (/application\/json/i.test(contentType)) {
-        const data = await res.json();
-        return [res.status, data];
-      } else {
+      // Пробуем распарсить JSON вне зависимости от content-type
+      let data;
+      try {
+        data = await res.json();
+      } catch {
         const text = await res.text();
         log('❌ Ошибка: сервер вернул не JSON, а:\n' + text);
         return [res.status, { error: 'Неожиданный ответ от сервера' }];
       }
+
+      return [res.status, data];
+
     } catch (e) {
       return [0, { error: e.message }];
     }
+  }
+
+  // Улучшенная функция для дружелюбных сообщений с парсингом вложенного JSON ошибки
+  function friendlyMessage(data) {
+    if (!data) return 'Ошибка';
+
+    if (data.error) {
+      let errMsg = data.error;
+      try {
+        // Ищем JSON в строке ошибки (начиная с первого '{')
+        const jsonStart = errMsg.indexOf('{');
+        if (jsonStart !== -1) {
+          const jsonStr = errMsg.slice(jsonStart);
+          const nested = JSON.parse(jsonStr);
+          if (nested.message) {
+            errMsg = nested.message;
+          }
+        }
+      } catch {
+        // Игнорируем ошибки парсинга вложенного JSON
+      }
+
+      const errLower = errMsg.toLowerCase();
+      if (errLower.includes('invalid password')) return 'Неверный пароль!';
+      if (errLower.includes('not found')) return 'Не найдено!';
+      if (errLower.includes('access denied')) return 'Доступ запрещён!';
+      return errMsg;
+    }
+
+    if (data.message) {
+      const msgLower = data.message.toLowerCase();
+      if (msgLower.includes('login success')) return 'Вход выполнен';
+      if (msgLower.includes('register success')) return 'Комната успешно создана';
+      if (msgLower.includes('upload success')) return 'Файл успешно загружен';
+      if (msgLower.includes('shared link created')) return 'Ссылка для общего доступа создана';
+      return data.message;
+    }
+
+    if (Array.isArray(data.files)) {
+      if (data.files.length === 0) return 'Нет файлов';
+      return `Найдено файлов: ${data.files.length}`;
+    }
+
+    return 'Ответ получен';
   }
 
   // Обработка команд пользователя
@@ -153,10 +187,8 @@
           const [status, res] = await api('register', { room, password: pass });
           if (status === 200) {
             session = { room, pass };
-            log('Комната создана и вход выполнен');
-          } else {
-            log('❌ ' + friendlyErrorMessage(res.error));
           }
+          log(friendlyMessage(res));
           break;
         }
 
@@ -166,10 +198,8 @@
           const [status, res] = await api('login', { room, password: pass });
           if (status === 200) {
             session = { room, pass };
-            log('Вход выполнен');
-          } else {
-            log('❌ ' + friendlyErrorMessage(res.error));
           }
+          log(friendlyMessage(res));
           break;
         }
 
@@ -183,7 +213,7 @@
               log('Нет файлов');
             }
           } else {
-            log('❌ ' + friendlyErrorMessage(res.error));
+            log('❌ ' + friendlyMessage(res));
           }
           break;
         }
@@ -196,7 +226,7 @@
           if (status === 302) {
             log('Ссылка для скачивания: ' + res);
           } else {
-            log('❌ ' + friendlyErrorMessage(res.error || 'Файл не найден'));
+            log('❌ ' + friendlyMessage(res));
           }
           break;
         }
@@ -212,7 +242,7 @@
           if (newText === null) return;
           const base64 = btoa(unescape(encodeURIComponent(newText)));
           const [st, res] = await api('upload', { room: session.room, fileName: f, base64 });
-          st === 200 ? log('Сохранено') : log('❌ ' + friendlyErrorMessage(res.error));
+          st === 200 ? log('Сохранено') : log('❌ ' + friendlyMessage(res));
           break;
         }
 
@@ -233,7 +263,7 @@
             const arrayBuffer = await file.arrayBuffer();
             const b64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
             const [status, res] = await api('upload', { room: session.room, fileName: fname, base64: b64 });
-            log(status === 200 ? 'Загружено' : '❌ ' + friendlyErrorMessage(res.error));
+            log(status === 200 ? 'Загружено' : '❌ ' + friendlyMessage(res));
           };
           break;
         }
@@ -270,7 +300,7 @@
           if (!session.room) return log('Сначала выполните login');
           if (!args[1]) return log('Укажите имя файла');
           const [status, res] = await api('create_shared_link', { room: session.room, fileName: args[1] });
-          status === 200 ? log('🔗 ' + res.url) : log('❌ ' + friendlyErrorMessage(res.error));
+          status === 200 ? log('🔗 ' + res.url) : log('❌ ' + friendlyMessage(res));
           break;
         }
 
