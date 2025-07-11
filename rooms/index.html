@@ -64,7 +64,6 @@
 
 <h1>Fenst4r Rooms — Консоль</h1>
   
-<!-- ► НОВОЕ — сама надпись ◄ -->
 <p class="notice">!ВНИМАНИЕ! Пароли сохраняются в НЕЗАШИФРОВАННОМ виде. Пожалуйста, НЕ ИСПОЛЬЗУЙТЕ СВОИ ОСНОВНЫЕ ПАРОЛИ — Fenst4r</p>
   
 <div id="console" aria-live="polite" aria-label="Консоль вывода"></div>
@@ -80,11 +79,22 @@
 
   const $ = id => document.getElementById(id);
 
-  // Функция вывода сообщений в консоль с таймстампом и автопрокруткой
+  // Вывод сообщений в консоль с таймстампом и автопрокруткой
   function log(msg) {
     const consoleEl = $('console');
     consoleEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
     consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  // Дружелюбное отображение ошибок с подстановкой
+  function friendlyErrorMessage(err) {
+    if (!err) return 'Ошибка';
+    const errLower = err.toLowerCase();
+    if (errLower.includes('invalid password')) return 'Неверный пароль!';
+    if (errLower.includes('room not found')) return 'Комната не найдена!';
+    if (errLower.includes('file not found')) return 'Файл не найден!';
+    if (errLower.includes('access denied')) return 'Доступ запрещён!';
+    return err;
   }
 
   // Универсальный вызов API
@@ -95,18 +105,18 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ...payload }),
       });
-  
+
       if (res.status === 302) {
         return res.headers.get('Location');
       }
-  
+
       const contentType = res.headers.get('content-type') || '';
-  
-      if (contentType.includes('application/json')) {
+
+      // Проверяем JSON игнорируя регистр и возможные параметры charset и т.п.
+      if (/application\/json/i.test(contentType)) {
         const data = await res.json();
         return [res.status, data];
-        } else {
-        // Если не JSON — выводим полный текст ответа для диагностики
+      } else {
         const text = await res.text();
         log('❌ Ошибка: сервер вернул не JSON, а:\n' + text);
         return [res.status, { error: 'Неожиданный ответ от сервера' }];
@@ -115,7 +125,6 @@
       return [0, { error: e.message }];
     }
   }
-
 
   // Обработка команд пользователя
   async function runCmd() {
@@ -146,7 +155,7 @@
             session = { room, pass };
             log('Комната создана и вход выполнен');
           } else {
-            log('❌ ' + (res.error || 'Ошибка'));
+            log('❌ ' + friendlyErrorMessage(res.error));
           }
           break;
         }
@@ -159,7 +168,7 @@
             session = { room, pass };
             log('Вход выполнен');
           } else {
-            log('❌ ' + (res.error || 'Ошибка'));
+            log('❌ ' + friendlyErrorMessage(res.error));
           }
           break;
         }
@@ -174,7 +183,7 @@
               log('Нет файлов');
             }
           } else {
-            log('❌ ' + (res.error || 'Ошибка'));
+            log('❌ ' + friendlyErrorMessage(res.error));
           }
           break;
         }
@@ -187,7 +196,7 @@
           if (status === 302) {
             log('Ссылка для скачивания: ' + res);
           } else {
-            log('❌ Файл не найден');
+            log('❌ ' + friendlyErrorMessage(res.error || 'Файл не найден'));
           }
           break;
         }
@@ -203,7 +212,7 @@
           if (newText === null) return;
           const base64 = btoa(unescape(encodeURIComponent(newText)));
           const [st, res] = await api('upload', { room: session.room, fileName: f, base64 });
-          st === 200 ? log('Сохранено') : log('❌ ' + (res.error || 'Ошибка'));
+          st === 200 ? log('Сохранено') : log('❌ ' + friendlyErrorMessage(res.error));
           break;
         }
 
@@ -224,13 +233,14 @@
             const arrayBuffer = await file.arrayBuffer();
             const b64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
             const [status, res] = await api('upload', { room: session.room, fileName: fname, base64: b64 });
-            log(status === 200 ? 'Загружено' : '❌ ' + (res.error || 'Ошибка'));
+            log(status === 200 ? 'Загружено' : '❌ ' + friendlyErrorMessage(res.error));
           };
           break;
         }
 
         case 'preview': {
           if (!session.room) return log('Сначала выполните login');
+          if (!args[1]) return log('Укажите имя файла');
           const url = `https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/${session.room}/${args[1]}`;
           window.open(url, '_blank', 'noopener');
           break;
@@ -238,6 +248,7 @@
 
         case 'download': {
           if (!session.room) return log('Сначала выполните login');
+          if (!args[1]) return log('Укажите имя файла');
           const url = `https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/${session.room}/${args[1]}`;
           const a = document.createElement('a');
           a.href = url;
@@ -250,14 +261,16 @@
 
         case 'share_raw': {
           if (!session.room) return log('Сначала выполните login');
+          if (!args[1]) return log('Укажите имя файла');
           log(`https://raw.githubusercontent.com/DdejjCAT/fenst4r-life-rooms/main/rooms/${session.room}/${args[1]}`);
           break;
         }
 
         case 'create_shared': {
           if (!session.room) return log('Сначала выполните login');
+          if (!args[1]) return log('Укажите имя файла');
           const [status, res] = await api('create_shared_link', { room: session.room, fileName: args[1] });
-          status === 200 ? log('🔗 ' + res.url) : log('❌ ' + (res.error || 'Ошибка'));
+          status === 200 ? log('🔗 ' + res.url) : log('❌ ' + friendlyErrorMessage(res.error));
           break;
         }
 
