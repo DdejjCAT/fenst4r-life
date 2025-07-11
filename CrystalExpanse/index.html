@@ -10,8 +10,8 @@
     body {
       margin: 0;
       font-family: 'Roboto Slab', serif;
-      background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
-      color: #1a1a1a;
+      background: linear-gradient(135deg, #b3e5fc 0%, #e1f5fe 100%);
+      color: #0c3c61;
       display: flex;
       flex-direction: column;
       min-height: 100vh;
@@ -26,15 +26,17 @@
     h1 {
       font-size: 3rem;
       margin-bottom: 0.2em;
-      color: #2c3e50;
+      color: #0277bd;
       letter-spacing: 2px;
+      text-shadow: 0 0 8px #81d4fa;
     }
 
     h2 {
       font-size: 1.5rem;
       font-weight: normal;
-      color: #34495e;
+      color: #039be5;
       margin-top: 0;
+      text-shadow: 0 0 6px #b3e5fc;
     }
 
     main {
@@ -50,10 +52,11 @@
     .ip {
       font-size: 2rem;
       font-weight: bold;
-      color: #2980b9;
+      color: #0288d1;
       margin: 30px 0;
       user-select: all;
       cursor: pointer;
+      text-shadow: 0 0 6px #4fc3f7;
     }
 
     .desc {
@@ -68,7 +71,7 @@
       max-width: 300px;
       margin: 0 auto 40px;
       font-size: 1.1rem;
-      color: #2c3e50;
+      color: #01579b;
       list-style: none;
       padding: 0;
     }
@@ -76,14 +79,16 @@
     .staff-list li {
       margin-bottom: 12px;
       padding-left: 8px;
-      border-left: 4px solid #2980b9;
+      border-left: 4px solid #4fc3f7;
       cursor: pointer;
       transition: background-color 0.3s ease;
       border-radius: 6px;
+      color: #01579b;
+      text-shadow: 0 0 4px #81d4fa;
     }
 
     .staff-list li:hover {
-      background-color: #d0e6ff;
+      background-color: #bbdefb;
     }
 
     footer {
@@ -124,16 +129,16 @@
     }
 
     .modal {
-      background: linear-gradient(135deg, #f3f7ff 0%, #d0e6ff 100%);
+      background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
       border-radius: 20px;
       max-width: 480px;
       width: 100%;
       padding: 25px 25px 35px;
-      box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+      box-shadow: 0 14px 40px rgba(3,169,244,0.3);
       position: relative;
       text-align: center;
       font-family: 'Roboto Slab', serif;
-      color: #222;
+      color: #01579b;
       display: flex;
       gap: 30px;
       align-items: flex-start;
@@ -199,12 +204,12 @@
       transform: translateX(-50%);
       font-family: 'Press Start 2P', cursive;
       font-size: 18px;
-      color: #0f52ba;
+      color: #0288d1;
       text-shadow:
-         -2px -2px 0 #fff,
-          2px -2px 0 #fff,
-         -2px 2px 0 #fff,
-          2px 2px 0 #fff;
+         -2px -2px 0 #e1f5fe,
+          2px -2px 0 #e1f5fe,
+         -2px 2px 0 #e1f5fe,
+          2px 2px 0 #e1f5fe;
       letter-spacing: 3px;
       user-select: none;
       white-space: nowrap;
@@ -214,7 +219,7 @@
       font-size: 1rem;
       color: #444;
       line-height: 1.5;
-      white-space: pre-line; /* переносы */
+      white-space: pre-line;
       text-align: left;
     }
 
@@ -229,7 +234,7 @@
     .icons img {
       width: 40px;
       height: 40px;
-      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.2));
+      filter: drop-shadow(0 1px 1px rgba(3,169,244,0.5));
       user-select: none;
     }
 
@@ -238,8 +243,8 @@
       margin-top: 25px;
       font-style: italic;
       font-size: 0.9rem;
-      color: #666;
-      border-top: 1px solid #ccc;
+      color: #0288d1;
+      border-top: 1px solid #81d4fa;
       padding-top: 15px;
       user-select: none;
     }
@@ -339,20 +344,20 @@
         headUrl: 'https://minotar.net/helm/Manzi/130.png',
         description: `Создатель и хостер проекта,\nпридумал образ, помог с реализацией,\nотвечает за хостинг и стабильность сервера.\nВсегда на связи и готов помочь игрокам.\n\nЛюбит крафтить уникальные миры и делиться идеями! 🚀`,
         icons: [
-          {src: 'https://img.icons8.com/ios-filled/50/2980b9/server.png', alt: 'Хостинг сервера'},
-          {src: 'https://img.icons8.com/ios-filled/50/2980b9/idea.png', alt: 'Идеи и креатив'}
+          {src: 'https://img.icons8.com/ios-filled/50/0288d1/server.png', alt: 'Хостинг сервера'},
+          {src: 'https://img.icons8.com/ios-filled/50/0288d1/idea.png', alt: 'Идеи и креатив'}
         ],
-        quote: '“Это ванилла рп, заходите!”'
+        quote: 'Это ванилла рп, заходите!'
       },
       fenst4r: {
         nick: 'DdejjCAT',
         headUrl: 'https://minotar.net/helm/DdejjCAT/130.png',
         description: `Депрессивный кодер, тех поддержка и тех админ сервера.\nРеализовал механики и оптимизацию,\nобеспечивает бесперебойную работу,\nследит за обновлениями и новыми функциями.\n\nВсегда онлайн, чтобы помочь и поддержать игроков! 💻`,
         icons: [
-          {src: 'https://img.icons8.com/ios-filled/50/2980b9/code.png', alt: 'Кодирование'},
-          {src: 'https://img.icons8.com/ios-filled/50/2980b9/customer-support.png', alt: 'Техническая поддержка'}
+          {src: 'https://img.icons8.com/ios-filled/50/0288d1/code.png', alt: 'Кодирование'},
+          {src: 'https://img.icons8.com/ios-filled/50/0288d1/customer-support.png', alt: 'Техническая поддержка'}
         ],
-        quote: '“спасите меня, я в подвале”'
+        quote: 'спасите меня, я в подвале'
       }
     };
 
