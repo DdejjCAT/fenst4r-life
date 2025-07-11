@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Проверка CUSTOM-API fenst4r.life</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #1a002f;
+    color: #eee;
+    margin: 20px;
+  }
+  h1 {
+    color: #ff4fd8;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #2b004a;
+  }
+  th, td {
+    padding: 10px;
+    border: 1px solid #4a0073;
+    text-align: left;
+  }
+  th {
+    background: #4a0073;
+  }
+  .ok {
+    color: #4caf50;
+    font-weight: bold;
+  }
+  .error {
+    color: #f44336;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  pre {
+    background: #3b005e;
+    padding: 10px;
+    border-radius: 5px;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+  <h1>Проверка CUSTOM-API fenst4r.life</h1>
+  <table>
+    <thead>
+      <tr><th>CUSTOM-API функция</th><th>URL</th><th>Статус</th></tr>
+    </thead>
+    <tbody id="api-table-body"></tbody>
+  </table>
+
+<script>
+  const apis = [
+    { name: 'rooms', url: 'https://fenst4r.life/custom-api/rooms.js' }
+  ];
+
+  const apiTableBody = document.getElementById('api-table-body');
+
+  async function checkApi(api) {
+    try {
+      // Отправляем POST с пустым телом ({}), чтобы избежать 405 или ошибки отсутствия тела
+      const response = await fetch(api.url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+      });
+
+      const text = await response.text();
+
+      if (response.status === 404) {
+        return { ok: false, status: 404, message: 'Ошибка: API не найден (404)' };
+      }
+
+      if (response.status === 400 || response.status === 500) {
+        // Сервер отвечает ошибкой 400 или 500 — считаем, что API работает (просто данные неправильные)
+        return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — нужны особые данные)' };
+      }
+
+      if (response.status === 200) {
+        // Проверяем, не вернул ли сервер HTML с "page not found" — тогда считаем ошибкой
+        const lower = text.toLowerCase();
+        if (text.includes('<html') && lower.includes('page not found')) {
+          return { ok: false, status: 200, message: 'Ошибка: вместо API возвращена страница 404' };
+        }
+        return { ok: true, status: 200, message: 'Работает' };
+      }
+
+      // Если 401 — тоже считать ошибкой, т.к. это не просто "неверные данные"
+      if (response.status === 401) {
+        return { ok: false, status: 401, message: 'Ошибка: Неавторизован (401)' };
+      }
+
+      // Для остальных статусов — считаем ошибкой
+      return { ok: false, status: response.status, message: `Ошибка: HTTP ${response.status}` };
+
+    } catch (e) {
+      return { ok: false, status: 0, message: 'Ошибка: Не удалось выполнить запрос' };
+    }
+  }
+
+  function createErrorRow(errorText) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.style.padding = '0';
+    const pre = document.createElement('pre');
+    pre.textContent = errorText || 'Нет подробностей';
+    td.appendChild(pre);
+    tr.appendChild(td);
+    return tr;
+  }
+
+  async function runChecks() {
+    for (const api of apis) {
+      const result = await checkApi(api);
+
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.textContent = api.name;
+      tr.appendChild(tdName);
+
+      const tdUrl = document.createElement('td');
+      const a = document.createElement('a');
+      a.href = api.url;
+      a.textContent = api.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      tdUrl.appendChild(a);
+      tr.appendChild(tdUrl);
+
+      const tdStatus = document.createElement('td');
+      tdStatus.textContent = result.message;
+
+      if (result.ok) {
+        tdStatus.className = 'ok';
+        tr.appendChild(tdStatus);
+        apiTableBody.appendChild(tr);
+      } else {
+        tdStatus.className = 'error';
+        tr.appendChild(tdStatus);
+        apiTableBody.appendChild(tr);
+
+        // Добавляем дополнительную строку с подробностями (в нашем случае message уже показывает)
+        // Можно расширить при необходимости, сейчас просто дублируем
+        const errorRow = createErrorRow(`Статус: ${result.status}\nСообщение: ${result.message}`);
+        apiTableBody.appendChild(errorRow);
+
+        tdStatus.addEventListener('click', () => {
+          errorRow.style.display = errorRow.style.display === 'none' || errorRow.style.display === '' ? 'table-row' : 'none';
+        });
+        errorRow.style.display = 'none';
+      }
+    }
+  }
+
+  runChecks();
+</script>
+</body>
+</html>
