@@ -126,16 +126,16 @@
     .modal {
       background: white;
       border-radius: 15px;
-      max-width: 640px;
+      max-width: 400px;
       width: 100%;
-      padding: 20px 30px 30px;
+      padding: 20px 20px 30px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.25);
       position: relative;
-      text-align: left;
+      text-align: center;
       font-family: 'Roboto Slab', serif;
       color: #222;
       display: flex;
-      gap: 30px;
+      gap: 25px;
       align-items: center;
       animation: slideUp 0.3s ease forwards;
     }
@@ -167,91 +167,78 @@
       color: #555;
     }
 
-    .modal .skin-container {
+    .modal .head-container {
       flex-shrink: 0;
-      width: 180px;
-      height: 360px;
-      perspective: 900px;
+      position: relative;
+      width: 120px;
+      height: 120px;
     }
 
-    .modal .skin-container img {
-      width: 180px;
-      height: 360px;
-      border-radius: 20px;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
-      /* поворот влево с наклоном */
+    .modal .head-container img {
+      width: 120px;
+      height: 120px;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      display: block;
+      margin: 0 auto;
       transform-style: preserve-3d;
       transform-origin: center center;
-      transform: rotateY(90deg) rotateX(8deg);
-      background: #fff;
-      display: block;
-      user-select: none;
+      transform: rotateY(20deg) rotateX(10deg);
     }
 
-    .modal .info {
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 20px;
-      user-select: text;
-    }
-
-    /* Ник в стиле Minecraft сверху */
+    /* Ник сверху в стиле Minecraft */
     .minecraft-nick {
+      position: absolute;
+      top: -30px;
+      left: 50%;
+      transform: translateX(-50%);
       font-family: 'Press Start 2P', cursive;
-      font-size: 20px;
+      font-size: 14px;
       color: #0f52ba;
       text-shadow:
-         -2px -2px 0 #fff,
-          2px -2px 0 #fff,
-         -2px 2px 0 #fff,
-          2px 2px 0 #fff;
-      letter-spacing: 3px;
+         -1px -1px 0 #fff,
+          1px -1px 0 #fff,
+         -1px 1px 0 #fff,
+          1px 1px 0 #fff;
+      letter-spacing: 2px;
       user-select: none;
       white-space: nowrap;
-      margin: 0;
     }
 
-    .description {
+    .modal .description {
       font-size: 1rem;
       color: #444;
       line-height: 1.5;
       white-space: pre-line; /* чтобы \n работали */
+      text-align: left;
     }
 
     /* Мобильная адаптация */
-    @media (max-width: 700px) {
+    @media (max-width: 480px) {
       .modal {
         flex-direction: column;
         max-width: 90vw;
-        padding: 20px;
-        height: auto;
+        padding: 15px;
       }
 
-      .modal .skin-container {
-        width: 140px;
-        height: 280px;
-        margin: 0 auto;
+      .head-container {
+        width: 100px;
+        height: 100px;
+        margin-bottom: 15px;
       }
 
-      .modal .skin-container img {
-        width: 140px;
-        height: 280px;
-        transform: rotateY(90deg) rotateX(8deg);
-      }
-
-      .modal .info {
-        margin-top: 20px;
+      .head-container img {
+        width: 100px;
+        height: 100px;
+        transform: rotateY(20deg) rotateX(10deg);
       }
 
       .minecraft-nick {
-        font-size: 16px;
-        letter-spacing: 2px;
-        text-align: center;
+        font-size: 12px;
+        top: -24px;
       }
 
-      .description {
+      .modal .description {
         text-align: center;
       }
     }
@@ -287,14 +274,12 @@
   <!-- Модальное окно -->
   <div class="modal-overlay" id="modalOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalNick" aria-describedby="modalDesc">
     <div class="modal">
+      <div class="head-container">
+        <div class="minecraft-nick" id="modalNick"></div>
+        <img src="" alt="Голова Minecraft" id="modalHead" />
+      </div>
+      <div class="description" id="modalDesc"></div>
       <button class="close-btn" id="modalClose" aria-label="Закрыть">&times;</button>
-      <div class="skin-container">
-        <img src="" alt="Полный скин Minecraft игрока" id="modalSkin" />
-      </div>
-      <div class="info">
-        <h2 class="minecraft-nick" id="modalNick"></h2>
-        <p class="description" id="modalDesc"></p>
-      </div>
     </div>
   </div>
 
@@ -308,19 +293,19 @@
     const staffData = {
       hoodrich: {
         nick: 'Manzi',
-        skinUrl: 'https://crafatar.com/renders/body/Manzi?size=180&overlay&yaw=270',
+        headUrl: 'https://minotar.net/helm/Manzi/120.png',
         description: `Создатель и хостер проекта,\nпридумал образ, помог с реализацией,\n#fhoodrich11.07.25`
       },
       fenst4r: {
         nick: 'DdejjCAT',
-        skinUrl: 'https://crafatar.com/renders/body/DdejjCAT?size=180&overlay&yaw=270',
+        headUrl: 'https://minotar.net/helm/DdejjCAT/120.png',
         description: `Депрессивный кодер, тех поддержка и тех админ сервера.\nРеализовал механики. Онлайн на постоянке`
       }
     };
 
     const modalOverlay = document.getElementById('modalOverlay');
     const modalNick = document.getElementById('modalNick');
-    const modalSkin = document.getElementById('modalSkin');
+    const modalHead = document.getElementById('modalHead');
     const modalDesc = document.getElementById('modalDesc');
     const modalClose = document.getElementById('modalClose');
 
@@ -329,8 +314,8 @@
         const key = item.getAttribute('data-staff');
         if (staffData[key]) {
           modalNick.textContent = staffData[key].nick;
-          modalSkin.src = staffData[key].skinUrl;
-          modalSkin.alt = `Полный скин Minecraft игрока ${staffData[key].nick}`;
+          modalHead.src = staffData[key].headUrl;
+          modalHead.alt = `Голова Minecraft игрока ${staffData[key].nick}`;
           modalDesc.textContent = staffData[key].description;
           modalOverlay.style.display = 'flex';
           modalOverlay.setAttribute('aria-hidden', 'false');
