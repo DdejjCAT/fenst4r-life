@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSGORuns — Fake Casino</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0f0f0f;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    header {
+      background: #111;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #222;
+    }
+    .balance {
+      background: #1d1d1d;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+    }
+    nav {
+      background: #141414;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 10px;
+    }
+    nav a {
+      color: #ccc;
+      text-decoration: none;
+      padding: 8px 16px;
+      background: #222;
+      border-radius: 6px;
+    }
+    nav a:hover {
+      background: #00c851;
+      color: #000;
+    }
+    .rocket-container, .slots-container, .mines-container, .payment-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 40px;
+    }
+    .multiplier {
+      font-size: 64px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      color: lime;
+    }
+    .rocket {
+      width: 100px;
+      transition: transform 0.1s linear;
+    }
+    .btn {
+      padding: 12px 30px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #00c851;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 30px;
+    }
+    .btn:disabled {
+      background: gray;
+    }
+    .slots-grid {
+      display: flex;
+      gap: 10px;
+      font-size: 48px;
+    }
+    .mines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 60px);
+      gap: 10px;
+    }
+    .mines-grid button {
+      width: 60px;
+      height: 60px;
+      font-size: 20px;
+      background: #1a1a1a;
+      color: #fff;
+      border: 2px solid #333;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .payment-container input {
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 4px;
+    }
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CSGORuns</h1>
+    <div class="balance">Balance: $<span id="balance">1000.00</span></div>
+  </header>
+
+  <nav>
+    <a href="#" onclick="showMode('rocket')">🚀 Rocket</a>
+    <a href="#" onclick="showMode('slots')">🎰 Slots</a>
+    <a href="#" onclick="showMode('mines')">💣 Mines</a>
+    <a href="#" onclick="showMode('payment')">💳 Пополнение</a>
+  </nav>
+
+  <div class="rocket-container" id="rocket">
+    <div class="multiplier" id="multiplier">x1.00</div>
+    <img src="https://i.imgur.com/w5zR6G4.png" class="rocket" id="rocketImg" />
+    <button class="btn" id="cashoutBtn">🚀 Cash Out</button>
+  </div>
+
+  <div class="slots-container" id="slots">
+    <div class="slots-grid" id="slotsGrid">🍒 🍋 🍇</div>
+    <button class="btn" onclick="spinSlots()">Spin</button>
+  </div>
+
+  <div class="mines-container" id="mines">
+    <div class="mines-grid" id="minesGrid"></div>
+  </div>
+
+  <div class="payment-container" id="payment">
+    <h2>Пополнение через Систему Медленных Платежей</h2>
+    <input type="number" placeholder="Сумма" id="paymentAmount">
+    <button class="btn" onclick="fakePayment()">Отправить</button>
+    <div id="paymentStatus"></div>
+  </div>
+
+  <footer>
+    Система Медленных Платежей подключена | Только демо-режим
+  </footer>
+
+  <script>
+    let modeElements = {
+      rocket: document.getElementById('rocket'),
+      slots: document.getElementById('slots'),
+      mines: document.getElementById('mines'),
+      payment: document.getElementById('payment')
+    };
+
+    function showMode(mode) {
+      Object.values(modeElements).forEach(el => el.style.display = 'none');
+      modeElements[mode].style.display = 'flex';
+    }
+
+    // Rocket Game
+    let multiplier = 1.0;
+    let crashed = false;
+    let interval;
+    let balance = 1000.00;
+    const cashoutBtn = document.getElementById('cashoutBtn');
+    const multiplierDisplay = document.getElementById('multiplier');
+    const rocketImg = document.getElementById('rocketImg');
+    const balanceDisplay = document.getElementById('balance');
+
+    function startCrash() {
+      multiplier = 1.0;
+      crashed = false;
+      interval = setInterval(() => {
+        if (crashed) return;
+        multiplier += Math.random() * 0.05;
+        multiplier = Math.round(multiplier * 100) / 100;
+        multiplierDisplay.textContent = `x${multiplier.toFixed(2)}`;
+        rocketImg.style.transform = `translateY(-${multiplier * 10}px)`;
+        if (multiplier >= crashPoint) {
+          clearInterval(interval);
+          multiplierDisplay.textContent += ' 💥';
+          cashoutBtn.disabled = true;
+          crashed = true;
+        }
+      }, 100);
+    }
+
+    const crashPoint = parseFloat((Math.random() * 4 + 1).toFixed(2));
+    startCrash();
+
+    cashoutBtn.addEventListener('click', () => {
+      if (!crashed) {
+        clearInterval(interval);
+        const profit = 10 * multiplier;
+        balance += profit;
+        balanceDisplay.textContent = balance.toFixed(2);
+        multiplierDisplay.textContent += ' ✅';
+        cashoutBtn.disabled = true;
+      }
+    });
+
+    // Slots
+    function spinSlots() {
+      const symbols = ['🍒', '🍋', '🍇', '🍉', '🔔', '⭐'];
+      const grid = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
+      document.getElementById('slotsGrid').textContent = grid.join(' ');
+    }
+
+    // Mines
+    function initMines() {
+      const grid = document.getElementById('minesGrid');
+      grid.innerHTML = '';
+      const mines = new Set();
+      while (mines.size < 5) mines.add(Math.floor(Math.random() * 25));
+      for (let i = 0; i < 25; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = '?';
+        btn.onclick = () => {
+          if (mines.has(i)) {
+            btn.textContent = '💣';
+            btn.style.background = 'red';
+          } else {
+            btn.textContent = '✅';
+            btn.disabled = true;
+          }
+        }
+        grid.appendChild(btn);
+      }
+    }
+    initMines();
+
+    // Fake Payment
+    function fakePayment() {
+      const amount = parseFloat(document.getElementById('paymentAmount').value);
+      const status = document.getElementById('paymentStatus');
+      if (isNaN(amount) || amount <= 0) {
+        status.textContent = 'Ошибка: укажите корректную сумму.';
+        return;
+      }
+      status.textContent = 'Ожидание подтверждения...';
+      setTimeout(() => {
+        balance += amount;
+        balanceDisplay.textContent = balance.toFixed(2);
+        status.textContent = '✅ Пополнение успешно через СМП';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
