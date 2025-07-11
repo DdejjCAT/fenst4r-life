@@ -74,19 +74,18 @@
 
 <script>
   const API = '/.netlify/functions/rooms';
+  const PROXY_API = '/api/proxy/download';
 
   let session = { room: null, pass: null };
 
   const $ = id => document.getElementById(id);
 
-  // Вывод сообщений в консоль с таймстампом и автопрокруткой
   function log(msg) {
     const consoleEl = $('console');
     consoleEl.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`;
     consoleEl.scrollTop = consoleEl.scrollHeight;
   }
 
-  // Универсальный вызов API с попыткой парсить JSON всегда
   async function api(action, payload = {}) {
     try {
       const res = await fetch(API, {
@@ -99,7 +98,6 @@
         return res.headers.get('Location');
       }
 
-      // Пробуем распарсить JSON вне зависимости от content-type
       let data;
       try {
         data = await res.json();
@@ -116,14 +114,12 @@
     }
   }
 
-  // Улучшенная функция для дружелюбных сообщений с парсингом вложенного JSON ошибки
   function friendlyMessage(data) {
     if (!data) return 'Ошибка';
 
     if (data.error) {
       let errMsg = data.error;
       try {
-        // Ищем JSON в строке ошибки (начиная с первого '{')
         const jsonStart = errMsg.indexOf('{');
         if (jsonStart !== -1) {
           const jsonStr = errMsg.slice(jsonStart);
@@ -132,9 +128,7 @@
             errMsg = nested.message;
           }
         }
-      } catch {
-        // Игнорируем ошибки парсинга вложенного JSON
-      }
+      } catch {}
 
       const errLower = errMsg.toLowerCase();
       if (errLower.includes('invalid password')) return 'Неверный пароль!';
@@ -160,7 +154,32 @@
     return 'Ответ получен';
   }
 
-  // Обработка команд пользователя
+  // Функция скачивания файла через proxy, decode base64 и триггер скачивания
+  async function downloadFileFromProxy(key, filename) {
+    const res = await fetch(`${PROXY_API}/${encodeURIComponent(key)}`);
+    if (!res.ok) throw new Error('Ошибка загрузки файла: ' + res.status);
+    const b64 = await res.text();
+
+    // decode base64 -> Uint8Array
+    const byteCharacters = atob(b64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray]);
+
+    // Создаём временную ссылку и кликаем для скачивания
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   async function runCmd() {
     const inp = $('cmd');
     const args = inp.value.trim().split(' ');
@@ -185,9 +204,7 @@
           if (args.length < 3) return log('Использование: register room pass');
           const [, room, pass] = args;
           const [status, res] = await api('register', { room, password: pass });
-          if (status === 200) {
-            session = { room, pass };
-          }
+          if (status === 200) session = { room, pass };
           log(friendlyMessage(res));
           break;
         }
@@ -196,9 +213,7 @@
           if (args.length < 3) return log('Использование: login room pass');
           const [, room, pass] = args;
           const [status, res] = await api('login', { room, password: pass });
-          if (status === 200) {
-            session = { room, pass };
-          }
+          if (status === 200) session = { room, pass };
           log(friendlyMessage(res));
           break;
         }
@@ -222,11 +237,13 @@
           if (!session.room) return log('Сначала выполните login');
           const f = args[1];
           if (!f) return log('Укажите имя файла');
-          const [status, res] = await api('download', { room: session.room, fileName: f });
-          if (status === 302) {
-            log('Ссылка для скачивания: ' + res);
-          } else {
-            log('❌ ' + friendlyMessage(res));
+
+          try {
+            // Используем имя файла как ключ (или сделай маппинг, если нужно)
+            await downloadFileFromProxy(f, f);
+            log('Файл скачан через proxy');
+          } catch (e) {
+            log('❌ Ошибка загрузки через proxy: ' + e.message);
           }
           break;
         }
@@ -317,7 +334,6 @@
     }
   }
 
-  // Автоматическая обработка shared ссылок вида #nick в URL
   (async () => {
     const nick = location.hash.slice(1);
     if (nick) {
