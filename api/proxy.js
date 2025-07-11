@@ -12,21 +12,26 @@ async function ghGetFile(path) {
       Accept: 'application/vnd.github.v3+json',
     },
   });
-  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`GitHub API ${res.status}: ${text}`);
+  }
   return res.json();
 }
 
 exports.handler = async function(event) {
   try {
-    // URL: /api/proxy/{mode}/{key}
-    const parts = event.path.split('/');
+    const parts = event.path.split('/').filter(Boolean);
+    // Пример parts: ['api','proxy','download','key'] или ['api','proxy','rooms','key']
+
     if (parts.length < 4) {
       return { statusCode: 400, body: 'Bad request' };
     }
-    const mode = parts[2]; // rooms или download
-    const key = parts[3];
 
-    // Получаем shortlinks.json
+    const mode = parts[2]; // 'download' или 'rooms' или иное
+    const key = decodeURIComponent(parts[3]);
+
+    // Загружаем shortlinks.json из репо
     const shortlinksFile = await ghGetFile('rooms/shortlinks.json');
     const shortlinksJSON = Buffer.from(shortlinksFile.content, 'base64').toString('utf-8');
     const shortlinks = JSON.parse(shortlinksJSON);
@@ -36,10 +41,20 @@ exports.handler = async function(event) {
       return { statusCode: 404, body: 'Link not found' };
     }
 
-    // Получаем файл из GitHub raw
-    const fileRes = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${branch}/rooms/${info.room}/${info.filename}`);
+    // Сформируем путь к файлу в репозитории
+    const filePath = `rooms/${info.room}/${info.filename}`;
+
+    // Получаем файл через GitHub API (raw содержимое), используя API, чтобы избежать проблем с приватностью
+    const fileRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+      headers: {
+        Authorization: `token ${githubToken}`,
+        Accept: 'application/vnd.github.v3.raw'  // Получаем именно raw содержимое
+      }
+    });
+
     if (!fileRes.ok) {
-      return { statusCode: 502, body: 'Error fetching file from GitHub' };
+      const text = await fileRes.text();
+      return { statusCode: 502, body: `Error fetching file from GitHub: ${fileRes.status} - ${text}` };
     }
 
     const contentType = fileRes.headers.get('content-type') || 'application/octet-stream';
@@ -59,7 +74,11 @@ exports.handler = async function(event) {
       body: buffer.toString('base64'),
       isBase64Encoded: true,
     };
+
   } catch (e) {
-    return { statusCode: 500, body: e.message };
+    return {
+      statusCode: 500,
+      body: e.message,
+    };
   }
 };
