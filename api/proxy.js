@@ -22,16 +22,15 @@ async function ghGetFile(path) {
 exports.handler = async function(event) {
   try {
     const parts = event.path.split('/').filter(Boolean);
-    // Пример parts: ['api','proxy','download','key'] или ['api','proxy','rooms','key']
-
+    // Ожидается: ['api','proxy','download','key']
     if (parts.length < 4) {
       return { statusCode: 400, body: 'Bad request' };
     }
 
-    const mode = parts[2]; // 'download' или 'rooms' или иное
+    const mode = parts[2]; // например, 'download'
     const key = decodeURIComponent(parts[3]);
 
-    // Загружаем shortlinks.json из репо
+    // Получаем shortlinks.json из репозитория
     const shortlinksFile = await ghGetFile('rooms/shortlinks.json');
     const shortlinksJSON = Buffer.from(shortlinksFile.content, 'base64').toString('utf-8');
     const shortlinks = JSON.parse(shortlinksJSON);
@@ -41,38 +40,14 @@ exports.handler = async function(event) {
       return { statusCode: 404, body: 'Link not found' };
     }
 
-    // Сформируем путь к файлу в репозитории
-    const filePath = `rooms/${info.room}/${info.filename}`;
+    // Формируем прямую ссылку на GitHub raw по нужному формату
+    const url = `https://github.com/${owner}/${repo}/raw/refs/heads/${branch}/rooms/${info.room}/${encodeURIComponent(info.filename)}`;
 
-    // Получаем файл через GitHub API (raw содержимое), используя API, чтобы избежать проблем с приватностью
-    const fileRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-      headers: {
-        Authorization: `token ${githubToken}`,
-        Accept: 'application/vnd.github.v3.raw'  // Получаем именно raw содержимое
-      }
-    });
-
-    if (!fileRes.ok) {
-      const text = await fileRes.text();
-      return { statusCode: 502, body: `Error fetching file from GitHub: ${fileRes.status} - ${text}` };
-    }
-
-    const contentType = fileRes.headers.get('content-type') || 'application/octet-stream';
-    const buffer = await fileRes.buffer();
-
-    const headers = {
-      'Content-Type': contentType,
-    };
-
-    if (mode === 'download') {
-      headers['Content-Disposition'] = `attachment; filename="${info.filename}"`;
-    }
-
+    // Возвращаем ссылку в JSON
     return {
       statusCode: 200,
-      headers,
-      body: buffer.toString('base64'),
-      isBase64Encoded: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
     };
 
   } catch (e) {
