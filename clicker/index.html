@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRClicker — Hardcore Edition</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      transition: background-color 2s;
+      user-select: none;
+      cursor: url('cursor.cur'), auto;
+      background-color: black;
+    }
+    #clickBtn, #notClickBtn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      font-size: 1.5rem;
+      border: none;
+      user-select: none;
+      z-index: 100;
+      transition: all 0.2s;
+    }
+    #clickBtn {
+      width: 150px;
+      height: 150px;
+      background: #7f00ff;
+      color: white;
+      box-shadow: 0 0 20px #b347ff;
+      cursor: pointer;
+      animation: glowPulse 2s infinite;
+    }
+    #clickBtn:active {
+      transform: translate(-50%, -50%) scale(0.9);
+      box-shadow: 0 0 10px #ff00ff;
+    }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 20px #b347ff; transform: translate(-50%, -50%) scale(1); }
+      50% { box-shadow: 0 0 40px #df6aff; transform: translate(-50%, -50%) scale(1.05); }
+    }
+    #notClickBtn {
+      width: 180px;
+      height: 180px;
+      background: white;
+      color: black;
+      font-weight: bold;
+      font-size: 2rem;
+      box-shadow: 0 0 30px #fff;
+      display: none;
+      z-index: 1000;
+    }
+    #points, #clicks, #effectTimer, #gameTimer, #msg {
+      position: absolute;
+      left: 20px;
+      font-size: 1.2rem;
+      user-select: none;
+      color: white;
+    }
+    #points { top: 20px; }
+    #clicks { top: 50px; }
+    #effectTimer { top: 80px; }
+    #gameTimer { top: 110px; }
+    #msg { bottom: 20px; left: 50%; transform: translateX(-50%); text-align: center; }
+    #player {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: #222;
+      border: 2px solid #7f00ff;
+      padding: 10px;
+      border-radius: 10px;
+      color: white;
+      display: none;
+    }
+    #trackName { font-weight: bold; color: #b347ff; }
+    #endMenu {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 40px;
+      border-radius: 20px;
+      color: white;
+      border: 2px solid #fff;
+      z-index: 10000;
+      animation: fadeIn 2s ease-in-out;
+      text-align: center;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .glitch {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: white;
+      opacity: 0.05;
+      mix-blend-mode: difference;
+      pointer-events: none;
+      animation: glitchAnim 0.1s infinite;
+      z-index: 10001;
+    }
+    @keyframes glitchAnim {
+      0% { transform: translate(0, 0); }
+      50% { transform: translate(10px, -10px); }
+      100% { transform: translate(-10px, 10px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="points">Очки: 0</div>
+  <div id="clicks">Клики: 0 / 1400</div>
+  <div id="effectTimer">Следующий эффект через: 15</div>
+  <div id="gameTimer">Время игры: 0 сек</div>
+  <div id="msg"></div>
+  <button id="clickBtn">Клик!</button>
+  <button id="notClickBtn">НЕ НАЖИМАЙ</button>
+  <div id="player">
+    <div id="trackName">Трек: -</div>
+    <button id="playPauseBtn">▶️ / ⏸️</button>
+    <input type="range" id="progress" min="0" max="100" value="0" />
+  </div>
+  <div id="endMenu">
+    <h1>Это конец?</h1>
+    <p>Вы прошли игру!</p>
+    <button onclick="location.reload()">Заново</button>
+  </div>
+  <audio id="bgMusic" preload="auto" loop></audio>
+  <audio id="tvAudio" src="tv.mp3"></audio>
+  <script>
+    const musicList = [
+      { name: 'Monday Theme', url: '1.mp3', bg: '#1a1a40' },
+      { name: 'Tuesday Theme', url: '2.mp3', bg: '#401a1a' },
+      { name: 'Wednesday Theme', url: '3.mp3', bg: '#1a4033' },
+      { name: 'Thursday Theme', url: '4.mp3', bg: '#33401a' },
+      { name: 'Friday Theme', url: '5.mp3', bg: '#40331a' },
+      { name: 'Saturday Theme', url: '6.mp3', bg: '#1a3340' },
+      { name: 'Sunday Theme', url: '7.mp3', bg: '#3b1a40' }
+    ];
+
+    let state = {
+      clicks: 0,
+      goal: 1400,
+      effectTimer: 15,
+      gameSeconds: 0,
+      trackIndex: 0,
+      interval: null,
+      stopped: false,
+      started: false
+    };
+
+    const clickBtn = document.getElementById('clickBtn');
+    const notClickBtn = document.getElementById('notClickBtn');
+    const pointsEl = document.getElementById('points');
+    const clicksEl = document.getElementById('clicks');
+    const effectTimerEl = document.getElementById('effectTimer');
+    const gameTimerEl = document.getElementById('gameTimer');
+    const msg = document.getElementById('msg');
+    const bgMusic = document.getElementById('bgMusic');
+    const tvAudio = document.getElementById('tvAudio');
+    const trackName = document.getElementById('trackName');
+    const progress = document.getElementById('progress');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const endMenu = document.getElementById('endMenu');
+    const player = document.getElementById('player');
+
+    function loadProgress() {
+      const cookies = document.cookie.split(';');
+      for (let c of cookies) {
+        let [key, value] = c.trim().split('=');
+        if (key === 'clicks') state.clicks = parseInt(value) || 0;
+        if (key === 'trackIndex') state.trackIndex = parseInt(value) || 0;
+        if (key === 'gameSeconds') state.gameSeconds = parseInt(value) || 0;
+      }
+    }
+
+    function updateDisplay() {
+      pointsEl.textContent = `Очки: ${state.clicks}`;
+      clicksEl.textContent = `Клики: ${state.clicks} / ${state.goal}`;
+      effectTimerEl.textContent = `Следующий эффект через: ${state.effectTimer}`;
+      gameTimerEl.textContent = `Время игры: ${state.gameSeconds} сек`;
+    }
+
+    function loadTrack(i) {
+      if (i < 0 || i >= musicList.length) return;
+      state.trackIndex = i;
+      bgMusic.src = musicList[i].url;
+      bgMusic.play();
+      trackName.textContent = `Трек: ${musicList[i].name}`;
+      document.body.style.backgroundColor = musicList[i].bg;
+    }
+
+    function requestFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+      }
+    }
+
+    bgMusic.addEventListener('timeupdate', () => {
+      if (bgMusic.duration) {
+        progress.value = (bgMusic.currentTime / bgMusic.duration) * 100;
+      }
+    });
+
+    progress.addEventListener('input', () => {
+      bgMusic.currentTime = (progress.value / 100) * bgMusic.duration;
+    });
+
+    playPauseBtn.onclick = () => {
+      if (bgMusic.paused) bgMusic.play();
+      else bgMusic.pause();
+    };
+
+    function runEffect() {
+      if (state.stopped) return;
+      notClickBtn.style.display = 'block';
+      setTimeout(() => {
+        notClickBtn.style.display = 'none';
+      }, 6000);
+    }
+
+    function startGame() {
+      loadTrack(state.trackIndex);
+      player.style.display = 'block';
+      state.interval = setInterval(() => {
+        if (state.stopped) return;
+        state.gameSeconds++;
+        state.effectTimer--;
+        if (state.effectTimer <= 0) {
+          runEffect();
+          state.effectTimer = 15;
+        }
+        updateDisplay();
+      }, 1000);
+    }
+
+    clickBtn.addEventListener('click', () => {
+      if (!state.started) {
+        state.started = true;
+        requestFullscreen();
+        startGame();
+      }
+      if (state.stopped) return;
+      state.clicks++;
+      if (state.clicks % 200 === 0) {
+        const next = (state.trackIndex + 1) % musicList.length;
+        loadTrack(next);
+      }
+      if (state.clicks >= state.goal) {
+        endMenu.style.display = 'block';
+        clickBtn.style.display = 'none';
+        notClickBtn.style.display = 'none';
+      }
+      updateDisplay();
+    });
+
+    notClickBtn.addEventListener('click', () => {
+      state.stopped = true;
+      clearInterval(state.interval);
+      clickBtn.style.display = 'none';
+      notClickBtn.style.display = 'none';
+      player.style.display = 'none';
+      pointsEl.style.display = 'none';
+      clicksEl.style.display = 'none';
+      effectTimerEl.style.display = 'none';
+      gameTimerEl.style.display = 'none';
+      msg.style.display = 'none';
+      bgMusic.pause();
+      tvAudio.volume = 0.1;
+      tvAudio.play();
+      const glitch = document.createElement('div');
+      glitch.className = 'glitch';
+      document.body.appendChild(glitch);
+      const increaseNoise = setInterval(() => {
+        tvAudio.volume = Math.min(1, tvAudio.volume + 0.05);
+      }, 800);
+      tvAudio.onended = () => {
+        clearInterval(increaseNoise);
+        glitch.remove();
+        endMenu.innerHTML = '<h1>Я НАШЁЛ ТЕБЯ</h1><button onclick="location.reload()">Заново</button>';
+        endMenu.style.display = 'block';
+        document.cookie = 'clicks=; max-age=0';
+        document.cookie = 'trackIndex=; max-age=0';
+        document.cookie = 'gameSeconds=; max-age=0';
+      };
+    });
+
+    loadProgress();
+    updateDisplay();
+  </script>
+</body>
+</html>
