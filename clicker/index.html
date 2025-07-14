@@ -267,6 +267,12 @@
       updateDisplay();
     });
 
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault(); // отменяет стандартное поведение (например, прокрутку)
+      }
+    });
+
     notClickBtn.addEventListener('click', () => {
       state.stopped = true;
       clearInterval(state.interval);
@@ -303,3 +309,4 @@
   </script>
 </body>
 </html>
+
