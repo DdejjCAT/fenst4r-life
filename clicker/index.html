@@ -117,6 +117,36 @@
       50% { transform: translate(10px, -10px); }
       100% { transform: translate(-10px, 10px); }
     }
+
+    /* Скример */
+    #screamer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: black center center no-repeat;
+      background-size: cover;
+      z-index: 10002;
+      display: none;
+      animation: screamerFlash 0.2s alternate infinite;
+    }
+
+    @keyframes screamerFlash {
+      0% { filter: brightness(1); }
+      100% { filter: brightness(3); }
+    }
+
+    .shake {
+      animation: shake 0.1s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(5px, 5px); }
+      50% { transform: translate(-5px, -5px); }
+      75% { transform: translate(5px, -5px); }
+    }
   </style>
 </head>
 <body>
@@ -137,17 +167,22 @@
     <p>Вы прошли игру!</p>
     <button onclick="location.reload()">Заново</button>
   </div>
+
   <audio id="bgMusic" preload="auto" loop></audio>
   <audio id="tvAudio" src="tv.mp3"></audio>
+  <audio id="screamSound" src="https://cdn.freesound.org/previews/341/341695_626246-lq.mp3" preload="auto"></audio>
+  <div id="screamer"></div>
+
   <script>
     const musicList = [
-      { name: 'Monday Theme', url: '1.mp3', bg: '#1a1a40' },
-      { name: 'Tuesday Theme', url: '2.mp3', bg: '#401a1a' },
-      { name: 'Wednesday Theme', url: '3.mp3', bg: '#1a4033' },
-      { name: 'Thursday Theme', url: '4.mp3', bg: '#33401a' },
-      { name: 'Friday Theme', url: '5.mp3', bg: '#40331a' },
-      { name: 'Saturday Theme', url: '6.mp3', bg: '#1a3340' },
-      { name: 'Sunday Theme', url: '7.mp3', bg: '#3b1a40' }
+      { name: 'Theme A', url: '1.mp3', bg: '#1a1a40' },
+      { name: 'Theme B', url: '2.mp3', bg: '#401a1a' },
+      { name: 'Theme C', url: '3.mp3', bg: '#1a4033' }
+    ];
+    const screamerImages = [
+      'https://i.imgur.com/wKJ0CXT.jpeg',
+      'https://i.imgur.com/WRGpvvV.jpeg',
+      'https://i.imgur.com/FuZvm4G.jpeg'
     ];
 
     let state = {
@@ -175,6 +210,8 @@
     const playPauseBtn = document.getElementById('playPauseBtn');
     const endMenu = document.getElementById('endMenu');
     const player = document.getElementById('player');
+    const scream = document.getElementById('screamSound');
+    const screamer = document.getElementById('screamer');
 
     function loadProgress() {
       const cookies = document.cookie.split(';');
@@ -267,15 +304,16 @@
       updateDisplay();
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault(); // отменяет стандартное поведение (например, прокрутку)
-      }
-    });
-
     notClickBtn.addEventListener('click', () => {
       state.stopped = true;
       clearInterval(state.interval);
+
+      const img = screamerImages[Math.floor(Math.random() * screamerImages.length)];
+      screamer.style.backgroundImage = `url(${img})`;
+      screamer.style.display = 'block';
+      document.body.classList.add('shake');
+      scream.play();
+
       clickBtn.style.display = 'none';
       notClickBtn.style.display = 'none';
       player.style.display = 'none';
@@ -285,16 +323,20 @@
       gameTimerEl.style.display = 'none';
       msg.style.display = 'none';
       bgMusic.pause();
-      tvAudio.volume = 0.1;
-      tvAudio.play();
+
       const glitch = document.createElement('div');
       glitch.className = 'glitch';
       document.body.appendChild(glitch);
+
       const increaseNoise = setInterval(() => {
         tvAudio.volume = Math.min(1, tvAudio.volume + 0.05);
       }, 800);
+
+      tvAudio.play();
       tvAudio.onended = () => {
         clearInterval(increaseNoise);
+        document.body.classList.remove('shake');
+        screamer.style.display = 'none';
         glitch.remove();
         endMenu.innerHTML = '<h1>Я НАШЁЛ ТЕБЯ</h1><button onclick="location.reload()">Заново</button>';
         endMenu.style.display = 'block';
@@ -306,6 +348,10 @@
 
     loadProgress();
     updateDisplay();
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') e.preventDefault();
+    });
   </script>
 </body>
 </html>
