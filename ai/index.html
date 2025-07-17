@@ -692,7 +692,7 @@
       ? customPromptInput.value.trim()
       : (promptPresets[promptSelect.value] || '');
   
-    const visibleMessage = `Пользователь скинул файл "${file.name}" с содержимым:\n\n${text}`;
+    const visibleMessage = `Пользователь скинул файл "${file.name}" с содержимым:\n\n\`\`\`\n${text}\n\`\`\``;
     const fullPrompt = `${visibleMessage}\n\n${userStylePrompt}`;
   
     appendMessage(visibleMessage, 'user');
