@@ -3,9 +3,17 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>neirost4r — AI чат с историей и кастомным промтом</title>
+<title>neirost4r /text/</title>
 <style>
+  @font-face {
+    font-family: 'Flatiron';
+    src: url('./Flatiron Regular.otf') format('opentype');
+    font-weight: normal;
+    font-style: normal;
+  }
+  
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+  
   body, html {
     margin: 0; padding: 0; height: 100%;
     font-family: 'Inter', sans-serif;
@@ -245,7 +253,49 @@
 </head>
 <body>
 
-<header>neirost4r — AI чат с историей и кастомным промтом</header>
+<header style="font-family: 'Flatiron', sans-serif;">neirost4r /text/</header>
+
+<button
+  style="
+    font-family: 'Flatiron', sans-serif;
+    background-color: #6a5acd;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;@font-face {
+  font-family: 'SanghaKali';
+  src: url('./SanghaKali-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+    font-size: 18px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    box-shadow: 0 4px 10px rgba(106, 90, 205, 0.5);
+  "
+  onclick="window.open('https://fenst4r.life/contact', '_blank')"
+  onmouseenter="this.style.backgroundColor='#7b68ee'"
+  onmouseleave="this.style.backgroundColor='#6a5acd'"
+  >
+    Сайт только появился, в случае проблем с ним обратитесь к администратору сайта (КЛИК)
+  </button>
+
+<script>
+  document.getElementById('support-btn').onclick = function() {
+    // Здесь укажи ссылку на поддержку, например Telegram или почту
+    window.open('https://fenst4r.life/contact', '_blank');
+  };
+
+  // Добавим эффект наведения
+  document.getElementById('support-btn').addEventListener('mouseenter', function() {
+    this.style.backgroundColor = '#7b68ee';
+  });
+  document.getElementById('support-btn').addEventListener('mouseleave', function() {
+    this.style.backgroundColor = '#6a5acd';
+  });
+</script>
+
 
 <main>
   <div id="history">
@@ -261,6 +311,7 @@
       <select id="model-select" title="Выберите модель" aria-label="Выбор модели">
         <option value="openai/gpt-3.5-turbo" selected>GPT-3.5 Turbo (Основная)</option>
         <option value="openai/gpt-4o-mini">GPT-4o-mini</option>
+        <option value="anthropic/claude-3-haiku">Claude 3 Haiku</option>
       </select>
 
       <select id="prompt-select" title="Выберите стиль ответа" aria-label="Выбор стиля ответа">
@@ -290,10 +341,13 @@
   const newChatBtn = document.getElementById('new-chat-btn');
   const promptSelect = document.getElementById('prompt-select');
   const customPromptInput = document.getElementById('custom-prompt');
+  const fileInput = document.getElementById('file-input');
+  const uploadBtn = document.getElementById('upload-file-btn');
 
   let conversation = [];
   let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
   let activeChatIndex = -1;
+  let uploadedFile = null;
 
   function parseCodeBlocks(text) {
     const parts = text.split(/(```[\s\S]*?```)/g);
@@ -472,8 +526,6 @@
     autoResize(promptInput);
   });
 
-  sendBtn.addEventListener('click', () => sendMessage());
-
   promptInput.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled) {
       e.preventDefault();
@@ -481,12 +533,15 @@
     }
   });
 
+  sendBtn.addEventListener('click', () => sendMessage());
+
   newChatBtn.addEventListener('click', () => {
     conversation = [];
     activeChatIndex = -1;
     chatEl.innerHTML = '';
     promptInput.value = '';
     sendBtn.disabled = true;
+    uploadedFile = null;
     promptInput.focus();
   });
 
@@ -494,21 +549,48 @@
     customPromptInput.style.display = promptSelect.value === 'custom' ? 'block' : 'none';
   });
 
-  async function sendMessage() {
-    const userText = promptInput.value.trim();
-    if (!userText) return;
+  uploadBtn.addEventListener('click', () => fileInput.click());
 
-    const promptsMap = {
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const preview = text.length > 3000 ? text.slice(0, 3000) + '\n... (обрезано)' : text;
+
+    const message = `Пользователь скинул файл "${file.name}" с содержимым:\n\`\`\`\n${preview}\n\`\`\``;
+    appendMessage(message, 'user');
+    uploadedFile = { name: file.name, text: preview };
+    promptInput.focus();
+    sendBtn.disabled = false;
+    fileInput.value = '';
+  });
+
+  async function sendMessage() {
+    let userText = promptInput.value.trim();
+    if (!userText && !uploadedFile) return;
+
+    let fullPrompt = '';
+
+    if (uploadedFile) {
+      fullPrompt += `Пользователь скинул файл "${uploadedFile.name}" с содержимым:\n\`\`\`\n${uploadedFile.text}\n\`\`\`\n\n`;
+    }
+
+    const promptPresets = {
       friendly: 'Пожалуйста, используй больше эмодзи в ответе. Отвечай дружелюбно, с юмором и лёгкостью, не будь слишком серьёзной.',
       formal: 'Отвечай официально и кратко, избегай шуток и эмодзи.',
       funny: 'Отвечай весело, с шутками, сленгом и множеством эмодзи.',
     };
 
-    let selectedPrompt = promptSelect.value === 'custom' ? customPromptInput.value.trim() : (promptsMap[promptSelect.value] || '');
-    const finalPrompt = (selectedPrompt + "\n\n" + userText).trim();
+    const selectedPrompt = promptSelect.value === 'custom'
+      ? customPromptInput.value.trim()
+      : (promptPresets[promptSelect.value] || '');
+
+    fullPrompt += selectedPrompt + "\n\n" + userText;
 
     appendMessage(userText, 'user');
-    conversation.push({ role: 'user', content: finalPrompt });
+    conversation.push({ role: 'user', content: fullPrompt });
+    uploadedFile = null;
+
     promptInput.value = '';
     sendBtn.disabled = true;
 
@@ -517,7 +599,10 @@
     try {
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_KEY}`
+        },
         body: JSON.stringify({
           model: modelSelect.value,
           messages: conversation,
@@ -536,24 +621,8 @@
       const lastBotMsg = chatEl.querySelector('.bot:last-child');
       if (lastBotMsg) lastBotMsg.remove();
 
-      let parsedFile = null;
-      if (botText.startsWith('ФАЙЛ:')) {
-        try {
-          parsedFile = JSON.parse(botText.slice(5).trim());
-        } catch {
-          parsedFile = null;
-        }
-      }
-
-      if (parsedFile && parsedFile.name && parsedFile.content) {
-        appendMessage(`Вот файл "${parsedFile.name}":`, 'bot');
-        appendMessage('', 'bot', true, { name: parsedFile.name, content: parsedFile.content, type: parsedFile.type || 'text/plain' });
-        conversation.push({ role: 'assistant', content: botText });
-      } else {
-        appendMessage(botText, 'bot');
-        conversation.push({ role: 'assistant', content: botText });
-      }
-
+      appendMessage(botText, 'bot');
+      conversation.push({ role: 'assistant', content: botText });
       saveHistory();
     } catch (err) {
       const lastBotMsg = chatEl.querySelector('.bot:last-child');
@@ -564,6 +633,7 @@
   renderHistory();
   promptInput.focus();
 </script>
+
 
 </body>
 </html>
