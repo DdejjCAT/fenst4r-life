@@ -1,8 +1,9 @@
 [build]
   functions = "api"
+  publish = "generateImage" # или папка с твоим фронтом
 
 [[redirects]]
-  from = "/api/:name.js"
-  to = "/.netlify/functions/:name"
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
   status = 200
   force = true
