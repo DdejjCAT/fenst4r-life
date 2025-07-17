@@ -9,18 +9,22 @@
   <input id="prompt" placeholder="Введите промпт" />
   <button onclick="generate()">Сгенерировать</button>
   <pre id="log">Логи:</pre>
+  <div id="result"></div>
 
   <script>
     async function generate() {
       const prompt = document.getElementById('prompt').value.trim();
       const log = document.getElementById('log');
+      const result = document.getElementById('result');
+      result.innerHTML = '';
+      log.textContent = '';
 
       if (!prompt) {
-        log.textContent += '\nВведите промпт!';
+        log.textContent = 'Введите промпт!';
         return;
       }
 
-      log.textContent += `\nОтправляем: ${prompt}`;
+      log.textContent = `Отправляем: ${prompt}`;
 
       try {
         const res = await fetch('/.netlify/functions/generateImage', {
@@ -31,10 +35,25 @@
 
         log.textContent += `\nСтатус: ${res.status}`;
 
+        if (!res.ok) {
+          const errText = await res.text();
+          log.textContent += `\nОшибка сервера: ${errText}`;
+          return;
+        }
+
         const data = await res.json();
-        log.textContent += `\nОтвет: ${JSON.stringify(data)}`;
+        log.textContent += `\nОтвет получен`;
+
+        if (data.imageBase64) {
+          const img = document.createElement('img');
+          img.src = 'data:image/png;base64,' + data.imageBase64;
+          img.style.maxWidth = '100%';
+          result.appendChild(img);
+        } else {
+          log.textContent += `\nОтвет: ${JSON.stringify(data)}`;
+        }
       } catch (e) {
-        log.textContent += `\nОшибка: ${e.message}`;
+        log.textContent += `\nОшибка запроса: ${e.message}`;
       }
     }
   </script>
