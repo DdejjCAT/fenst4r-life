@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>FNAF Browser - Улучшенный геймплей</title>
+  <title>FNAF Browser - Полная карта и повороты</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
@@ -163,12 +163,11 @@
     }
     .animatronic {
       position: absolute;
-      width: 120px;
+      width: 140px;
       height: 180px;
       pointer-events: none;
       user-select: none;
       filter: drop-shadow(0 0 15px #0fef00);
-      animation: flickerGlow 1.2s infinite alternate;
       color: #0fef00;
       font-weight: bold;
       text-shadow: 0 0 5px #0fef00;
@@ -180,6 +179,7 @@
       border-radius: 12px;
       background: rgba(0, 50, 0, 0.7);
       user-select: none;
+      transition: transform 0.5s ease;
     }
     @keyframes flickerGlow {
       0% {opacity: 0.9;}
@@ -247,6 +247,7 @@
         <button class="camera-btn" data-cam="2">Камера 2</button>
         <button class="camera-btn" data-cam="3">Камера 3</button>
         <button class="camera-btn" data-cam="4">Камера 4</button>
+        <button class="camera-btn" data-cam="5">Камера 5 (Ресепшен)</button>
       </div>
     </div>
 
@@ -279,24 +280,56 @@
   const screamer = document.getElementById('screamer');
   const winScreen = document.getElementById('win-screen');
 
-  let power = 100; // %
-  let gameTime = 0; // секунд до 360 (6 минут)
+  let power = 100;
+  let gameTime = 0; // секунд (6 минут = 360)
   let leftDoorClosed = false;
   let rightDoorClosed = false;
   let monitorOn = false;
   let currentCamera = '1';
 
-  // Карта движения аниматроников
-  // Пути: массив камер и дверей по порядку, чтобы дойти до охранника
-  // Двери - 'door-left' или 'door-right'
-  // При достижении двери - атака
+  // Карта путей и направление (для поворотов)
+  // Камеры: 1-4 + 5 респ
+  // Для каждого шага указываем камеру/дверь и направление взгляда (left/right/forward)
+  // Если дверь - значит atDoor: true
+  // Пути аниматроников:
+  // Foxy: 5 (респ) -> 1 -> 2 -> door-left
+  // Bonnie: 5 -> 3 -> door-left
+  // Chica: 5 -> 4 -> door-right
+
   const animatronics = [
-    {name: "Foxy", path: ["1", "2", "door-left"], posIndex: 0, atDoor: false, side: "left"},
-    {name: "Bonnie", path: ["3", "door-left"], posIndex: 0, atDoor: false, side: "left"},
-    {name: "Chica", path: ["4", "door-right"], posIndex: 0, atDoor: false, side: "right"}
+    {
+      name: "Foxy",
+      path: [
+        {loc: "5", dir: "forward"},
+        {loc: "1", dir: "right"},
+        {loc: "2", dir: "forward"},
+        {loc: "door-left", dir: "forward", atDoor: true}
+      ],
+      posIndex: 0,
+      side: "left"
+    },
+    {
+      name: "Bonnie",
+      path: [
+        {loc: "5", dir: "forward"},
+        {loc: "3", dir: "left"},
+        {loc: "door-left", dir: "forward", atDoor: true}
+      ],
+      posIndex: 0,
+      side: "left"
+    },
+    {
+      name: "Chica",
+      path: [
+        {loc: "5", dir: "forward"},
+        {loc: "4", dir: "right"},
+        {loc: "door-right", dir: "forward", atDoor: true}
+      ],
+      posIndex: 0,
+      side: "right"
+    }
   ];
 
-  // Обновление UI дверей
   function updateDoors() {
     doorLeftLabel.textContent = `Левая дверь\n(Закрыта: ${leftDoorClosed ? "да" : "нет"})`;
     doorRightLabel.textContent = `Правая дверь\n(Закрыта: ${rightDoorClosed ? "да" : "нет"})`;
@@ -305,36 +338,57 @@
     doorRight.classList.toggle("closed", rightDoorClosed);
   }
 
-  // Отрисовка камеры и аниматроников на ней
+  // Отрисовка камеры и аниматроников с поворотом
   function drawCamera(cam) {
     cameraView.innerHTML = "";
-    cameraLabel.textContent = "Камера " + cam + " - " + cameraName(cam);
+    cameraLabel.textContent = `Камера ${cam} - ${cameraName(cam)}`;
 
     animatronics.forEach(a => {
       if (a.posIndex < a.path.length) {
-        if (a.path[a.posIndex] === cam) {
+        const step = a.path[a.posIndex];
+        if (step.loc === cam) {
           const animEl = document.createElement("div");
           animEl.className = "animatronic";
           animEl.textContent = a.name;
-          // Позиция для камер упрощена
+
+          // Позиции в камерах (примерные)
+          let pos = {top: "50%", left: "50%"};
+          let rotation = 0;
+
           switch(cam) {
             case "1": // Коридор
-              animEl.style.top = "50%";
-              animEl.style.left = a.side === "left" ? "15%" : "70%";
+              pos.top = "50%";
+              pos.left = a.side === "left" ? "15%" : "75%";
               break;
             case "2": // Кухня
-              animEl.style.top = "60%";
-              animEl.style.left = "40%";
+              pos.top = "60%";
+              pos.left = "40%";
               break;
             case "3": // Склад
-              animEl.style.top = "55%";
-              animEl.style.left = "45%";
+              pos.top = "55%";
+              pos.left = "45%";
               break;
             case "4": // Комната охраны
-              animEl.style.top = "50%";
-              animEl.style.left = "50%";
+              pos.top = "50%";
+              pos.left = "50%";
+              break;
+            case "5": // Ресепшен
+              pos.top = "50%";
+              pos.left = a.side === "left" ? "20%" : "75%";
               break;
           }
+
+          // Вращение по направлению взгляда
+          switch(step.dir) {
+            case "left": rotation = -90; break;
+            case "right": rotation = 90; break;
+            case "forward": rotation = 0; break;
+          }
+
+          animEl.style.top = pos.top;
+          animEl.style.left = pos.left;
+          animEl.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
+
           cameraView.appendChild(animEl);
         }
       }
@@ -347,11 +401,11 @@
       case "2": return "Кухня";
       case "3": return "Склад";
       case "4": return "Комната охраны";
+      case "5": return "Ресепшен";
       default: return "";
     }
   }
 
-  // Переключение двери
   function toggleDoor(side) {
     if (side === "left") {
       leftDoorClosed = !leftDoorClosed;
@@ -359,11 +413,9 @@
       rightDoorClosed = !rightDoorClosed;
     }
     updateDoors();
-    // Закрытие двери тратит питание
     if (leftDoorClosed || rightDoorClosed) updatePower(-4);
   }
 
-  // Включение/выключение монитора
   function toggleMonitor() {
     monitorOn = !monitorOn;
     if (monitorOn) {
@@ -378,16 +430,12 @@
     }
   }
 
-  // Обновление питания
   function updatePower(amount) {
     power = Math.max(0, Math.min(100, power + amount));
     powerFill.style.width = power + "%";
   }
 
-  // Обновление времени
   function updateTime() {
-    // Игра длится 6 минут — 360 секунд
-    // Каждая секунда = 1 минута в игре
     let totalMinutes = gameTime;
     let hour = 12 + Math.floor(totalMinutes / 60);
     let minute = totalMinutes % 60;
@@ -399,27 +447,22 @@
     timeDisplay.textContent = `${hour}:${mStr} ${ampm}`;
   }
 
-  // Движение аниматроников по пути
+  // Аниматроники движутся по шагам, очень редко — 8% шанс в секунду
   function moveAnimatronics() {
     animatronics.forEach(a => {
       if (a.posIndex < a.path.length - 1) {
-        // Редкое движение — 10% шанс за секунду (реже чем раньше)
-        if (Math.random() < 0.1) {
+        if (Math.random() < 0.08) {
           a.posIndex++;
-          if (a.path[a.posIndex].startsWith("door")) {
-            a.atDoor = true;
-          } else {
-            a.atDoor = false;
-          }
         }
       }
     });
   }
 
-  // Проверка атаки
+  // Проверяем атаку на двери
   function checkAttack() {
     for (const a of animatronics) {
-      if (a.atDoor) {
+      const step = a.path[a.posIndex];
+      if (step.atDoor) {
         if (a.side === "left" && !leftDoorClosed) {
           gameOver();
           return;
@@ -432,7 +475,6 @@
     }
   }
 
-  // Обновление UI камеры и дверей и таймера
   function gameTick() {
     if (power <= 0) {
       gameOver();
@@ -442,7 +484,6 @@
     gameTime++;
     updateTime();
 
-    // Потребление питания за двери и монитор
     if (leftDoorClosed) updatePower(-0.5);
     if (rightDoorClosed) updatePower(-0.5);
     if (monitorOn) updatePower(-0.7);
@@ -454,29 +495,26 @@
       drawCamera(currentCamera);
     }
 
-    if (gameTime >= 360) { // 6 минут = 360 секунд
+    if (gameTime >= 360) { // 6 минут
       gameWin();
     }
 
-    if (Math.random() < 0.005) { // Ещё реже скримеры (0.5%)
+    if (Math.random() < 0.005) { // редкий скример
       showScreamer();
     }
   }
 
-  // Game Over
   function gameOver() {
     clearInterval(gameLoop);
     alert("Game Over! Аниматроник поймал тебя.");
     location.reload();
   }
 
-  // Победа
   function gameWin() {
     clearInterval(gameLoop);
     winScreen.style.display = "block";
   }
 
-  // Скример
   function showScreamer() {
     screamer.style.display = "flex";
     setTimeout(() => {
@@ -484,7 +522,6 @@
     }, 3000);
   }
 
-  // События
   doorLeft.addEventListener("click", () => toggleDoor("left"));
   doorRight.addEventListener("click", () => toggleDoor("right"));
   toggleMonitorBtn.addEventListener("click", toggleMonitor);
@@ -494,17 +531,15 @@
       btn.classList.add("active");
       currentCamera = btn.dataset.cam;
       if (monitorOn) drawCamera(currentCamera);
-      updatePower(-2); // смена камеры тратит питание
+      updatePower(-2);
     });
   });
 
-  // Инициализация
   updateDoors();
   updatePower(0);
   updateTime();
 
   const gameLoop = setInterval(gameTick, 1000);
-
 </script>
 </body>
 </html>
