@@ -381,7 +381,8 @@
   let conversation = [];
   let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
   let activeChatIndex = -1;
-
+  let uploadedFile = null;
+  
   function parseCodeBlocks(text) {
     const parts = text.split(/(```[\s\S]*?```)/g);
     const fragment = document.createDocumentFragment();
