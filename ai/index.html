@@ -681,18 +681,29 @@
     if (!file) return;
     const text = await file.text();
     const preview = text.length > 3000 ? text.slice(0, 3000) + '\n... (обрезано)' : text;
-
+  
+    // Получаем стиль из селекта (переменные уже объявлены в глобальном контексте)
+    const promptPresets = {
+      friendly: 'Пожалуйста, используй больше эмодзи в ответе. Отвечай дружелюбно, с юмором и лёгкостью, не будь слишком серьёзной.',
+      formal: 'Отвечай официально и кратко, избегай шуток и эмодзи.',
+      funny: 'Отвечай весело, с шутками, сленгом и множеством эмодзи.',
+    };
+    const userStylePrompt = promptSelect.value === 'custom'
+      ? customPromptInput.value.trim()
+      : (promptPresets[promptSelect.value] || '');
+  
     const visibleMessage = `Пользователь скинул файл "${file.name}" с содержимым:\n\n${text}`;
     const fullPrompt = `${visibleMessage}\n\n${userStylePrompt}`;
-
+  
     appendMessage(visibleMessage, 'user');
     conversation.push({ role: 'user', content: fullPrompt });
-
+  
     uploadedFile = { name: file.name, text: preview };
     promptInput.focus();
     sendBtn.disabled = false;
     fileInput.value = '';
   });
+
 
   async function sendMessage() {
     let userText = promptInput.value.trim();
