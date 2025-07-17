@@ -15,7 +15,7 @@ export async function handler(event) {
     const response = await fetch('https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2', {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer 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',
+        Authorization: `Bearer ${process.env.HF_TOKEN}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ inputs: prompt }),
