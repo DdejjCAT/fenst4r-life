@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>FNAF с картой и коридорами</title>
+  <title>FNAF с крупным интерфейсом</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
@@ -12,73 +12,73 @@
       color: #0fef00;
       user-select: none;
       overflow: hidden;
+      font-size: 18px;
     }
     #game {
       display: flex;
       height: 100vh;
-      padding: 10px;
+      padding: 20px;
       box-sizing: border-box;
-      gap: 20px;
+      gap: 30px;
       background: radial-gradient(circle at center, #001a00 0%, #000 100%);
     }
     #office-container {
       position: relative;
-      width: 720px;
-      height: 480px;
-      background: url('https://cdn.pixabay.com/photo/2016/03/09/15/27/room-1245952_960_720.jpg') center/cover no-repeat;
-      box-shadow: 0 0 40px #0fef00;
-      border: 8px solid #0fef00;
-      border-radius: 12px;
+      width: 900px;
+      height: 600px;
+      background: #001a00;
+      box-shadow: 0 0 60px #0fef00;
+      border: 12px solid #0fef00;
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-direction: column;
+      padding: 15px;
+      box-sizing: border-box;
     }
     .door {
-      width: 140px;
-      height: 400px;
+      width: 180px;
+      height: 500px;
       background: rgba(15, 239, 0, 0.05);
-      border: 3px solid #0fef00;
-      border-radius: 15px;
+      border: 4px solid #0fef00;
+      border-radius: 18px;
       cursor: pointer;
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      padding-bottom: 15px;
+      padding-bottom: 20px;
       user-select: none;
       transition: background 0.3s;
       box-sizing: border-box;
       position: relative;
-      filter: drop-shadow(0 0 10px #0fef00);
+      filter: drop-shadow(0 0 15px #0fef00);
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.3;
+      user-select:none;
     }
     .door.closed {
-      background: rgba(15, 239, 0, 0.6);
-      box-shadow: 0 0 30px #0fef00 inset;
+      background: rgba(15, 239, 0, 0.7);
+      box-shadow: 0 0 40px #0fef00 inset;
       cursor: pointer;
-    }
-    .door-label {
-      font-size: 1.3rem;
-      text-align: center;
-      user-select: none;
-      pointer-events: none;
-      white-space: pre-line;
-      color: #0fef00;
     }
     #monitor {
       position: relative;
-      width: 680px;
-      height: 380px;
+      width: 850px;
+      height: 480px;
       background: #020202;
-      border: 5px solid #0fef00;
-      border-radius: 8px;
-      box-shadow: 0 0 20px #0fef00;
+      border: 6px solid #0fef00;
+      border-radius: 10px;
+      box-shadow: 0 0 40px #0fef00;
       display: none;
       flex-direction: column;
-      padding: 10px;
+      padding: 15px;
       box-sizing: border-box;
       z-index: 5;
-      margin-top: 20px;
+      margin-top: 25px;
     }
     #monitor.active {
       display: flex;
@@ -86,33 +86,38 @@
     #camera-view {
       flex-grow: 1;
       background: #000;
-      border: 3px solid #0fef00;
-      border-radius: 6px;
+      border: 4px solid #0fef00;
+      border-radius: 8px;
       position: relative;
       overflow: hidden;
     }
     #camera-label {
-      margin-top: 5px;
+      margin-top: 10px;
       text-align: center;
-      font-size: 1.3rem;
+      font-size: 1.8rem;
       user-select: none;
+      font-weight: 700;
     }
     #camera-controls {
-      margin-top: 10px;
+      margin-top: 15px;
       display: flex;
       justify-content: center;
-      gap: 10px;
+      gap: 15px;
+      flex-wrap: wrap;
     }
     .camera-btn {
       background: #000;
-      border: 2px solid #0fef00;
+      border: 3px solid #0fef00;
       color: #0fef00;
-      padding: 6px 12px;
-      font-size: 1rem;
+      padding: 12px 24px;
+      font-size: 1.5rem;
       cursor: pointer;
-      border-radius: 5px;
+      border-radius: 8px;
       user-select: none;
       transition: background 0.3s;
+      font-weight: 700;
+      min-width: 130px;
+      text-align: center;
     }
     .camera-btn.active {
       background: #0fef00;
@@ -120,38 +125,42 @@
     }
     #toggle-monitor {
       background: #000;
-      border: 3px solid #0fef00;
+      border: 5px solid #0fef00;
       color: #0fef00;
-      padding: 12px 24px;
-      font-size: 1.2rem;
+      padding: 16px 36px;
+      font-size: 2rem;
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: 12px;
       user-select: none;
       transition: background 0.3s;
-      box-shadow: 0 0 15px #0fef00;
+      box-shadow: 0 0 20px #0fef00;
+      font-weight: 900;
+      margin-top: 15px;
     }
     #toggle-monitor.active {
       background: #0fef00;
       color: #000;
     }
     #status-bar {
-      margin-top: 15px;
-      width: 720px;
+      margin-top: 20px;
+      width: 900px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 1.2rem;
+      font-size: 1.8rem;
       user-select: none;
       color: #0fef00;
+      font-weight: 700;
     }
     #power-bar {
       background: #003300;
-      border: 2px solid #0fef00;
-      width: 300px;
-      height: 20px;
-      border-radius: 8px;
+      border: 3px solid #0fef00;
+      width: 400px;
+      height: 28px;
+      border-radius: 12px;
       overflow: hidden;
       margin-left: 15px;
+      box-shadow: inset 0 0 8px #0fef00;
     }
     #power-fill {
       background: #0fef00;
@@ -161,32 +170,32 @@
     }
     /* Карта справа */
     #map-container {
-      width: 300px;
-      height: 480px;
+      width: 400px;
+      height: 600px;
       background: #001a00;
-      border: 4px solid #0fef00;
-      border-radius: 12px;
+      border: 6px solid #0fef00;
+      border-radius: 16px;
       box-sizing: border-box;
-      padding: 15px;
+      padding: 20px;
       color: #0fef00;
-      font-size: 1rem;
+      font-size: 1.2rem;
       position: relative;
       user-select: none;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 15px;
     }
     #map-title {
       text-align: center;
-      font-weight: 700;
-      font-size: 1.4rem;
-      margin-bottom: 5px;
+      font-weight: 900;
+      font-size: 1.8rem;
+      margin-bottom: 10px;
     }
     #map {
       flex-grow: 1;
       position: relative;
-      border: 2px solid #0fef00;
-      border-radius: 8px;
+      border: 3px solid #0fef00;
+      border-radius: 10px;
       background: #003300;
     }
     /* Камеры и двери на карте */
@@ -194,65 +203,96 @@
       position: absolute;
       background: #0fef00;
       border-radius: 50%;
-      width: 20px;
-      height: 20px;
-      box-shadow: 0 0 6px #0fef00;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: black;
-      font-weight: bold;
-      font-size: 0.9rem;
-      user-select: none;
-    }
-    .map-camera {
-      background: #0fef00;
-      cursor: pointer;
-      border: 2px solid black;
-    }
-    .map-door {
-      background: #f00;
       width: 28px;
       height: 28px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.7rem;
-      font-weight: bold;
-      color: #000;
-      border: 2px solid black;
-      box-shadow: 0 0 10px #f00;
-    }
-    /* Аниматроники на карте */
-    .map-animatronic {
-      position: absolute;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #00ff00;
       box-shadow: 0 0 10px #0fef00;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 700;
       color: black;
+      font-weight: 900;
+      font-size: 1.2rem;
+      user-select: none;
+      cursor: default;
+    }
+    .map-camera {
+      background: #0fef00;
+      border: 3px solid black;
+    }
+    .map-door {
+      background: #f00;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
       font-size: 1rem;
+      font-weight: 900;
+      color: #000;
+      border: 3px solid black;
+      box-shadow: 0 0 20px #f00;
+      cursor: default;
+    }
+    /* Аниматроники на карте */
+    .map-animatronic {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #00ff00;
+      box-shadow: 0 0 15px #0fef00;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: black;
+      font-size: 1.5rem;
       user-select: none;
       transition: top 0.7s ease, left 0.7s ease;
       cursor: default;
     }
     .map-animatronic.left { background: #0fef00; }
     .map-animatronic.right { background: #ff7700; }
-    /* Направление стрелка */
-    .direction-arrow {
+    /* Камера: коридоры и комнаты */
+    .camera-room {
       position: absolute;
-      width: 10px;
-      height: 10px;
-      border-left: 3px solid #000;
-      border-bottom: 3px solid #000;
-      transform-origin: center center;
+      border: 3px solid #0fef00;
+      background: #003300;
+      border-radius: 12px;
+      box-sizing: border-box;
+      color: #0fef00;
+      font-weight: 900;
+      font-size: 1.5rem;
+      text-align: center;
+      line-height: 2rem;
+      user-select: none;
+    }
+    .camera-corridor {
+      position: absolute;
+      background: #0fef00;
+      opacity: 0.2;
+      border-radius: 8px;
+    }
+    /* Аниматроник в камере */
+    .camera-animatronic {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #00ff00;
+      box-shadow: 0 0 20px #0fef00;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 900;
+      color: black;
+      font-size: 1.5rem;
+      user-select: none;
+      transition: top 0.7s ease, left 0.7s ease;
       pointer-events: none;
     }
-    /* Скример и Победа — как раньше */
+    .camera-animatronic.left { background: #0fef00; }
+    .camera-animatronic.right { background: #ff7700; }
+
+    /* Скример и Победа */
     #screamer {
       display: none;
       position: fixed;
@@ -268,7 +308,7 @@
     }
     #screamer img {
       width: 80vw;
-      max-width: 500px;
+      max-width: 700px;
       user-select: none;
       pointer-events: none;
     }
@@ -280,7 +320,7 @@
       background: #001a00;
       color: #0fef00;
       font-family: 'Orbitron', monospace;
-      font-size: 3rem;
+      font-size: 5rem;
       text-align: center;
       padding-top: 20vh;
       user-select: none;
@@ -288,49 +328,9 @@
       animation: winGlow 2s ease-in-out infinite alternate;
     }
     @keyframes winGlow {
-      0% { text-shadow: 0 0 10px #0fef00;}
-      100% { text-shadow: 0 0 30px #00ff00;}
+      0% { text-shadow: 0 0 20px #0fef00;}
+      100% { text-shadow: 0 0 50px #00ff00;}
     }
-    /* Камера: коридоры и комнаты */
-    .camera-room {
-      position: absolute;
-      border: 2px solid #0fef00;
-      background: #003300;
-      border-radius: 8px;
-      box-sizing: border-box;
-      color: #0fef00;
-      font-weight: 600;
-      font-size: 1rem;
-      text-align: center;
-      line-height: 1.5rem;
-      user-select: none;
-    }
-    .camera-corridor {
-      position: absolute;
-      background: #0fef00;
-      opacity: 0.15;
-      border-radius: 6px;
-    }
-    /* Аниматроник в камере */
-    .camera-animatronic {
-      position: absolute;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #00ff00;
-      box-shadow: 0 0 15px #0fef00;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-weight: 700;
-      color: black;
-      font-size: 1rem;
-      user-select: none;
-      transition: top 0.7s ease, left 0.7s ease;
-      pointer-events: none;
-    }
-    .camera-animatronic.left { background: #0fef00; }
-    .camera-animatronic.right { background: #ff7700; }
   </style>
 </head>
 <body>
@@ -338,10 +338,10 @@
     <div id="office-container">
       <div style="display:flex; justify-content:space-between; width:100%;">
         <div id="door-left" class="door" tabindex="0">
-          <div class="door-label">Левая дверь\n(Закрыта: нет)</div>
+          Левая дверь<br>(Закрыта: нет)
         </div>
         <div id="door-right" class="door" tabindex="0">
-          <div class="door-label">Правая дверь\n(Закрыта: нет)</div>
+          Правая дверь<br>(Закрыта: нет)
         </div>
       </div>
       <button id="toggle-monitor">Включить Монитор</button>
@@ -377,13 +377,11 @@
   <div id="win-screen">6 AM REACHED<br>YOU SURVIVED!</div>
 
 <script>
-  // Элементы UI
+  // --- Начальные переменные и элементы UI ---
   const powerFill = document.getElementById('power-fill');
   const timeDisplay = document.getElementById('time');
   const doorLeft = document.getElementById('door-left');
   const doorRight = document.getElementById('door-right');
-  const doorLeftLabel = doorLeft.querySelector('.door-label');
-  const doorRightLabel = doorRight.querySelector('.door-label');
   const toggleMonitorBtn = document.getElementById('toggle-monitor');
   const monitor = document.getElementById('monitor');
   const cameraView = document.getElementById('camera-view');
@@ -394,86 +392,69 @@
   const map = document.getElementById('map');
 
   let power = 100;
-  let gameTime = 0; // в секундах (360 = 6 минут)
+  let gameTime = 0; // в секундах
   let leftDoorClosed = false;
   let rightDoorClosed = false;
   let monitorOn = false;
-  let currentCamera = '1';
+  let currentCamera = "1";
 
-  // Настройка карты
+  // Карта офиса с координатами для отрисовки аниматроников и дверей
   const mapPoints = {
-    "1": {x: 50, y: 20, label: "Коридор"},
-    "2": {x: 70, y: 50, label: "Кухня"},
-    "3": {x: 30, y: 55, label: "Склад"},
-    "4": {x: 50, y: 70, label: "Комната охраны"},
-    "5": {x: 20, y: 35, label: "Ресепшен"},
-    "door-left": {x: 5, y: 50, label: "Левая дверь"},
-    "door-right": {x: 95, y: 50, label: "Правая дверь"},
+    "1": {x: 70, y: 15, label: "Коридор"},
+    "2": {x: 30, y: 20, label: "Левый коридор"},
+    "3": {x: 20, y: 50, label: "Склад"},
+    "4": {x: 70, y: 50, label: "Комната охраны"},
+    "5": {x: 50, y: 70, label: "Ресепшен"},
+    "doorLeft": {x: 5, y: 50, label: "Левая дверь"},
+    "doorRight": {x: 95, y: 50, label: "Правая дверь"},
   };
 
-  // Аниматроники
+  // Маршруты аниматроников — локации и где дверь
+  // "loc" — ключ из mapPoints
+  // "atDoor" — признак, что аниматроник у двери и может атаковать
+  const animPaths = {
+    "Foxy": [
+      {loc: "5", delay: 5},
+      {loc: "1"},
+      {loc: "doorLeft", atDoor: true},
+    ],
+    "Bonnie": [
+      {loc: "3", delay: 5},
+      {loc: "2"},
+      {loc: "doorLeft", atDoor: true},
+    ],
+    "Chica": [
+      {loc: "5", delay: 5},
+      {loc: "4"},
+      {loc: "doorRight", atDoor: true},
+    ],
+  };
+
+  // Объекты аниматроников
   const animatronics = [
-    {
-      name: "Foxy",
-      side: "left",
-      color: "#0fef00",
-      path: [
-        {loc: "5", dir: "forward"},
-        {loc: "1", dir: "right"},
-        {loc: "2", dir: "forward"},
-        {loc: "door-left", dir: "forward", atDoor: true},
-      ],
-      posIndex: 0,
-      delay: 5,
-      delayCounter: 0,
-    },
-    {
-      name: "Bonnie",
-      side: "left",
-      color: "#00cc44",
-      path: [
-        {loc: "5", dir: "forward"},
-        {loc: "3", dir: "left"},
-        {loc: "door-left", dir: "forward", atDoor: true},
-      ],
-      posIndex: 0,
-      delay: 5,
-      delayCounter: 0,
-    },
-    {
-      name: "Chica",
-      side: "right",
-      color: "#ff7700",
-      path: [
-        {loc: "5", dir: "forward"},
-        {loc: "4", dir: "right"},
-        {loc: "door-right", dir: "forward", atDoor: true},
-      ],
-      posIndex: 0,
-      delay: 5,
-      delayCounter: 0,
-    },
+    {name: "Foxy", path: animPaths.Foxy, posIndex: 0, delayCounter: 0, side: "left"},
+    {name: "Bonnie", path: animPaths.Bonnie, posIndex: 0, delayCounter: 0, side: "left"},
+    {name: "Chica", path: animPaths.Chica, posIndex: 0, delayCounter: 0, side: "right"},
   ];
 
-  // Рисуем коридоры и комнаты для каждой камеры
+  // Камеры с комнатами и коридорами для отрисовки
   const cameraLayouts = {
     "1": {
       rooms: [
-        {label: "Коридор", top: "10%", left: "10%", width: "80%", height: "60%"},
-        {label: "Кухня", top: "70%", left: "75%", width: "20%", height: "25%"},
+        {label: "Коридор", top: "10%", left: "10%", width: "80%", height: "80%"},
       ],
       corridors: [
-        {top: "65%", left: "70%", width: "10%", height: "10%"},
+        {top: "45%", left: "45%", width: "10%", height: "10%"},
       ],
       animPositions: {
-        "Foxy": {top: "40%", left: "20%"},
-        "Bonnie": {top: "30%", left: "30%"},
-        "Chica": {top: "70%", left: "80%"},
+        "Foxy": {top: "65%", left: "40%"},
+        "Bonnie": {top: "35%", left: "40%"},
+        "Chica": {top: "50%", left: "70%"},
       },
     },
     "2": {
       rooms: [
-        {label: "Кухня", top: "10%", left: "10%", width: "80%", height: "80%"},
+        {label: "Левый коридор", top: "10%", left: "10%", width: "80%", height: "80%"},
       ],
       corridors: [
         {top: "85%", left: "50%", width: "5%", height: "10%"},
@@ -491,6 +472,8 @@
       corridors: [],
       animPositions: {
         "Bonnie": {top: "50%", left: "40%"},
+        "Foxy": {top: "30%", left: "50%"},
+        "Chica": {top: "70%", left: "60%"},
       },
     },
     "4": {
@@ -499,7 +482,9 @@
       ],
       corridors: [],
       animPositions: {
-        "Chica": {top: "50%", left: "50%"},
+        "Chica": {top: "60%", left: "70%"},
+        "Foxy": {top: "50%", left: "40%"},
+        "Bonnie": {top: "40%", left: "50%"},
       },
     },
     "5": {
@@ -508,258 +493,278 @@
       ],
       corridors: [],
       animPositions: {
-        "Foxy": {top: "60%", left: "50%"},
-        "Bonnie": {top: "40%", left: "50%"},
-        "Chica": {top: "60%", left: "60%"},
+        "Foxy": {top: "40%", left: "60%"},
+        "Bonnie": {top: "60%", left: "50%"},
+        "Chica": {top: "70%", left: "70%"},
       },
     },
   };
 
-  // Обновляем статус дверей
-  function updateDoors() {
-    if (leftDoorClosed) {
-      doorLeft.classList.add("closed");
-      doorLeftLabel.textContent = "Левая дверь\n(Закрыта: да)";
-    } else {
-      doorLeft.classList.remove("closed");
-      doorLeftLabel.textContent = "Левая дверь\n(Закрыта: нет)";
-    }
-    if (rightDoorClosed) {
-      doorRight.classList.add("closed");
-      doorRightLabel.textContent = "Правая дверь\n(Закрыта: да)";
-    } else {
-      doorRight.classList.remove("closed");
-      doorRightLabel.textContent = "Правая дверь\n(Закрыта: нет)";
-    }
+  // Вспомогательная функция для создания DOM элементов
+  function createEl(tag, props = {}, styles = {}) {
+    const el = document.createElement(tag);
+    Object.entries(props).forEach(([k,v]) => el[k] = v);
+    Object.entries(styles).forEach(([k,v]) => el.style[k] = v);
+    return el;
   }
 
-  // Обновляем питание
-  function updatePower(amount) {
-    power = Math.max(0, Math.min(100, power + amount));
-    powerFill.style.width = power + "%";
-  }
-
-  // Обновляем время
-  function updateTime() {
-    let totalMinutes = Math.floor(gameTime / 60);
-    let hour = 12 + Math.floor(totalMinutes / 60);
-    let minute = totalMinutes % 60;
-    if (hour > 12) hour -= 12;
-    if (hour === 0) hour = 12;
-    let mStr = minute < 10 ? "0" + minute : minute;
-    timeDisplay.textContent = `${hour}:${mStr} AM`;
-  }
-
-  // Отрисовка камеры с коридорами, комнатами и аниматрониками
-  function drawCamera(camId) {
-    cameraView.innerHTML = "";
-    cameraLabel.textContent = `Камера ${camId} - ${cameraLayouts[camId].rooms[0].label}`;
-
-    // Рисуем комнаты
-    cameraLayouts[camId].rooms.forEach(room => {
-      const roomDiv = document.createElement("div");
-      roomDiv.classList.add("camera-room");
-      roomDiv.textContent = room.label;
-      roomDiv.style.top = room.top;
-      roomDiv.style.left = room.left;
-      roomDiv.style.width = room.width;
-      roomDiv.style.height = room.height;
-      cameraView.appendChild(roomDiv);
-    });
-
-    // Рисуем коридоры
-    cameraLayouts[camId].corridors.forEach(corridor => {
-      const corDiv = document.createElement("div");
-      corDiv.classList.add("camera-corridor");
-      corDiv.style.top = corridor.top;
-      corDiv.style.left = corridor.left;
-      corDiv.style.width = corridor.width;
-      corDiv.style.height = corridor.height;
-      cameraView.appendChild(corDiv);
-    });
-
-    // Рисуем аниматроников, если они на текущей камере
-    animatronics.forEach(anim => {
-      const pos = cameraLayouts[camId].animPositions[anim.name];
-      if (!pos) return; // Если аниматроник не должен показываться здесь
-
-      // Текущая позиция аниматроника в пути
-      const currentStep = anim.path[anim.posIndex];
-      const mapPos = mapPoints[currentStep.loc];
-
-      // Отрисовка точки аниматроника на камере с анимацией
-      const animDiv = document.createElement("div");
-      animDiv.classList.add("camera-animatronic");
-      animDiv.classList.add(anim.side);
-      animDiv.textContent = anim.name[0];
-      animDiv.style.top = pos.top;
-      animDiv.style.left = pos.left;
-      cameraView.appendChild(animDiv);
-    });
-  }
-
-  // Рисуем карту офиса с камерами, дверями и аниматрониками
-  function drawMap() {
+  // Отрисовка карты офиса (справа)
+  function renderMap() {
     map.innerHTML = "";
     // Камеры и двери
-    for (const key in mapPoints) {
-      const p = mapPoints[key];
-      const spot = document.createElement("div");
-      spot.classList.add("map-spot");
+    for (const [key, val] of Object.entries(mapPoints)) {
       if (key.startsWith("door")) {
-        spot.classList.add("map-door");
-        spot.textContent = p.label === "Левая дверь" ? "LD" : "RD";
+        const doorEl = createEl("div", {
+          className: "map-door",
+          title: val.label
+        }, {
+          top: val.y + "%",
+          left: val.x + "%",
+          transform: "translate(-50%, -50%)"
+        });
+        map.appendChild(doorEl);
       } else {
-        spot.classList.add("map-camera");
-        spot.textContent = key;
+        const camEl = createEl("div", {
+          className: "map-spot map-camera",
+          title: val.label,
+          textContent: key
+        }, {
+          top: val.y + "%",
+          left: val.x + "%",
+          transform: "translate(-50%, -50%)"
+        });
+        map.appendChild(camEl);
       }
-      spot.style.top = p.y + "%";
-      spot.style.left = p.x + "%";
-      map.appendChild(spot);
     }
     // Аниматроники на карте
-    animatronics.forEach(a => {
-      const step = a.path[a.posIndex];
-      const pos = mapPoints[step.loc];
-      if (!pos) return;
-      const animEl = document.createElement("div");
-      animEl.classList.add("map-animatronic");
-      animEl.classList.add(a.side);
-      animEl.textContent = a.name[0];
-      animEl.style.top = pos.y + "%";
-      animEl.style.left = pos.x + "%";
+    animatronics.forEach(anim => {
+      const posKey = anim.path[anim.posIndex].loc;
+      if (!mapPoints[posKey]) return;
+      const pos = mapPoints[posKey];
+      const animEl = createEl("div", {
+        className: "map-animatronic " + anim.side,
+        title: anim.name,
+        textContent: anim.name[0]
+      }, {
+        top: pos.y + "%",
+        left: pos.x + "%",
+        transform: "translate(-50%, -50%)",
+        opacity: anim.path[anim.posIndex].delay ? 0.7 : 1,
+      });
       map.appendChild(animEl);
     });
   }
 
-  // Управление дверями
-  function toggleDoor(side) {
-    if (side === "left") {
-      leftDoorClosed = !leftDoorClosed;
-    } else {
-      rightDoorClosed = !rightDoorClosed;
-    }
-    updateDoors();
-    if (leftDoorClosed || rightDoorClosed) updatePower(-4);
+  // Отрисовка камеры
+  function renderCamera(camId) {
+    cameraView.innerHTML = "";
+    cameraLabel.textContent = `Камера ${camId} - ${cameraLayouts[camId].rooms[0].label}`;
+    // Отрисуем комнату
+    cameraLayouts[camId].rooms.forEach(room => {
+      const roomEl = createEl("div", {
+        className: "camera-room",
+        textContent: room.label,
+      }, {
+        top: room.top,
+        left: room.left,
+        width: room.width,
+        height: room.height,
+        transform: "translate(-50%, -50%)"
+      });
+      cameraView.appendChild(roomEl);
+    });
+    // Отрисуем коридоры
+    cameraLayouts[camId].corridors.forEach(corridor => {
+      const corEl = createEl("div", {
+        className: "camera-corridor",
+      }, {
+        top: corridor.top,
+        left: corridor.left,
+        width: corridor.width,
+        height: corridor.height,
+        transform: "translate(-50%, -50%)"
+      });
+      cameraView.appendChild(corEl);
+    });
+    // Отрисуем аниматроников
+    animatronics.forEach(anim => {
+      const pos = cameraLayouts[camId].animPositions[anim.name];
+      if (!pos) return;
+      const animEl = createEl("div", {
+        className: "camera-animatronic " + anim.side,
+        textContent: anim.name[0],
+        title: anim.name,
+      }, {
+        top: pos.top,
+        left: pos.left,
+        transform: "translate(-50%, -50%)",
+        opacity: anim.path[anim.posIndex].delay ? 0.7 : 1,
+      });
+      cameraView.appendChild(animEl);
+    });
   }
 
-  // Включить/выключить монитор
-  function toggleMonitor() {
+  // Обновление интерфейса дверей
+  function updateDoorsUI() {
+    doorLeft.classList.toggle("closed", leftDoorClosed);
+    doorRight.classList.toggle("closed", rightDoorClosed);
+    doorLeft.innerHTML = `Левая дверь<br>(Закрыта: ${leftDoorClosed ? "да" : "нет"})`;
+    doorRight.innerHTML = `Правая дверь<br>(Закрыта: ${rightDoorClosed ? "да" : "нет"})`;
+  }
+
+  // Переключение камеры
+  function switchCamera(camId) {
+    currentCamera = camId;
+    cameraBtns.forEach(btn => btn.classList.toggle("active", btn.dataset.cam === camId));
+    renderCamera(camId);
+  }
+
+  // Логика аниматроников - движение по маршрутам
+  function updateAnimatronics() {
+    animatronics.forEach(anim => {
+      let posData = anim.path[anim.posIndex];
+      if (posData.delay && anim.delayCounter < posData.delay) {
+        anim.delayCounter++;
+        return; // ждём
+      } else {
+        anim.delayCounter = 0;
+        anim.posIndex++;
+        if (anim.posIndex >= anim.path.length) anim.posIndex = anim.path.length - 1; // остановка в конце
+      }
+      // Если у двери и дверь закрыта - аниматроник не может зайти
+      if (posData.atDoor) {
+        if ((anim.side === "left" && leftDoorClosed) || (anim.side === "right" && rightDoorClosed)) {
+          // стоим у двери
+          return;
+        } else {
+          // Атакуем - проигрыш
+          gameOver();
+        }
+      }
+    });
+  }
+
+  // Обновление времени и питания
+  function updateGameStatus() {
+    gameTime++;
+    // Время (12 AM — 6 AM, 6 часов по 60 минут = 360 минут)
+    let minutes = Math.floor(gameTime / 10); // 1 gameTime = 6 сек, 10*6=60 сек, 1 мин за 10 итераций
+    if (minutes > 360) {
+      winGame();
+      return;
+    }
+    let hour = 12 + Math.floor(minutes / 60);
+    let minute = minutes % 60;
+    let suffix = hour >= 12 ? "PM" : "AM";
+    if (hour > 12) hour -= 12;
+    if (hour === 0) hour = 12;
+    timeDisplay.textContent = `${hour}:${minute.toString().padStart(2,"0")} ${suffix}`;
+
+    // Питание
+    let powerDrain = 0.05;
+    if (leftDoorClosed) powerDrain += 0.15;
+    if (rightDoorClosed) powerDrain += 0.15;
+    if (monitorOn) powerDrain += 0.1;
+    power -= powerDrain;
+    if (power <= 0) {
+      power = 0;
+      gameOver();
+    }
+    powerFill.style.width = power + "%";
+  }
+
+  // События кнопок дверей
+  doorLeft.addEventListener('click', () => {
+    leftDoorClosed = !leftDoorClosed;
+    updateDoorsUI();
+  });
+  doorRight.addEventListener('click', () => {
+    rightDoorClosed = !rightDoorClosed;
+    updateDoorsUI();
+  });
+
+  // Кнопка включения монитора
+  toggleMonitorBtn.addEventListener('click', () => {
     monitorOn = !monitorOn;
     if (monitorOn) {
       monitor.classList.add("active");
       toggleMonitorBtn.classList.add("active");
-      updatePower(-3);
-      drawCamera(currentCamera);
+      switchCamera(currentCamera);
     } else {
       monitor.classList.remove("active");
       toggleMonitorBtn.classList.remove("active");
       cameraView.innerHTML = "";
+      cameraLabel.textContent = "";
     }
+  });
+
+  // Кнопки камер
+  cameraBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!monitorOn) return;
+      switchCamera(btn.dataset.cam);
+    });
+  });
+
+  // Скример (редко)
+  function showScreamer() {
+    screamer.style.display = "flex";
+  }
+  screamer.addEventListener('click', () => {
+    screamer.style.display = "none";
+  });
+
+  // Конец игры - проигрыш
+  function gameOver() {
+    alert("Аниматроник проник в офис. Вы проиграли.");
+    resetGame();
   }
 
-  // Движение аниматроников с задержкой на ресепшене (5 секунд)
-  function moveAnimatronics() {
-    animatronics.forEach(a => {
-      if (a.delayCounter < a.delay) {
-        a.delayCounter++;
-      } else {
-        if (a.posIndex < a.path.length - 1) {
-          if (Math.random() < 0.08) { // шанс движения
-            a.posIndex++;
-          }
-        }
-      }
+  // Конец игры - победа
+  function winGame() {
+    winScreen.style.display = "block";
+    clearInterval(gameInterval);
+  }
+
+  // Сброс игры
+  function resetGame() {
+    power = 100;
+    gameTime = 0;
+    leftDoorClosed = false;
+    rightDoorClosed = false;
+    monitorOn = false;
+    toggleMonitorBtn.classList.remove("active");
+    monitor.classList.remove("active");
+    cameraView.innerHTML = "";
+    cameraLabel.textContent = "";
+    updateDoorsUI();
+    powerFill.style.width = "100%";
+    winScreen.style.display = "none";
+    animatronics.forEach(anim => {
+      anim.posIndex = 0;
+      anim.delayCounter = 0;
     });
   }
 
-  // Проверка атаки на двери
-  function checkAttack() {
-    for (const a of animatronics) {
-      const step = a.path[a.posIndex];
-      if (step.atDoor) {
-        if (a.side === "left" && !leftDoorClosed) {
-          gameOver();
-          return;
-        }
-        if (a.side === "right" && !rightDoorClosed) {
-          gameOver();
-          return;
-        }
-      }
-    }
-  }
-
-  // Игровой тик
+  // Основной игровой цикл
   function gameTick() {
-    if (power <= 0) {
-      gameOver();
-      return;
-    }
-    gameTime++;
-    updateTime();
+    updateAnimatronics();
+    updateGameStatus();
+    renderMap();
 
-    if (leftDoorClosed) updatePower(-0.5);
-    if (rightDoorClosed) updatePower(-0.5);
-    if (monitorOn) updatePower(-0.7);
-
-    moveAnimatronics();
-    checkAttack();
-
-    if (monitorOn) drawCamera(currentCamera);
-    drawMap();
-
-    if (gameTime >= 360) { // 6 минут = 6 AM
-      gameWin();
-    }
-
-    if (Math.random() < 0.003) {
+    // Редкий скример (1% шанс каждую секунду)
+    if (Math.random() < 0.01) {
       showScreamer();
     }
   }
 
-  function gameOver() {
-    clearInterval(gameLoop);
-    alert("Игра окончена! Аниматроник поймал тебя.");
-    location.reload();
-  }
+  // Инициализация
+  updateDoorsUI();
+  renderMap();
+  switchCamera("1");
 
-  function gameWin() {
-    clearInterval(gameLoop);
-    winScreen.style.display = "block";
-  }
+  const gameInterval = setInterval(gameTick, 1000);
 
-  function showScreamer() {
-    screamer.style.display = "flex";
-    setTimeout(() => {
-      screamer.style.display = "none";
-    }, 3000);
-  }
-
-  doorLeft.addEventListener("click", () => toggleDoor("left"));
-  doorRight.addEventListener("click", () => toggleDoor("right"));
-  toggleMonitorBtn.addEventListener("click", toggleMonitor);
-  cameraBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      cameraBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentCamera = btn.dataset.cam;
-      if (monitorOn) drawCamera(currentCamera);
-      updatePower(-2);
-    });
-  });
-
-  updateDoors();
-  updatePower(0);
-  updateTime();
-  drawMap();
-
-  const gameLoop = setInterval(gameTick, 1000);
-
-  // Скример по клику закрываем
-  screamer.addEventListener("click", () => {
-    screamer.style.display = "none";
-  });
 </script>
 </body>
 </html>
