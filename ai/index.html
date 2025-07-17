@@ -441,6 +441,8 @@
   const newChatBtn = document.getElementById('new-chat-btn');
   const promptSelect = document.getElementById('prompt-select');
   const customPromptInput = document.getElementById('custom-prompt');
+  const uploadBtn = document.getElementById('upload-file-btn');  // <-- добавлено
+  const fileInput = document.getElementById('file-input');        // <-- добавлено
 
   let conversation = [];
   let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
