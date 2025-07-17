@@ -753,23 +753,6 @@
     }
   }
 
-  document.getElementById('help').addEventListener('click', () => {
-    // Создаём или выбираем контейнер для вывода
-    let output = document.getElementById('help-output');
-    if (!output) {
-      output = document.createElement('div');
-      output.id = 'help-output';
-      output.style.marginTop = '1rem';
-      output.style.padding = '0.5rem 1rem';
-      output.style.backgroundColor = '#e0e7ff';
-      output.style.color = '#1e293b';
-      output.style.borderRadius = '6px';
-      output.style.fontWeight = '600';
-      document.getElementById('history').appendChild(output);
-    }
-    output.textContent = 'тест';
-  });
-
   renderHistory();
   promptInput.focus();
 </script>
