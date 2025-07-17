@@ -1,647 +1,143 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FENST4R.life</title>
+  <title>Проекты — FENST4R</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --accent: #ff4fd8;
-      --text: #fceeff;
-      --glow: rgba(255, 79, 216, 0.7);
+      --bg: #1e1b2e;
+      --card: #2c2643;
+      --accent: #c084fc;
+      --text: #f3e8ff;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      height: 100%;
-      font-family: 'Segoe UI', Arial, sans-serif;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #2e1f4f, #3c1a4f);
       color: var(--text);
-      background: linear-gradient(-45deg, #ff4fd8, #6a3093, #2b1055, #ff4fd8);
-      background-size: 400% 400%;
-      animation: gradientMove 12s ease infinite;
-      overflow: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+      overflow-x: hidden;
     }
-
-    @keyframes gradientMove {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    canvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .menu {
-      position: relative;
-      z-index: 1;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      animation: fadeIn 1.5s ease;
-      user-select: none;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translate(-50%, -60%);} 
-      to   { opacity: 1; transform: translate(-50%, -50%);} 
-    }
-
-    h1 {
-      font-size: 3rem;
-      color: var(--accent);
-      text-shadow: 0 0 20px var(--glow);
-      margin-bottom: 2rem;
-      display: inline-block;
-      position: relative;
-    }
-
-    .letter {
-      position: absolute;
-      display: inline-block;
-      font-size: 3rem;
-      color: var(--accent);
-      text-shadow: 0 0 20px var(--glow);
-      cursor: grab;
-      user-select: none;
-      z-index: 2;
-      transform: translate(-50%, -50%);
-      will-change: transform, left, top;
-      transition: left 0.8s ease, top 0.8s ease, transform 0.8s ease;
-    }
-    .letter:active { cursor: grabbing; }
-
-    .btn-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1.2rem;
-      max-width: 700px;
-      margin: 0 auto;
-      padding: 0 2rem;
-    }
-
-    .btn {
-      background: rgba(255,255,255,0.07);
-      border: 2px solid var(--accent);
-      padding: 1.2rem;
-      font-size: 1.3rem;
-      border-radius: 15px;
-      cursor: pointer;
-      color: var(--text);
-      transition: all 0.3s ease;
-      box-shadow: 0 0 10px var(--glow);
-      backdrop-filter: blur(5px);
-      z-index: 1;
-      position: relative;
-    }
-    .btn:hover   { transform: scale(1.05); box-shadow: 0 0 25px var(--glow); background-color: rgba(255,79,216,0.2);} 
-    .btn:active  { transform: scale(0.97); box-shadow: 0 0 15px var(--glow);} 
-
-    @media (max-width:600px){
-      h1{font-size:2rem;} .letter{font-size:2rem;} .btn{font-size:1.1rem;padding:1rem;}
-    }
-
-    /* Windows 11 style notification box bottom right */
-  #errorBox {
-    display: none;
-    position: fixed;
-    bottom: 24px;
-    left: 24px;        /* переместить с right:24px на left:24px */
-    max-width: 320px;
-    background-color: rgba(30, 30, 30, 0.95);
-    color: #fff;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-    border-radius: 12px;
-    padding: 16px 20px;
-    user-select: none;
-    z-index: 20;
-    animation: fadeSlideIn 0.5s ease forwards;
-    text-align: left;
-  }
-    #errorBox p {
-      text-align: left;
-      margin: 0 0 12px 0;
-      font-size: 1.1rem;
-      line-height: 1.3;
-    }
-    #fixButton {
-      background-color: orange;
-      border: none;
-      border-radius: 8px;
-      color: black;
+    .header {
+      font-size: 2.5rem;
       font-weight: 600;
-      padding: 10px 18px;
-      font-size: 1rem;
+      margin-bottom: 1rem;
+      text-align: center;
+      user-select: none;
+    }
+    .subtitle {
+      font-size: 1.5rem;
+      margin-bottom: 2rem;
+      opacity: 0.8;
+    }
+    .emoji-line {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      user-select: none;
+      text-shadow: 0 0 5px #c084fc;
+    }
+    .btn-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 3rem;
+    }
+    .btn {
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 0.8rem 1.5rem;
+      color: var(--text);
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(255,165,0,0.7);
-      transition: background-color 0.3s ease;
+      transition: all 0.3s ease;
+      position: relative;
+      z-index: 1;
     }
-    #fixButton:hover {
-      background-color: #ffb347;
+    .btn:hover {
+      background: var(--accent);
+      color: #1e1b2e;
+      transform: scale(1.05);
     }
-
-  @keyframes fadeSlideIn {
-    from {
-      opacity: 0;
-      transform: translate(100%, 30%);
+    .github-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: rgba(0, 0, 0, 0.95);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 6px;
+      display: none;
+      flex-direction: column;
+      z-index: 1000;
+      white-space: nowrap;
     }
-    to {
-      opacity: 1;
-      transform: translate(0, 0);
+    .github-menu a {
+      color: var(--text);
+      padding: 6px 10px;
+      text-align: left;
+      text-decoration: none;
+      display: block;
     }
-  }
-
+    .github-menu a:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+    }
+    .footer {
+      font-size: 0.9rem;
+      opacity: 0.6;
+      margin-top: auto;
+      user-select: none;
+    }
   </style>
 </head>
 <body>
-  <canvas id="canvas"></canvas>
+  <div class="emoji-line">🌸💻🎧ྀི♪⋆.✮✩₊˚🧸.⋆☾⋆⁺₊💤✧🌈🎮🐾</div>
+  <div class="header">FENST4R.life</div>
+  <div class="subtitle">Выберите проект ниже</div>
 
-  <div class="menu">
-    <h1 id="logo">FENST4R.life</h1>
   <div class="btn-grid">
-    <button class="btn" onclick="location.href='fenst4r/'">Fenst4r</button>
-    <button class="btn" onclick="location.href='/LiteHack'">LiteHack</button>
-    <button class="btn" onclick="location.href='/userapi'">USERAPI</button>
-    <button class="btn" onclick="location.href='projects/'">Проекты</button>
-    <button class="btn" onclick="location.href='https://github.com/DdejjCAT'">GitHub</button>
-    <button class="btn" onclick="location.href='/contact'">Связь</button>
-    <button class="btn" onclick="location.href='/donate/'">Поддержка</button>
-    <button class="btn" onclick="location.href='https://t.me/error_kill_bio'">Telegram-канал</button>
-  </div>
-  </div>
-
-  <div id="errorBox">
-    <p>ну и нахуя ты сломал это?)))<br>иди теперь чини</p>
-    <button id="fixButton">Починить</button>
-  </div>
-
-  <script>
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
-  let particles = [];
-  let letters = [];
-  let buttonRects = [];
-  let bounds = {left:0, right:window.innerWidth, top:0, bottom:window.innerHeight};
-
-  function resizeCanvas(){
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    bounds.right = canvas.width;
-    bounds.bottom = canvas.height;
-    updateButtonRects();
-  }
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  function updateButtonRects(){
-    buttonRects = Array.from(document.querySelectorAll('.btn')).map(btn=>btn.getBoundingClientRect());
-  }
-
-  class FlyingLetter{
-    constructor(el){
-      this.el = el;
-      const rect = el.getBoundingClientRect();
-      this.w = rect.width; this.h = rect.height;
-      this.radius = Math.max(this.w, this.h)/2;
-      this.x = rect.left + this.w/2 + window.scrollX;
-      this.y = rect.top + this.h/2 + window.scrollY;
-      this.vx = (Math.random()-0.5)*20;
-      this.vy = (Math.random()-0.5)*20;
-      this.rotation = 0;
-      this.rotationSpeed = (Math.random()-0.5)*0.3;
-      this.dragging=false;
-      this.offX=0; this.offY=0;
-      this.updatePosition();
-
-      el.addEventListener('pointerdown', e=>{
-        this.dragging=true;
-        this.offX = e.clientX - this.x;
-        this.offY = e.clientY - this.y;
-        el.setPointerCapture(e.pointerId);
-      });
-      el.addEventListener('pointerup', e=>{
-        this.dragging=false;
-        el.releasePointerCapture(e.pointerId);
-      });
-      el.addEventListener('pointermove', e=>{
-        if(!this.dragging) return;
-        this.x = e.clientX - this.offX;
-        this.y = e.clientY - this.offY;
-        this.vx = e.movementX;
-        this.vy = e.movementY;
-        this.updatePosition();
-      });
-    }
-
-    updatePosition(){
-      this.el.style.left = this.x+'px';
-      this.el.style.top = this.y+'px';
-      this.el.style.transform = `translate(-50%, -50%) rotate(${this.rotation}rad)`;
-    }
-
-    handleWallCollision(){
-      if (this.x - this.radius < bounds.left){ this.x = bounds.left + this.radius; this.vx *= -0.9; }
-      if (this.x + this.radius > bounds.right){ this.x = bounds.right - this.radius; this.vx *= -0.9; }
-      if (this.y - this.radius < bounds.top){ this.y = bounds.top + this.radius; this.vy *= -0.9; }
-      if (this.y + this.radius > bounds.bottom){ this.y = bounds.bottom - this.radius; this.vy *= -0.9; }
-    }
-
-    handleButtonCollision(){
-      for(const rect of buttonRects){
-        const nearestX = Math.max(rect.left, Math.min(this.x, rect.right));
-        const nearestY = Math.max(rect.top, Math.min(this.y, rect.bottom));
-        const dx = this.x - nearestX;
-        const dy = this.y - nearestY;
-        if (dx*dx + dy*dy < this.radius*this.radius){
-          if(Math.abs(dx) > Math.abs(dy)){
-            this.vx *= -0.9;
-            this.x += dx>0? (this.radius-Math.abs(dx)) : -(this.radius-Math.abs(dx));
-          }else{
-            this.vy *= -0.9;
-            this.y += dy>0? (this.radius-Math.abs(dy)) : -(this.radius-Math.abs(dy));
-          }
-        }
-      }
-    }
-
-    updatePhysics(){
-      if(this.dragging) return; // no physics when dragging
-      this.vy += 0.25; // gravity
-      this.x += this.vx;
-      this.y += this.vy;
-      this.rotation += this.rotationSpeed;
-      this.handleWallCollision();
-      this.handleButtonCollision();
-      this.vx *= 0.985;
-      this.vy *= 0.985;
-      this.updatePosition();
-    }
-  }
-
-  function resolveLetterCollisions(){
-    for(let i=0; i<letters.length; i++){
-      for(let j=i+1; j<letters.length; j++){
-        const a=letters[i], b=letters[j];
-        const dx=b.x-a.x, dy=b.y-a.y;
-        const dist = Math.hypot(dx,dy);
-        const minDist = a.radius + b.radius;
-        if(dist > 0 && dist < minDist){
-          const nx = dx/dist, ny = dy/dist;
-          const overlap = minDist - dist;
-          a.x -= nx*overlap/2; a.y -= ny*overlap/2;
-          b.x += nx*overlap/2; b.y += ny*overlap/2;
-
-          const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
-          const vn = dvx*nx + dvy*ny;
-          if(vn>0) continue;
-          const restitution = 0.9;
-          const impulse = (-(1+restitution)*vn)/2;
-          a.vx -= impulse*nx; a.vy -= impulse*ny;
-          b.vx += impulse*nx; b.vy += impulse*ny;
-        }
-      }
-    }
-  }
-
-  class Particle{
-    constructor(x,y,r,vx,vy){
-      this.x=x; this.y=y; this.r=r; this.vx=vx; this.vy=vy;
-      this.angle=Math.random()*Math.PI*2; this.vr=(Math.random()-0.5)*0.05;
-    }
-    update(){
-      this.x+=this.vx; this.y+=this.vy; this.angle+=this.vr;
-      if(this.x-this.r<bounds.left||this.x+this.r>bounds.right) this.vx*=-1;
-      if(this.y-this.r<bounds.top||this.y+this.r>bounds.bottom) this.vy*=-1;
-      this.vx*=0.99; this.vy*=0.99;
-    }
-    draw(){
-      ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(this.angle);
-      ctx.beginPath(); ctx.arc(0,0,this.r,0,Math.PI*2);
-      ctx.fillStyle="#ffffff22"; ctx.fill(); ctx.restore();
-    }
-  }
-  function initParticles(count=60){
-    particles=[];
-    for(let i=0;i<count;i++){
-      const r=Math.random()*5+2;
-      const x=Math.random()*canvas.width;
-      const y=Math.random()*canvas.height;
-      const vx=(Math.random()-0.5)*1.2;
-      const vy=(Math.random()-0.5)*1.2;
-      particles.push(new Particle(x,y,r,vx,vy));
-    }
-  }
-
-  // Explosion & setup
-  let originalLogoText = "";
-  let originalLogoRect = null;
-  let exploded = false;
-
-  function explodeLogo(){
-    if(exploded) return;
-    exploded = true;
-    const logo = document.getElementById('logo');
-    originalLogoText = logo.textContent.replace(/\s+/g,'');
-    originalLogoRect = logo.getBoundingClientRect();
-    logo.style.visibility = 'hidden';
-    letters = originalLogoText.split('').map((ch,i)=>{
-      const span = document.createElement('span');
-      span.textContent = ch;
-      span.className = 'letter';
-      document.body.appendChild(span);
-      const offset = (i - originalLogoText.length/2) * 30;
-      span.style.left = (originalLogoRect.left + originalLogoRect.width/2 + offset) + 'px';
-      span.style.top = (originalLogoRect.top + originalLogoRect.height/2) + 'px';
-      return new FlyingLetter(span);
-    });
-    document.getElementById('errorBox').style.display = 'block';
-  }
-
-  function fixLogo(){
-    if(!exploded) return;
-    document.getElementById('errorBox').style.display = 'none';
-    const logo = document.getElementById('logo');
-    logo.style.visibility = 'visible';
-
-    letters.forEach((letter, i) => {
-      const offset = (i - originalLogoText.length/2) * 30;
-      const targetX = originalLogoRect.left + originalLogoRect.width/2 + offset;
-      const targetY = originalLogoRect.top + originalLogoRect.height/2;
-
-      letter.dragging = false; 
-      letter.vx = 0;
-      letter.vy = 0;
-      letter.rotationSpeed = 0;
-      letter.rotation = 0;
-
-      letter.el.style.left = targetX + 'px';
-      letter.el.style.top = targetY + 'px';
-      letter.el.style.transform = `translate(-50%, -50%) rotate(0rad)`;
-    });
-
-    setTimeout(() => {
-      letters.forEach(letter => {
-        letter.el.remove();
-      });
-      letters = [];
-      exploded = false;
-    }, 900);
-  }
-
-  let clicks = 0;
-  document.getElementById('logo').addEventListener('click', () => {
-    clicks++;
-    if(clicks >= 5) {
-      explodeLogo();
-      clicks = 0;
-    }
-  });
-
-  document.getElementById('fixButton').addEventListener('click', fixLogo);
-
-  function animate(){
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles.forEach(p => { p.update(); p.draw(); });
-    letters.forEach(l => l.updatePhysics());
-    if(letters.length > 1) resolveLetterCollisions();
-    requestAnimationFrame(animate);
-  }
-
-  initParticles();
-  animate();
-  </script>
-
-<!-- ▼ Fenst4r Cat Tapper v9 с HTML-подсказкой ─────────────────────────── -->
-<style>
-  #fenst4r-cat-box {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 150px;
-    height: 150px;
-    pointer-events: none;
-    z-index: 99999;
-  }
-  #fenst4r-cat {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    pointer-events: auto;
-    background-image: url('https://fenst4r.life/cat1.gif');
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
-  }
-  #fenst4r-tooltip {
-    position: absolute;
-    bottom: 100%;
-    right: 0;
-    background: rgba(0, 0, 0, 0.75);
-    color: white;
-    font-size: 14px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    max-width: 280px;
-    text-align: right;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(5px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    white-space: normal;
-    line-height: 1.3;
-    user-select: none;
-    z-index: 10;
-  }
-  #fenst4r-cat:hover #fenst4r-tooltip {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  #fenst4r-gear {
-    position: fixed;
-    bottom: 20px;
-    right: 180px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #7f4affaa;
-    color: #fff;
-    font-size: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 100000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-  #fenst4r-gear.visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  #fenst4r-gear:hover {
-    background: #6939d5;
-  }
-  #fenst4r-panel {
-    position: fixed;
-    bottom: 60px;
-    right: 180px;
-    width: 220px;
-    background: #2d1b46;
-    color: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px #0007;
-    font-family: system-ui, sans-serif;
-    font-size: 14px;
-    padding: 12px 14px;
-    z-index: 100000;
-    display: none;
-  }
-  #fenst4r-panel label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 6px 0;
-  }
-  #fenst4r-panel input[type=range] {
-    width: 100%;
-  }
-  #fenst4r-panel .close {
-    text-align: right;
-    margin: -4px -2px 4px 0;
-    cursor: pointer;
-  }
-</style>
-
-<div id="fenst4r-cat-box">
-  <div id="fenst4r-cat">
-    <div id="fenst4r-tooltip">
-      Нажми на сайт — котик тапнет тоже<br>
-      Идея: @Seretere0566
+    <a href="/benchmark" class="btn">📊 Бенчмарк</a>
+    <a href="/clicker" class="btn">🖱️ FRClicker</a>
+    <a href="/casino" class="btn">🎰 Казино</a>
+    <a href="/mods" class="btn">🧩 Моды Minecraft</a>
+    <div class="btn">
+      🐙 GitHub ▾
+      <div class="github-menu">
+        <a href="https://github.com/DdejjCAT" target="_blank">🆕 Новый GitHub</a>
+        <a href="https://github.com/nobodywithfindme" target="_blank">🗿 Утерянный GitHub</a>
+      </div>
     </div>
   </div>
-</div>
 
-<div id="fenst4r-gear" title="Котик-настройки">⚙️</div>
-<div id="fenst4r-panel">
-  <div class="close">✖</div>
-  <label><input type="checkbox" id="fenst4r-enabled"> Показать котика</label>
-  <label><input type="checkbox" id="fenst4r-sound"> Звук «тап»</label>
-  <label>Размер <span id="fenst4r-size-val"></span>
-    <input type="range" id="fenst4r-size" min="0.1" max="1" step="0.05">
-  </label>
-  <label>Громкость <span id="fenst4r-vol-val"></span>
-    <input type="range" id="fenst4r-volume" min="0" max="1" step="0.01">
-  </label>
-</div>
+  <div class="footer">© 2025 FENST4R. Все права защищены.</div>
 
-<audio id="fenst4r-audio" src="https://fenst4r.life/tap.mp3" preload="auto"></audio>
-
-<script>
-  const COOKIE = 'fenst4rCatSettings';
-  const YEAR = 60 * 60 * 24 * 365;
-
-  function saveSettings(obj) {
-    document.cookie = COOKIE + '=' + encodeURIComponent(JSON.stringify(obj)) + ';max-age=' + YEAR + ';path=/';
-  }
-
-  function loadSettings(defaults) {
-    const m = document.cookie.match(RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]*)'));
-    if (!m) return defaults;
-    try { return { ...defaults, ...JSON.parse(decodeURIComponent(m[1])) }; }
-    catch (e) { return defaults; }
-  }
-
-  const box   = document.getElementById('fenst4r-cat-box');
-  const cat   = document.getElementById('fenst4r-cat');
-  const gear  = document.getElementById('fenst4r-gear');
-  const panel = document.getElementById('fenst4r-panel');
-  const audio = document.getElementById('fenst4r-audio');
-
-  const cbEnabled = document.getElementById('fenst4r-enabled');
-  const cbSound   = document.getElementById('fenst4r-sound');
-  const rngSize   = document.getElementById('fenst4r-size');
-  const lblSize   = document.getElementById('fenst4r-size-val');
-  const rngVol    = document.getElementById('fenst4r-volume');
-  const lblVol    = document.getElementById('fenst4r-vol-val');
-
-  const DEF = { enabled: true, sound: true, size: 0.35, volume: 0.5 };
-  let S = loadSettings(DEF);
-
-  applySettings();
-
-  function tapCat() {
-    if (!S.enabled || cat.dataset.busy === '1') return;
-    cat.dataset.busy = '1';
-    cat.style.backgroundImage = "url('https://fenst4r.life/cat2.gif')";
-    if (S.sound) {
-      audio.volume = S.volume;
-      audio.currentTime = 0;
-      audio.play().catch(() => {});
-    }
-    setTimeout(() => {
-      cat.style.backgroundImage = "url('https://fenst4r.life/cat1.gif')";
-      cat.dataset.busy = '0';
-    }, 150);
-  }
-
-  function applySettings() {
-    box.style.display = S.enabled ? 'block' : 'none';
-    const base = 150;
-    box.style.width = (base * S.size) + 'px';
-    box.style.height = (base * S.size) + 'px';
-
-    cbEnabled.checked = S.enabled;
-    cbSound.checked = S.sound;
-    rngSize.value = S.size;
-    rngVol.value = S.volume;
-
-    lblSize.textContent = Math.round(S.size * 100) + '%';
-    lblVol.textContent = Math.round(S.volume * 100) + '%';
-
-    saveSettings(S);
-  }
-
-  window.addEventListener('click', tapCat);
-  window.addEventListener('keydown', tapCat);
-  window.addEventListener('touchstart', tapCat);
-  window.addEventListener('touchend', tapCat);
-
-  document.addEventListener('mousemove', (e) => {
-    const r = gear.getBoundingClientRect();
-    const near = e.clientX > r.left - 100 && e.clientX < r.right + 100 &&
-                 e.clientY > r.top - 100 && e.clientY < r.bottom + 100;
-    gear.classList.toggle('visible', near);
-  });
-
-  gear.onclick = () => {
-    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
-  };
-
-  panel.querySelector('.close').onclick = () => {
-    panel.style.display = 'none';
-  };
-
-  cbEnabled.onchange = () => { S.enabled = cbEnabled.checked; applySettings(); };
-  cbSound.onchange   = () => { S.sound   = cbSound.checked;  applySettings(); };
-  rngSize.oninput    = () => {
-    S.size = parseFloat(rngSize.value);
-    lblSize.textContent = Math.round(S.size * 100) + '%';
-    applySettings();
-  };
-  rngVol.oninput = () => {
-    S.volume = parseFloat(rngVol.value);
-    lblVol.textContent = Math.round(S.volume * 100) + '%';
-    applySettings();
-  };
-</script>
-<!-- ▲ Fenst4r Cat Tapper v9 ───────────────────────────────────────────── -->
-
+  <script>
+    document.querySelectorAll('.btn').forEach(btn => {
+      const menu = btn.querySelector('.github-menu');
+      if (menu) {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const isVisible = menu.style.display === 'flex';
+          document.querySelectorAll('.github-menu').forEach(m => m.style.display = 'none');
+          if (!isVisible) menu.style.display = 'flex';
+        });
+      }
+    });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.github-menu').forEach(m => m.style.display = 'none');
+    });
+  </script>
 </body>
 </html>
