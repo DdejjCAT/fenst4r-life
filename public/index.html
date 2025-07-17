@@ -41,21 +41,32 @@
     };
 
     async function generate() {
-      const prompt = document.getElementById('prompt').value;
+      const prompt = document.getElementById('prompt').value.trim();
+      if (!prompt) return log("⚠️ Введите промпт.");
+
       log(`📤 Отправка запроса с prompt="${prompt}"...`);
 
       try {
-        const res = await fetch('https://fenst4r.life/generateImage', {
+        const res = await fetch('/generateImage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt })
         });
 
         log(`✅ Ответ получен: статус ${res.status}`);
-        const data = await res.json();
-        log(`📦 Данные: ${JSON.stringify(data, null, 2)}`);
+
+        const text = await res.text();
+
+        try {
+          const data = JSON.parse(text);
+          log(`📦 JSON-ответ:\n${JSON.stringify(data, null, 2)}`);
+        } catch (jsonErr) {
+          log("❌ Ошибка: JSON.parse не удался. Ответ сервера:");
+          log(text);
+        }
+
       } catch (err) {
-        log(`❌ Ошибка: ${err.message}`);
+        log(`❌ Ошибка запроса: ${err.message}`);
       }
     }
   </script>
