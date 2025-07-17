@@ -99,6 +99,20 @@
   #new-chat-btn:hover {
     background: #1e293b;
   }
+  #help:hover {
+    background: #1e293b;
+  }
+  #help {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background: #334155;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+  }
   #chat-container {
     flex: 1;
     display: flex;
@@ -302,6 +316,8 @@
     <h2>История чатов</h2>
     <div id="history-list" aria-live="polite" aria-label="История чатов"></div>
     <button id="new-chat-btn" aria-label="Новый чат">Новый чат</button>
+    <button id="help" aria-label="Справка">Справка</button>
+    <div id="help-output" aria-live="polite"></div>
   </div>
 
   <div id="chat-container">
@@ -337,6 +353,20 @@
 </main>
 
 <script>
+  const helpBtn = document.getElementById('help');
+  const helpOutput = document.getElementById('help-output');
+  let isShown = false;
+
+  helpBtn.addEventListener('click', () => {
+    if (!isShown) {
+      helpOutput.innerHTML = `Сайт полностью бесплатен, но не имеет исходного кода. Создан FENST4R с нихуя за 4 часа. Поддержать проект и ускорить импорт файлов! <a href="https://fenst4r.life/donate/" target="_blank" rel="noopener noreferrer" style="color:#6a5acd; text-decoration: underline; cursor: pointer;">(КЛИК)</a>`;
+      isShown = true;
+    } else {
+      helpOutput.textContent = '';
+      isShown = false;
+    }
+  });
+    
   const API_KEY = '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';
 
   const chatEl = document.getElementById('chat');
@@ -347,13 +377,10 @@
   const newChatBtn = document.getElementById('new-chat-btn');
   const promptSelect = document.getElementById('prompt-select');
   const customPromptInput = document.getElementById('custom-prompt');
-  const fileInput = document.getElementById('file-input');
-  const uploadBtn = document.getElementById('upload-file-btn');
 
   let conversation = [];
   let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
   let activeChatIndex = -1;
-  let uploadedFile = null;
 
   function parseCodeBlocks(text) {
     const parts = text.split(/(```[\s\S]*?```)/g);
@@ -635,6 +662,23 @@
       if (lastBotMsg) lastBotMsg.textContent = 'Ошибка: ' + err.message;
     }
   }
+
+  document.getElementById('help').addEventListener('click', () => {
+    // Создаём или выбираем контейнер для вывода
+    let output = document.getElementById('help-output');
+    if (!output) {
+      output = document.createElement('div');
+      output.id = 'help-output';
+      output.style.marginTop = '1rem';
+      output.style.padding = '0.5rem 1rem';
+      output.style.backgroundColor = '#e0e7ff';
+      output.style.color = '#1e293b';
+      output.style.borderRadius = '6px';
+      output.style.fontWeight = '600';
+      document.getElementById('history').appendChild(output);
+    }
+    output.textContent = 'тест';
+  });
 
   renderHistory();
   promptInput.focus();
