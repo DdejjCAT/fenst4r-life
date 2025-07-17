@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>FNAF Хоррор без изображений</title>
+<title>FNAF Browser Horror - Мини игра</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
 
@@ -22,30 +22,36 @@
     height: 100vh;
     background: url('https://cdn.pixabay.com/photo/2016/03/09/15/27/room-1245952_960_720.jpg') no-repeat center center / cover;
     filter: brightness(0.25) contrast(1.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
 
   #monitor {
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 600px;
-    height: 400px;
-    margin-left: -300px;
-    margin-top: -200px;
+    position: relative;
+    width: 700px;
+    height: 450px;
     background: #020202;
     box-shadow: 0 0 30px #0fef00, inset 0 0 20px #0fef00;
-    border: 8px solid #0fef00;
+    border: 10px solid #0fef00;
     overflow: hidden;
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
   #screen-text {
     color: #0fef00;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     line-height: 1.5;
-    padding: 20px;
     white-space: pre-wrap;
     filter: drop-shadow(0 0 4px #0fef00);
     user-select: none;
+    flex-grow: 1;
     animation: flickerText 1.5s infinite;
+    margin-bottom: 10px;
   }
 
   @keyframes flickerText {
@@ -54,8 +60,98 @@
     70% {opacity: 0.7;}
   }
 
-  /* Скример - стилизованное лицо с glitch эффектом */
+  /* Управление дверьми */
 
+  #controls {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .door-control {
+    background: #000;
+    border: 3px solid #0fef00;
+    color: #0fef00;
+    font-size: 1.2rem;
+    padding: 15px 25px;
+    cursor: pointer;
+    user-select: none;
+    width: 45%;
+    box-shadow: 0 0 10px #0fef00;
+    transition: background 0.3s ease;
+    text-align: center;
+    border-radius: 8px;
+  }
+  .door-control.active {
+    background: #0fef00;
+    color: #000;
+  }
+  .door-control:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Питание и таймер */
+
+  #status-bar {
+    margin-top: 10px;
+    color: #0fef00;
+    font-size: 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  #power-bar {
+    background: #003300;
+    border: 2px solid #0fef00;
+    width: 200px;
+    height: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  #power-fill {
+    background: #0fef00;
+    width: 100%;
+    height: 100%;
+    transition: width 0.3s ease;
+  }
+
+  /* Аниматроник у дверей */
+
+  .animatronic {
+    position: absolute;
+    width: 100px;
+    height: 200px;
+    top: calc(50% - 100px);
+    filter: drop-shadow(0 0 10px #0fef00);
+    animation: glitch 0.3s infinite alternate;
+  }
+
+  #anim-left {
+    left: 5px;
+  }
+  #anim-right {
+    right: 5px;
+  }
+
+  /* Glitch Anim */
+  @keyframes glitch {
+    0% {
+      filter: drop-shadow(0 0 10px #0fef00);
+      transform: translate(0,0);
+    }
+    50% {
+      filter: drop-shadow(0 0 20px #00ff00);
+      transform: translate(5px, 0);
+    }
+    100% {
+      filter: drop-shadow(0 0 10px #0fef00);
+      transform: translate(0, 0);
+    }
+  }
+
+  /* Скример */
   #screamer {
     display: none;
     position: fixed;
@@ -114,29 +210,6 @@
   }
 
   /* Glitch Animations */
-  @keyframes glitch {
-    0% {
-      clip-path: polygon(0 2%, 100% 2%, 100% 15%, 0 15%);
-      transform: translate(0);
-    }
-    25% {
-      clip-path: polygon(0 10%, 100% 10%, 100% 20%, 0 20%);
-      transform: translate(-5px, 2px);
-    }
-    50% {
-      clip-path: polygon(0 5%, 100% 5%, 100% 25%, 0 25%);
-      transform: translate(3px, -3px);
-    }
-    75% {
-      clip-path: polygon(0 8%, 100% 8%, 100% 22%, 0 22%);
-      transform: translate(-2px, 1px);
-    }
-    100% {
-      clip-path: polygon(0 2%, 100% 2%, 100% 15%, 0 15%);
-      transform: translate(0);
-    }
-  }
-
   @keyframes eyeGlitchLeft {
     0%, 100% { transform: translate(0,0); opacity: 1;}
     50% { transform: translate(-3px, 2px); opacity: 0.7;}
@@ -149,7 +222,6 @@
     0%, 100% {transform: scaleX(1);}
     50% {transform: scaleX(1.1);}
   }
-
 </style>
 </head>
 <body>
@@ -162,7 +234,37 @@ ANIMATRONICS APPROACHING
 DO NOT LEAVE OFFICE UNTIL 6 AM
 KEEP MONITOR ON AT ALL TIMES
       </pre>
+
+      <div id="controls">
+        <button id="left-door" class="door-control">Закрыть левую дверь</button>
+        <button id="right-door" class="door-control">Закрыть правую дверь</button>
+      </div>
+
+      <div id="status-bar">
+        <div>Питание:</div>
+        <div id="power-bar"><div id="power-fill"></div></div>
+        <div>Время: <span id="time">12:00 AM</span></div>
+      </div>
     </div>
+  </div>
+
+  <div id="anim-left" class="animatronic" style="display:none;">
+    <!-- Простое CSS-лицо аниматроника -->
+    <svg width="100" height="200" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="200" fill="#0fef00" fill-opacity="0.1"/>
+      <circle cx="30" cy="80" r="15" fill="#0fef00" />
+      <circle cx="70" cy="80" r="15" fill="#0fef00" />
+      <rect x="30" y="140" width="40" height="15" fill="#0fef00" />
+    </svg>
+  </div>
+
+  <div id="anim-right" class="animatronic" style="display:none;">
+    <svg width="100" height="200" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="200" fill="#0fef00" fill-opacity="0.1"/>
+      <circle cx="30" cy="80" r="15" fill="#0fef00" />
+      <circle cx="70" cy="80" r="15" fill="#0fef00" />
+      <rect x="30" y="140" width="40" height="15" fill="#0fef00" />
+    </svg>
   </div>
 
   <div id="screamer" title="Кликни, чтобы закрыть">
@@ -172,25 +274,167 @@ KEEP MONITOR ON AT ALL TIMES
   </div>
 
   <audio id="ambient-sound" src="https://cdn.pixabay.com/download/audio/2021/10/11/audio_02fdd4b15b.mp3?filename=horror-creepy-ambient-11482.mp3" loop preload="auto"></audio>
+  <audio id="door-sound" src="https://actions.google.com/sounds/v1/doors/door_open_close.ogg" preload="auto"></audio>
   <audio id="screamer-sound" src="https://actions.google.com/sounds/v1/horror/scream_frantic_female.ogg" preload="auto"></audio>
 
 <script>
   const ambient = document.getElementById('ambient-sound');
   const screamerSound = document.getElementById('screamer-sound');
+  const doorSound = document.getElementById('door-sound');
   const screamer = document.getElementById('screamer');
   const monitor = document.getElementById('monitor');
+  const leftDoorBtn = document.getElementById('left-door');
+  const rightDoorBtn = document.getElementById('right-door');
+  const powerFill = document.getElementById('power-fill');
+  const timeDisplay = document.getElementById('time');
+  const animLeft = document.getElementById('anim-left');
+  const animRight = document.getElementById('anim-right');
 
-  window.onload = () => {
-    ambient.volume = 0.15;
-    ambient.play().catch(() => {});
-  };
+  let power = 100; // %
+  let gameTime = 0; // секунд от 0 до 60 (6 AM)
+  let leftDoorClosed = false;
+  let rightDoorClosed = false;
 
-  let screamerTimeout = setTimeout(() => {
-    screamer.style.display = 'flex';
+  let animAtLeft = false;
+  let animAtRight = false;
+
+  let gameInterval;
+  let animAppearTimeout;
+  let animAttackTimeout;
+  let screamerTimeout;
+
+  function updatePower(amount) {
+    power = Math.max(0, Math.min(100, power + amount));
+    powerFill.style.width = power + '%';
+  }
+
+  function updateTime() {
+    // Время - от 12:00 AM до 6:00 AM за 60 секунд игры (ускорено)
+    let hours = 12 + Math.floor(gameTime / 10);
+    let minutes = (gameTime * 60 / 60) % 60;
+    let ampm = hours >= 24 ? 'AM' : 'AM';
+    hours = hours > 24 ? hours - 24 : hours;
+    if (hours > 12) hours -= 12;
+    if (hours === 0) hours = 12;
+    const mStr = minutes < 10 ? '0' + Math.floor(minutes) : Math.floor(minutes);
+    timeDisplay.textContent = `${hours}:${mStr} ${ampm}`;
+  }
+
+  function toggleDoor(side) {
+    if (power <= 0) return;
+
+    if (side === 'left') {
+      leftDoorClosed = !leftDoorClosed;
+      leftDoorBtn.classList.toggle('active', leftDoorClosed);
+      leftDoorBtn.textContent = leftDoorClosed ? 'Открыть левую дверь' : 'Закрыть левую дверь';
+    } else {
+      rightDoorClosed = !rightDoorClosed;
+      rightDoorBtn.classList.toggle('active', rightDoorClosed);
+      rightDoorBtn.textContent = rightDoorClosed ? 'Открыть правую дверь' : 'Закрыть правую дверь';
+    }
+
+    doorSound.currentTime = 0;
+    doorSound.play();
+
+    // Закрытие двери тратит питание
+    if ((side === 'left' && leftDoorClosed) || (side === 'right' && rightDoorClosed)) {
+      updatePower(-5);
+    }
+  }
+
+  function appearAnimatronic() {
+    // Случайно с левой или правой стороны
+    if (power <= 0) return;
+    const side = Math.random() < 0.5 ? 'left' : 'right';
+    if (side === 'left') {
+      animAtLeft = true;
+      animLeft.style.display = 'block';
+    } else {
+      animAtRight = true;
+      animRight.style.display = 'block';
+    }
+
+    // Запускаем таймер атаки (5 секунд)
+    animAttackTimeout = setTimeout(() => {
+      // Если дверь открыта, то скример и конец игры
+      if ((side === 'left' && !leftDoorClosed) || (side === 'right' && !rightDoorClosed)) {
+        gameOver();
+      } else {
+        // Аниматроник уходит
+        disappearAnimatronic(side);
+      }
+    }, 5000);
+  }
+
+  function disappearAnimatronic(side) {
+    if (side === 'left') {
+      animAtLeft = false;
+      animLeft.style.display = 'none';
+    } else {
+      animAtRight = false;
+      animRight.style.display = 'none';
+    }
+    clearTimeout(animAttackTimeout);
+  }
+
+  function gameOver() {
+    clearInterval(gameInterval);
+    clearTimeout(animAppearTimeout);
+    clearTimeout(animAttackTimeout);
     ambient.pause();
+
+    screamer.style.display = 'flex';
     screamerSound.volume = 1;
     screamerSound.play();
-  }, 25000);
+
+    leftDoorBtn.disabled = true;
+    rightDoorBtn.disabled = true;
+
+    document.getElementById('screen-text').textContent = "YOU WERE CAUGHT!\nGAME OVER";
+  }
+
+  function gameWin() {
+    clearInterval(gameInterval);
+    clearTimeout(animAppearTimeout);
+    clearTimeout(animAttackTimeout);
+    ambient.pause();
+
+    document.getElementById('screen-text').textContent = "6 AM REACHED\nYOU SURVIVED!";
+
+    leftDoorBtn.disabled = true;
+    rightDoorBtn.disabled = true;
+  }
+
+  function gameTick() {
+    gameTime++;
+    updateTime();
+
+    // Питание уменьшается если двери закрыты
+    if (leftDoorClosed) updatePower(-0.3);
+    if (rightDoorClosed) updatePower(-0.3);
+
+    if (power <= 0) {
+      power = 0;
+      document.getElementById('screen-text').textContent = "POWER OUTAGE!\nMONITOR OFF";
+      gameOver();
+      return;
+    }
+
+    // Каждые 10 секунд появляется аниматроник
+    if (gameTime % 10 === 0) {
+      if (!animAtLeft && !animAtRight) {
+        appearAnimatronic();
+      }
+    }
+
+    // Если дошли до 60 секунд (6 AM) — выигрыш
+    if (gameTime >= 60) {
+      gameWin();
+    }
+  }
+
+  leftDoorBtn.addEventListener('click', () => toggleDoor('left'));
+  rightDoorBtn.addEventListener('click', () => toggleDoor('right'));
 
   screamer.addEventListener('click', () => {
     screamerSound.pause();
@@ -199,20 +443,15 @@ KEEP MONITOR ON AT ALL TIMES
     location.reload();
   });
 
-  monitor.addEventListener('click', () => {
-    clearTimeout(screamerTimeout);
-    screamer.style.display = 'none';
-    screamerSound.pause();
-    screamerSound.currentTime = 0;
+  window.onload = () => {
     ambient.volume = 0.15;
     ambient.play().catch(() => {});
-    screamerTimeout = setTimeout(() => {
-      screamer.style.display = 'flex';
-      ambient.pause();
-      screamerSound.volume = 1;
-      screamerSound.play();
-    }, 25000);
-  });
+
+    updatePower(0); // обновим визуал питания
+    updateTime();
+
+    gameInterval = setInterval(gameTick, 1000);
+  };
 </script>
 </body>
 </html>
