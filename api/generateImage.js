@@ -1,17 +1,14 @@
-// Пример на Node.js Express (или любая другая платформа), которая живёт на fenst4r/api
-
 import fetch from 'node-fetch';
 
-export async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.status(405).send('Method Not Allowed');
-    return;
+export async function handler(event) {
+  if (event.httpMethod !== 'POST') {
+    return { statusCode: 405, body: 'Method Not Allowed' };
   }
 
-  const { prompt } = req.body;
+  const { prompt } = JSON.parse(event.body || '{}');
+
   if (!prompt) {
-    res.status(400).send('Missing prompt');
-    return;
+    return { statusCode: 400, body: 'Missing prompt' };
   }
 
   try {
@@ -25,16 +22,20 @@ export async function handler(req, res) {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      res.status(response.status).send(errorText);
-      return;
+      const error = await response.text();
+      return { statusCode: response.status, body: error };
     }
 
-    const buffer = await response.arrayBuffer();
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
 
-    res.setHeader('Content-Type', 'image/png');
-    res.send(Buffer.from(buffer));
-  } catch (err) {
-    res.status(500).send(err.message);
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'image/png' },
+      body: buffer.toString('base64'),
+      isBase64Encoded: true,
+    };
+  } catch (error) {
+    return { statusCode: 500, body: error.message };
   }
 }
