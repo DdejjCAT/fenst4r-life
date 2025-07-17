@@ -588,7 +588,16 @@
 
   function saveHistory() {
     if (!conversation.length) return;
-    const title = conversation.find(m => m.role === 'user')?.content.slice(0, 30) || 'Чат без названия';
+    let rawUserInput = '';
+    for (let msg of conversation) {
+      if (msg.role === 'user') {
+        const promptParts = msg.content.split('\n\n');
+        rawUserInput = promptParts[promptParts.length - 1]?.slice(0, 30).trim();
+        break;
+      }
+    }
+    const title = rawUserInput || 'Чат без названия';
+
 
     if (activeChatIndex > -1) {
       chatHistory[activeChatIndex] = { title, messages: conversation };
@@ -658,8 +667,12 @@
     const text = await file.text();
     const preview = text.length > 3000 ? text.slice(0, 3000) + '\n... (обрезано)' : text;
 
-    const message = `Пользователь скинул файл "${file.name}" с содержимым:\n\`\`\`\n${preview}\n\`\`\``;
-    appendMessage(message, 'user');
+    const visibleMessage = `Пользователь скинул файл "${file.name}" с содержимым:\n\n${text}`;
+    const fullPrompt = `${visibleMessage}\n\n${userStylePrompt}`;
+
+    appendMessage(visibleMessage, 'user');
+    conversation.push({ role: 'user', content: fullPrompt });
+
     uploadedFile = { name: file.name, text: preview };
     promptInput.focus();
     sendBtn.disabled = false;
