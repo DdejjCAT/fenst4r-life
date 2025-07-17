@@ -31,14 +31,17 @@
     .header {
       font-size: 2.5rem;
       font-weight: 600;
-      margin-bottom: 1rem;
+      margin-bottom: 0.5rem;
       text-align: center;
       user-select: none;
     }
-    .subtitle {
-      font-size: 1.5rem;
+    .menu-section {
       margin-bottom: 2rem;
-      opacity: 0.8;
+      text-align: center;
+    }
+    .menu-title {
+      font-size: 1.8rem;
+      margin-bottom: 1rem;
     }
     .emoji-line {
       font-size: 2rem;
@@ -51,7 +54,7 @@
       flex-wrap: wrap;
       gap: 1rem;
       justify-content: center;
-      margin-bottom: 3rem;
+      margin-bottom: 2rem;
     }
     .btn {
       background: var(--card);
@@ -64,35 +67,12 @@
       transition: all 0.3s ease;
       position: relative;
       z-index: 1;
+      text-decoration: none;
     }
     .btn:hover {
       background: var(--accent);
       color: #1e1b2e;
       transform: scale(1.05);
-    }
-    .github-menu {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      background: rgba(0, 0, 0, 0.95);
-      border-radius: 10px;
-      padding: 10px;
-      margin-top: 6px;
-      display: none;
-      flex-direction: column;
-      z-index: 1000;
-      white-space: nowrap;
-    }
-    .github-menu a {
-      color: var(--text);
-      padding: 6px 10px;
-      text-align: left;
-      text-decoration: none;
-      display: block;
-    }
-    .github-menu a:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
     }
     .footer {
       font-size: 0.9rem;
@@ -103,41 +83,30 @@
   </style>
 </head>
 <body>
-  <div class="emoji-line">🌸💻🎧ྀི♪⋆.✮✩₊˚🧸.⋆☾⋆⁺₊💤✧🌈🎮🐾</div>
+  <div class="emoji-line">🌸💻🎧ྀི♪⋆.✮✩₊˚🧸.⋆☾⋆⁺₊💤✧🌈🎮🐾💿👾✨📱🛠️</div>
   <div class="header">FENST4R.life</div>
-  <div class="subtitle">Выберите проект ниже</div>
 
-  <div class="btn-grid">
-    <a href="/benchmark" class="btn">📊 Бенчмарк</a>
-    <a href="/clicker" class="btn">🖱️ FRClicker</a>
-    <a href="/casino" class="btn">🎰 Казино</a>
-    <a href="/mods" class="btn">🧩 Моды Minecraft</a>
-    <div class="btn">
-      🐙 GitHub ▾
-      <div class="github-menu">
-        <a href="https://github.com/DdejjCAT" target="_blank">🆕 Новый GitHub</a>
-        <a href="https://github.com/nobodywithfindme" target="_blank">🗿 Утерянный GitHub</a>
-      </div>
+  <div class="menu-section">
+    <div class="menu-title">Главное меню</div>
+    <div class="btn-grid">
+      <a href="/" class="btn">🏠 Главная</a>
+      <a href="/about" class="btn">👤 Обо мне</a>
+      <a href="/contact" class="btn">📬 Контакты</a>
+    </div>
+  </div>
+
+  <div class="menu-section">
+    <div class="menu-title">Проекты</div>
+    <div class="btn-grid">
+      <a href="/benchmark" class="btn">📊 Бенчмарк</a>
+      <a href="/clicker" class="btn">🖱️ FRClicker</a>
+      <a href="/casino" class="btn">🎰 Казино</a>
+      <a href="/mods" class="btn">🧩 Моды Minecraft</a>
+      <a href="/steamachievements" class="btn">🏆 Steam Достижения</a>
+      <a href="/ascii-video" class="btn">🎥 ASCII Видео</a>
     </div>
   </div>
 
   <div class="footer">© 2025 FENST4R. Все права защищены.</div>
-
-  <script>
-    document.querySelectorAll('.btn').forEach(btn => {
-      const menu = btn.querySelector('.github-menu');
-      if (menu) {
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          const isVisible = menu.style.display === 'flex';
-          document.querySelectorAll('.github-menu').forEach(m => m.style.display = 'none');
-          if (!isVisible) menu.style.display = 'flex';
-        });
-      }
-    });
-    document.addEventListener('click', () => {
-      document.querySelectorAll('.github-menu').forEach(m => m.style.display = 'none');
-    });
-  </script>
 </body>
 </html>
