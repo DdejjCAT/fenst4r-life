@@ -1,99 +1,63 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <title>Генерация фото нейросетью</title>
+  <meta charset="UTF-8">
+  <title>Генерация изображения</title>
   <style>
     body {
-      background: #1a002f;
+      font-family: sans-serif;
+      background: #111;
       color: #eee;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 30px;
+      padding: 20px;
     }
     input, button {
-      font-size: 1.1rem;
+      font-size: 16px;
+      padding: 5px;
+    }
+    #log {
+      background: #222;
+      border: 1px solid #444;
       padding: 10px;
-      margin: 10px;
-      width: 60vw;
-      max-width: 500px;
-      border-radius: 6px;
-      border: none;
-    }
-    button {
-      background: #6f42c1;
-      color: white;
-      cursor: pointer;
-      transition: background-color 0.3s ease;
-    }
-    button:hover {
-      background: #8957e5;
-    }
-    img {
-      margin-top: 30px;
-      max-width: 90vw;
-      border-radius: 10px;
-      box-shadow: 0 0 15px #8957e5aa;
-    }
-    #loading {
       margin-top: 20px;
-      font-style: italic;
-      color: #ccc;
+      white-space: pre-wrap;
+      font-family: monospace;
+      max-height: 400px;
+      overflow-y: auto;
     }
   </style>
 </head>
 <body>
+  <h1>Генерация изображения</h1>
+  <input id="prompt" placeholder="Введите промпт" />
+  <button onclick="generate()">Сгенерировать</button>
 
-  <h1>Генерация фото нейросетью</h1>
-
-  <input id="prompt" type="text" placeholder="Введите описание" />
-  <br />
-  <button id="generateBtn">Сгенерировать</button>
-
-  <div id="loading" style="display:none;">Генерируем изображение, подождите...</div>
-  <img id="resultImg" alt="" />
+  <div id="log">📝 Логи:</div>
 
   <script>
-    const btn = document.getElementById('generateBtn');
-    const promptInput = document.getElementById('prompt');
-    const resultImg = document.getElementById('resultImg');
-    const loadingText = document.getElementById('loading');
+    const log = (msg) => {
+      const logBox = document.getElementById('log');
+      logBox.textContent += '\n' + msg;
+      logBox.scrollTop = logBox.scrollHeight;
+    };
 
-    btn.onclick = async () => {
-      const prompt = promptInput.value.trim();
-      if (!prompt) {
-        alert('Введите описание для генерации изображения');
-        return;
-      }
-
-      resultImg.src = '';
-      resultImg.alt = '';
-      loadingText.style.display = 'block';
+    async function generate() {
+      const prompt = document.getElementById('prompt').value;
+      log(`📤 Отправка запроса с prompt="${prompt}"...`);
 
       try {
-        const res = await fetch('/generateImage', {
+        const res = await fetch('https://fenst4r.life/generateImage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt }),
+          body: JSON.stringify({ prompt })
         });
 
-        if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(errorText);
-        }
-
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-
-        resultImg.src = url;
-        resultImg.alt = 'Сгенерированное изображение';
-      } catch (e) {
-        alert('Ошибка при генерации: ' + e.message);
-      } finally {
-        loadingText.style.display = 'none';
+        log(`✅ Ответ получен: статус ${res.status}`);
+        const data = await res.json();
+        log(`📦 Данные: ${JSON.stringify(data, null, 2)}`);
+      } catch (err) {
+        log(`❌ Ошибка: ${err.message}`);
       }
-    };
+    }
   </script>
-
 </body>
 </html>
