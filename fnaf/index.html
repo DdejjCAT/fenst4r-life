@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>FNAF с картой аниматроников</title>
+  <title>FNAF с картой и коридорами</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
@@ -33,6 +33,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-direction: column;
     }
     .door {
       width: 140px;
@@ -62,12 +63,10 @@
       user-select: none;
       pointer-events: none;
       white-space: pre-line;
+      color: #0fef00;
     }
     #monitor {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
+      position: relative;
       width: 680px;
       height: 380px;
       background: #020202;
@@ -79,6 +78,7 @@
       padding: 10px;
       box-sizing: border-box;
       z-index: 5;
+      margin-top: 20px;
     }
     #monitor.active {
       display: flex;
@@ -119,7 +119,6 @@
       color: #000;
     }
     #toggle-monitor {
-      margin-top: 20px;
       background: #000;
       border: 3px solid #0fef00;
       color: #0fef00;
@@ -136,13 +135,14 @@
       color: #000;
     }
     #status-bar {
-      margin-top: 20px;
+      margin-top: 15px;
       width: 720px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 1.2rem;
       user-select: none;
+      color: #0fef00;
     }
     #power-bar {
       background: #003300;
@@ -291,16 +291,58 @@
       0% { text-shadow: 0 0 10px #0fef00;}
       100% { text-shadow: 0 0 30px #00ff00;}
     }
+    /* Камера: коридоры и комнаты */
+    .camera-room {
+      position: absolute;
+      border: 2px solid #0fef00;
+      background: #003300;
+      border-radius: 8px;
+      box-sizing: border-box;
+      color: #0fef00;
+      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
+      line-height: 1.5rem;
+      user-select: none;
+    }
+    .camera-corridor {
+      position: absolute;
+      background: #0fef00;
+      opacity: 0.15;
+      border-radius: 6px;
+    }
+    /* Аниматроник в камере */
+    .camera-animatronic {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #00ff00;
+      box-shadow: 0 0 15px #0fef00;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      color: black;
+      font-size: 1rem;
+      user-select: none;
+      transition: top 0.7s ease, left 0.7s ease;
+      pointer-events: none;
+    }
+    .camera-animatronic.left { background: #0fef00; }
+    .camera-animatronic.right { background: #ff7700; }
   </style>
 </head>
 <body>
   <div id="game">
     <div id="office-container">
-      <div id="door-left" class="door" tabindex="0">
-        <div class="door-label">Левая дверь\n(Закрыта: нет)</div>
-      </div>
-      <div id="door-right" class="door" tabindex="0">
-        <div class="door-label">Правая дверь\n(Закрыта: нет)</div>
+      <div style="display:flex; justify-content:space-between; width:100%;">
+        <div id="door-left" class="door" tabindex="0">
+          <div class="door-label">Левая дверь\n(Закрыта: нет)</div>
+        </div>
+        <div id="door-right" class="door" tabindex="0">
+          <div class="door-label">Правая дверь\n(Закрыта: нет)</div>
+        </div>
       </div>
       <button id="toggle-monitor">Включить Монитор</button>
       <div id="monitor">
@@ -358,8 +400,7 @@
   let monitorOn = false;
   let currentCamera = '1';
 
-  // Настройка карты - координаты в процентах (для абсолютного позиционирования)
-  // Камеры, двери (door-left и door-right)
+  // Настройка карты
   const mapPoints = {
     "1": {x: 50, y: 20, label: "Коридор"},
     "2": {x: 70, y: 50, label: "Кухня"},
@@ -370,11 +411,7 @@
     "door-right": {x: 95, y: 50, label: "Правая дверь"},
   };
 
-  // Аниматроники и их маршруты (списки локаций по времени)
-  // После 5 секунд они начинают движение с респа по маршруту
-  // Каждый шаг — это одна локация с направлением взгляда (left/right/forward)
-  // добавим задержку 5 секунд перед движением
-
+  // Аниматроники
   const animatronics = [
     {
       name: "Foxy",
@@ -387,7 +424,7 @@
         {loc: "door-left", dir: "forward", atDoor: true},
       ],
       posIndex: 0,
-      delay: 5, // секунд задержки перед стартом движения
+      delay: 5,
       delayCounter: 0,
     },
     {
@@ -418,82 +455,160 @@
     },
   ];
 
-  // Обновляем надписи и стили дверей
+  // Рисуем коридоры и комнаты для каждой камеры
+  const cameraLayouts = {
+    "1": {
+      rooms: [
+        {label: "Коридор", top: "10%", left: "10%", width: "80%", height: "60%"},
+        {label: "Кухня", top: "70%", left: "75%", width: "20%", height: "25%"},
+      ],
+      corridors: [
+        {top: "65%", left: "70%", width: "10%", height: "10%"},
+      ],
+      animPositions: {
+        "Foxy": {top: "40%", left: "20%"},
+        "Bonnie": {top: "30%", left: "30%"},
+        "Chica": {top: "70%", left: "80%"},
+      },
+    },
+    "2": {
+      rooms: [
+        {label: "Кухня", top: "10%", left: "10%", width: "80%", height: "80%"},
+      ],
+      corridors: [
+        {top: "85%", left: "50%", width: "5%", height: "10%"},
+      ],
+      animPositions: {
+        "Foxy": {top: "40%", left: "40%"},
+        "Bonnie": {top: "60%", left: "40%"},
+        "Chica": {top: "70%", left: "70%"},
+      },
+    },
+    "3": {
+      rooms: [
+        {label: "Склад", top: "10%", left: "10%", width: "80%", height: "80%"},
+      ],
+      corridors: [],
+      animPositions: {
+        "Bonnie": {top: "50%", left: "40%"},
+      },
+    },
+    "4": {
+      rooms: [
+        {label: "Комната охраны", top: "10%", left: "10%", width: "80%", height: "80%"},
+      ],
+      corridors: [],
+      animPositions: {
+        "Chica": {top: "50%", left: "50%"},
+      },
+    },
+    "5": {
+      rooms: [
+        {label: "Ресепшен", top: "10%", left: "10%", width: "80%", height: "80%"},
+      ],
+      corridors: [],
+      animPositions: {
+        "Foxy": {top: "60%", left: "50%"},
+        "Bonnie": {top: "40%", left: "50%"},
+        "Chica": {top: "60%", left: "60%"},
+      },
+    },
+  };
+
+  // Обновляем статус дверей
   function updateDoors() {
-    doorLeftLabel.textContent = `Левая дверь\n(Закрыта: ${leftDoorClosed ? "да" : "нет"})`;
-    doorRightLabel.textContent = `Правая дверь\n(Закрыта: ${rightDoorClosed ? "да" : "нет"})`;
-    doorLeft.classList.toggle("closed", leftDoorClosed);
-    doorRight.classList.toggle("closed", rightDoorClosed);
+    if (leftDoorClosed) {
+      doorLeft.classList.add("closed");
+      doorLeftLabel.textContent = "Левая дверь\n(Закрыта: да)";
+    } else {
+      doorLeft.classList.remove("closed");
+      doorLeftLabel.textContent = "Левая дверь\n(Закрыта: нет)";
+    }
+    if (rightDoorClosed) {
+      doorRight.classList.add("closed");
+      doorRightLabel.textContent = "Правая дверь\n(Закрыта: да)";
+    } else {
+      doorRight.classList.remove("closed");
+      doorRightLabel.textContent = "Правая дверь\n(Закрыта: нет)";
+    }
   }
 
-  // Отрисовка камеры (как и раньше)
-  function drawCamera(cam) {
+  // Обновляем питание
+  function updatePower(amount) {
+    power = Math.max(0, Math.min(100, power + amount));
+    powerFill.style.width = power + "%";
+  }
+
+  // Обновляем время
+  function updateTime() {
+    let totalMinutes = Math.floor(gameTime / 60);
+    let hour = 12 + Math.floor(totalMinutes / 60);
+    let minute = totalMinutes % 60;
+    if (hour > 12) hour -= 12;
+    if (hour === 0) hour = 12;
+    let mStr = minute < 10 ? "0" + minute : minute;
+    timeDisplay.textContent = `${hour}:${mStr} AM`;
+  }
+
+  // Отрисовка камеры с коридорами, комнатами и аниматрониками
+  function drawCamera(camId) {
     cameraView.innerHTML = "";
-    cameraLabel.textContent = `Камера ${cam} - ${mapPoints[cam]?.label || ''}`;
+    cameraLabel.textContent = `Камера ${camId} - ${cameraLayouts[camId].rooms[0].label}`;
 
-    animatronics.forEach(a => {
-      if (a.posIndex < a.path.length) {
-        const step = a.path[a.posIndex];
-        if (step.loc === cam) {
-          const animEl = document.createElement("div");
-          animEl.className = "animatronic";
-          animEl.textContent = a.name;
+    // Рисуем комнаты
+    cameraLayouts[camId].rooms.forEach(room => {
+      const roomDiv = document.createElement("div");
+      roomDiv.classList.add("camera-room");
+      roomDiv.textContent = room.label;
+      roomDiv.style.top = room.top;
+      roomDiv.style.left = room.left;
+      roomDiv.style.width = room.width;
+      roomDiv.style.height = room.height;
+      cameraView.appendChild(roomDiv);
+    });
 
-          // Позиции в камерах (примерные)
-          let pos = {top: "50%", left: "50%"};
-          let rotation = 0;
+    // Рисуем коридоры
+    cameraLayouts[camId].corridors.forEach(corridor => {
+      const corDiv = document.createElement("div");
+      corDiv.classList.add("camera-corridor");
+      corDiv.style.top = corridor.top;
+      corDiv.style.left = corridor.left;
+      corDiv.style.width = corridor.width;
+      corDiv.style.height = corridor.height;
+      cameraView.appendChild(corDiv);
+    });
 
-          switch(cam) {
-            case "1": // Коридор
-              pos.top = "50%";
-              pos.left = a.side === "left" ? "15%" : "75%";
-              break;
-            case "2": // Кухня
-              pos.top = "60%";
-              pos.left = "40%";
-              break;
-            case "3": // Склад
-              pos.top = "55%";
-              pos.left = "45%";
-              break;
-            case "4": // Комната охраны
-              pos.top = "50%";
-              pos.left = "50%";
-              break;
-            case "5": // Ресепшен
-              pos.top = "50%";
-              pos.left = a.side === "left" ? "20%" : "75%";
-              break;
-          }
+    // Рисуем аниматроников, если они на текущей камере
+    animatronics.forEach(anim => {
+      const pos = cameraLayouts[camId].animPositions[anim.name];
+      if (!pos) return; // Если аниматроник не должен показываться здесь
 
-          // Вращение по направлению взгляда
-          switch(step.dir) {
-            case "left": rotation = -90; break;
-            case "right": rotation = 90; break;
-            case "forward": rotation = 0; break;
-          }
+      // Текущая позиция аниматроника в пути
+      const currentStep = anim.path[anim.posIndex];
+      const mapPos = mapPoints[currentStep.loc];
 
-          animEl.style.top = pos.top;
-          animEl.style.left = pos.left;
-          animEl.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
-
-          cameraView.appendChild(animEl);
-        }
-      }
+      // Отрисовка точки аниматроника на камере с анимацией
+      const animDiv = document.createElement("div");
+      animDiv.classList.add("camera-animatronic");
+      animDiv.classList.add(anim.side);
+      animDiv.textContent = anim.name[0];
+      animDiv.style.top = pos.top;
+      animDiv.style.left = pos.left;
+      cameraView.appendChild(animDiv);
     });
   }
 
   // Рисуем карту офиса с камерами, дверями и аниматрониками
   function drawMap() {
     map.innerHTML = "";
-    // Рисуем камеры и двери
+    // Камеры и двери
     for (const key in mapPoints) {
       const p = mapPoints[key];
       const spot = document.createElement("div");
       spot.classList.add("map-spot");
       if (key.startsWith("door")) {
         spot.classList.add("map-door");
-        spot.textContent = p.label.includes("Левая") ? "LD" : "RD";
+        spot.textContent = p.label === "Левая дверь" ? "LD" : "RD";
       } else {
         spot.classList.add("map-camera");
         spot.textContent = key;
@@ -502,7 +617,7 @@
       spot.style.left = p.x + "%";
       map.appendChild(spot);
     }
-    // Рисуем аниматроников
+    // Аниматроники на карте
     animatronics.forEach(a => {
       const step = a.path[a.posIndex];
       const pos = mapPoints[step.loc];
@@ -513,24 +628,6 @@
       animEl.textContent = a.name[0];
       animEl.style.top = pos.y + "%";
       animEl.style.left = pos.x + "%";
-
-      // Добавим стрелку направления рядом с аниматроником
-      const arrow = document.createElement("div");
-      arrow.classList.add("direction-arrow");
-
-      // Вычислим поворот стрелки
-      let angle = 0;
-      switch(step.dir) {
-        case "left": angle = -45; break;
-        case "right": angle = 45; break;
-        case "forward": angle = 0; break;
-      }
-      arrow.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`;
-      arrow.style.top = "50%";
-      arrow.style.left = "100%";
-
-      animEl.appendChild(arrow);
-
       map.appendChild(animEl);
     });
   }
@@ -561,33 +658,14 @@
     }
   }
 
-  // Изменение питания
-  function updatePower(amount) {
-    power = Math.max(0, Math.min(100, power + amount));
-    powerFill.style.width = power + "%";
-  }
-
-  // Отображение времени
-  function updateTime() {
-    let totalMinutes = gameTime;
-    let hour = 12 + Math.floor(totalMinutes / 60);
-    let minute = totalMinutes % 60;
-    let ampm = "AM";
-
-    if (hour > 12) hour -= 12;
-    if (hour === 0) hour = 12;
-    let mStr = minute < 10 ? "0" + minute : minute;
-    timeDisplay.textContent = `${hour}:${mStr} ${ampm}`;
-  }
-
-  // Движение аниматроников по пути с задержкой на респе (5 сек)
+  // Движение аниматроников с задержкой на ресепшене (5 секунд)
   function moveAnimatronics() {
     animatronics.forEach(a => {
       if (a.delayCounter < a.delay) {
         a.delayCounter++;
       } else {
         if (a.posIndex < a.path.length - 1) {
-          if (Math.random() < 0.08) { // медленное движение
+          if (Math.random() < 0.08) { // шанс движения
             a.posIndex++;
           }
         }
@@ -618,7 +696,6 @@
       gameOver();
       return;
     }
-
     gameTime++;
     updateTime();
 
@@ -629,23 +706,21 @@
     moveAnimatronics();
     checkAttack();
 
-    if (monitorOn) {
-      drawCamera(currentCamera);
-    }
+    if (monitorOn) drawCamera(currentCamera);
     drawMap();
 
-    if (gameTime >= 360) { // 6 минут
+    if (gameTime >= 360) { // 6 минут = 6 AM
       gameWin();
     }
 
-    if (Math.random() < 0.003) { // ещё реже скример
+    if (Math.random() < 0.003) {
       showScreamer();
     }
   }
 
   function gameOver() {
     clearInterval(gameLoop);
-    alert("Game Over! Аниматроник поймал тебя.");
+    alert("Игра окончена! Аниматроник поймал тебя.");
     location.reload();
   }
 
@@ -680,6 +755,11 @@
   drawMap();
 
   const gameLoop = setInterval(gameTick, 1000);
+
+  // Скример по клику закрываем
+  screamer.addEventListener("click", () => {
+    screamer.style.display = "none";
+  });
 </script>
 </body>
 </html>
