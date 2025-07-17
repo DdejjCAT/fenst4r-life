@@ -3,281 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FNaF Horror</title>
+  <title>Ночь охранника</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
     body {
       margin: 0;
       font-family: 'Orbitron', sans-serif;
-      background: #000;
+      background-color: black;
       color: white;
       overflow: hidden;
     }
     #game {
-      display: flex;
       width: 100vw;
       height: 100vh;
-    }
-    #office {
-      flex: 1;
-      position: relative;
-      background: radial-gradient(#111, #000);
       display: flex;
-      justify-content: space-between;
+      flex-direction: row;
       align-items: center;
-      padding: 20px;
+      justify-content: space-between;
+      background: url('office_bg.png') center/cover no-repeat;
     }
-    .door {
-      width: 180px;
-      height: 500px;
-      background: #333;
-      border: 4px solid #777;
-      cursor: pointer;
-    }
-    #controls {
+    #officeView, #cameraView {
       position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 20px;
-      z-index: 5;
-    }
-    button {
-      padding: 10px 20px;
-      font-size: 1.5rem;
-      cursor: pointer;
-    }
-    #monitor {
-      flex: 0 0 400px;
-      background: #111;
-      padding: 10px;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
+      align-items: center;
       justify-content: space-between;
-      border-left: 3px solid #444;
     }
-    #cameraView {
-      background: #000;
-      height: 300px;
-      margin-bottom: 10px;
-      color: #0f0;
+    #cameraMap {
+      font-family: monospace;
+      white-space: pre;
+      font-size: 1.1rem;
       padding: 10px;
-      font-size: 1.2rem;
-      position: relative;
+      background: rgba(0,0,0,0.7);
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
     }
-    .map {
-      flex: 1;
-      border: 2px solid #555;
-      background: #222;
-      color: #ccc;
-      font-size: 0.9rem;
-      padding: 10px;
-    }
-    #cameraButtons {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-bottom: 10px;
-    }
-    .cam-btn {
-      font-size: 1.2rem;
-      padding: 8px;
-      cursor: pointer;
-      background: #333;
-      border: 1px solid #777;
-      color: white;
-    }
-    .cam-btn.active {
-      background: #666;
-    }
-    #statusBar {
+    #topUI {
       display: flex;
       justify-content: space-between;
-      font-size: 1.3rem;
-    }
-    #screamer {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      background: black;
-      justify-content: center;
-      align-items: center;
-      z-index: 999;
-      display: none;
-    }
-    #screamer img {
       width: 100%;
-      height: auto;
-      max-height: 100%;
+      padding: 10px;
     }
-    #winScreen {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      background: #000;
-      color: #0f0;
-      font-size: 4rem;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      display: none;
-      z-index: 999;
+    #power, #time {
+      font-size: 1.5rem;
+    }
+    #monitorButton {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      font-size: 2rem;
+      background: #222;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
     }
   </style>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet" />
 </head>
 <body>
 <div id="game">
-  <div id="office">
-    <div id="doorLeft" class="door"></div>
-    <div id="controls">
-      <button id="toggleMonitorBtn">Монитор</button>
-      <button id="doorLeftBtn">Левая дверь</button>
-      <button id="doorRightBtn">Правая дверь</button>
-    </div>
-    <div id="doorRight" class="door"></div>
-  </div>
-  <div id="monitor" style="display:none;">
-    <div id="cameraView">Камера: </div>
-    <div id="cameraButtons">
-      <button class="cam-btn" data-cam="1">CAM 1</button>
-      <button class="cam-btn" data-cam="2">CAM 2</button>
-      <button class="cam-btn" data-cam="3">CAM 3</button>
-      <button class="cam-btn" data-cam="4">CAM 4</button>
-    </div>
-    <div class="map" id="cameraMap">
-      [CAM 1] -> Коридор -> [CAM 2]  
-      [CAM 2] -> Поворот -> [CAM 3]  
-      [CAM 3] -> Офис двери (левая)  
-      [CAM 4] -> Офис двери (правая)
-    </div>
-    <div id="statusBar">
+  <div id="officeView">
+    <div id="topUI">
+      <div id="power">Power: 100%</div>
       <div id="time">12:00 AM</div>
-      <div id="power">🔋100%</div>
+    </div>
+    <!-- Тут можно добавить декор: вентиляторы, стол, постеры -->
+    <div style="position:absolute; bottom:100px; left:40px; font-size:1.2rem;">⬅ СМОТРЕТЬ В ЛЕВУЮ ДВЕРЬ</div>
+    <div style="position:absolute; bottom:100px; right:40px; font-size:1.2rem;">СМОТРЕТЬ В ПРАВУЮ ДВЕРЬ ➡</div>
+  </div>
+  <div id="cameraView" style="display:none; background:black;">
+    <div id="topUI">
+      <div id="power">Power: 100%</div>
+      <div id="time">12:00 AM</div>
+    </div>
+    <div id="cameraMap">
+      CAM 1A - Сцена          CAM 1B - Кулисы
+         |                       |
+      CAM 2A - Коридор      CAM 2B - Кладовка
+         |                       |
+      CAM 3A - Поворот      CAM 3B - Туалеты
+         |                       |
+         \____________________/
+                  |
+               ОФИС
     </div>
   </div>
+  <button id="monitorButton">📷 Монитор</button>
 </div>
-
-<div id="screamer"><img src="https://upload.wikimedia.org/wikipedia/ru/3/3f/Freddy_Fazbear.png" /></div>
-<div id="winScreen">6:00 AM — Победа!</div>
-
 <script>
-  let doors = { left: false, right: false };
   let monitorOn = false;
+  const monitorBtn = document.getElementById("monitorButton");
+  const office = document.getElementById("officeView");
+  const camera = document.getElementById("cameraView");
+  const powerEl = document.querySelectorAll("#power");
+  const timeEl = document.querySelectorAll("#time");
+
   let power = 100;
   let gameTime = 0;
-  let currentCamera = "1";
-  let aMap = {
-    "Bonnie": { path: ["1", "2", "3"], pos: 0, cooldown: 5 },
-    "Chica": { path: ["1", "2", "4"], pos: 0, cooldown: 5 }
+
+  monitorBtn.onclick = () => {
+    monitorOn = !monitorOn;
+    office.style.display = monitorOn ? "none" : "flex";
+    camera.style.display = monitorOn ? "flex" : "none";
   };
 
-  const doorLeft = document.getElementById("doorLeft");
-  const doorRight = document.getElementById("doorRight");
-  const monitor = document.getElementById("monitor");
-  const cameraView = document.getElementById("cameraView");
-  const toggleMonitorBtn = document.getElementById("toggleMonitorBtn");
-  const camBtns = document.querySelectorAll(".cam-btn");
-  const powerDisplay = document.getElementById("power");
-  const timeDisplay = document.getElementById("time");
-  const screamer = document.getElementById("screamer");
-  const winScreen = document.getElementById("winScreen");
-
-  document.getElementById("doorLeftBtn").onclick = () => toggleDoor("left");
-  document.getElementById("doorRightBtn").onclick = () => toggleDoor("right");
-  toggleMonitorBtn.onclick = toggleMonitor;
-
-  camBtns.forEach(btn => {
-    btn.onclick = () => {
-      camBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentCamera = btn.dataset.cam;
-      if (monitorOn) drawCamera(currentCamera);
-      updatePower(-1);
-    };
-  });
-
-  function toggleDoor(side) {
-    doors[side] = !doors[side];
-    document.getElementById("door" + (side === "left" ? "Left" : "Right")).style.background = doors[side] ? "#f00" : "#333";
-    updatePower(-2);
-  }
-
-  function toggleMonitor() {
-    monitorOn = !monitorOn;
-    monitor.style.display = monitorOn ? "flex" : "none";
-    updatePower(monitorOn ? -1 : 0);
-    if (monitorOn) drawCamera(currentCamera);
-  }
-
-  function drawCamera(cam) {
-    let content = `Камера ${cam}:<br>`;
-    for (let name in aMap) {
-      if (aMap[name].path[aMap[name].pos] === cam) content += `👀 ${name}<br>`;
-    }
-    cameraView.innerHTML = content;
-  }
-
-  function updatePower(change) {
-    power = Math.max(0, power + change);
-    powerDisplay.textContent = `🔋${Math.floor(power)}%`;
-    if (power <= 0) showScreamer();
+  function updatePower(delta) {
+    power = Math.max(0, power - delta);
+    powerEl.forEach(p => p.textContent = `Power: ${power.toFixed(1)}%`);
   }
 
   function updateTime() {
-    const hour = 12 + Math.floor(gameTime / 60);
-    const minutes = gameTime % 60;
-    timeDisplay.textContent = `${hour > 12 ? hour - 12 : hour}:${minutes < 10 ? "0" : ""}${minutes} AM`;
-    if (gameTime >= 300) gameWin();
+    let totalMinutes = Math.floor(gameTime / 60);
+    let hour = 12 + Math.floor(totalMinutes / 60);
+    let minute = totalMinutes % 60;
+    if (hour > 12) hour -= 12;
+    if (hour === 0) hour = 12;
+    timeEl.forEach(t => t.textContent = `${hour}:${minute.toString().padStart(2, '0')} AM`);
   }
 
-  function moveAnimatronics() {
-    for (let name in aMap) {
-      let anim = aMap[name];
-      if (--anim.cooldown <= 0 && Math.random() < 0.3 && anim.pos < anim.path.length - 1) {
-        anim.pos++;
-        anim.cooldown = 5 + Math.floor(Math.random() * 10);
-      }
-    }
-  }
-
-  function checkAttack() {
-    for (let name in aMap) {
-      let anim = aMap[name];
-      let final = anim.path[anim.path.length - 1];
-      if (anim.path[anim.pos] === final) {
-        if ((final === "3" && !doors.left) || (final === "4" && !doors.right)) {
-          showScreamer();
-        }
-      }
-    }
-  }
-
-  function showScreamer() {
-    clearInterval(gameLoop);
-    screamer.style.display = "flex";
-    setTimeout(() => {
-      screamer.style.display = "none";
-    }, 3000);
-  }
-
-  function gameWin() {
-    clearInterval(gameLoop);
-    winScreen.style.display = "flex";
-  }
-
-  const gameLoop = setInterval(() => {
+  setInterval(() => {
     gameTime++;
     updateTime();
-    if (monitorOn) updatePower(-0.5);
-    if (doors.left) updatePower(-0.2);
-    if (doors.right) updatePower(-0.2);
-    moveAnimatronics();
-    checkAttack();
-    if (monitorOn) drawCamera(currentCamera);
+    updatePower(monitorOn ? 0.15 : 0.07);
   }, 1000);
 </script>
 </body>
