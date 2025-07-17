@@ -10,206 +10,216 @@
       background: #0f0f0f;
       color: #fff;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 20px;
     }
+
     header {
       background: #111;
-      padding: 15px 30px;
+      padding: 20px 40px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 2px solid #222;
+      border-bottom: 3px solid #222;
     }
+
     .balance {
       background: #1d1d1d;
-      padding: 10px 20px;
-      border-radius: 10px;
+      padding: 14px 30px;
+      border-radius: 14px;
       font-weight: bold;
+      font-size: 24px;
     }
+
     nav {
       background: #141414;
       display: flex;
       justify-content: center;
-      gap: 20px;
-      padding: 10px;
+      gap: 30px;
+      padding: 20px;
     }
+
     nav a {
       color: #ccc;
       text-decoration: none;
-      padding: 8px 16px;
+      padding: 14px 28px;
       background: #222;
-      border-radius: 6px;
+      border-radius: 10px;
+      font-size: 24px;
     }
+
     nav a:hover {
       background: #00c851;
       color: #000;
     }
-    .rocket-container, .slots-container, .mines-container, .payment-container {
+
+    .container {
       display: none;
       flex-direction: column;
       align-items: center;
       margin-top: 40px;
     }
+
     .multiplier {
-      font-size: 64px;
+      font-size: 72px;
       font-weight: bold;
-      margin-bottom: 20px;
+      margin: 20px;
       color: lime;
     }
+
     .rocket {
-      width: 100px;
-      transition: transform 0.1s linear;
+      width: 50px;
+      height: 100px;
+      background: linear-gradient(to top, red, orange);
+      border-radius: 10px;
+      animation: flyUp 3s infinite linear;
     }
+
+    @keyframes flyUp {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-400px); }
+    }
+
     .btn {
-      padding: 12px 30px;
-      font-size: 18px;
+      padding: 16px 40px;
+      font-size: 22px;
       font-weight: bold;
       background: #00c851;
       border: none;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
-      margin-top: 20px;
+      margin: 20px;
     }
+
     .btn:disabled {
       background: gray;
       cursor: not-allowed;
     }
-    .slots-grid {
-      display: flex;
-      gap: 10px;
-      font-size: 48px;
-      margin-top: 20px;
-    }
-    .mines-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 60px);
-      gap: 10px;
-      margin-top: 20px;
-    }
-    .mines-grid button {
-      width: 60px;
-      height: 60px;
-      font-size: 20px;
-      background: #1a1a1a;
-      color: #fff;
-      border: 2px solid #333;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .payment-container input, .stake-input {
-      padding: 10px;
-      font-size: 16px;
-      margin: 10px 0;
+
+    .stake-input {
+      padding: 12px;
+      font-size: 22px;
+      width: 200px;
+      text-align: center;
+      margin-bottom: 20px;
+      border-radius: 8px;
       border: none;
-      border-radius: 4px;
     }
+
     .error {
       color: red;
+      font-size: 20px;
       margin-top: 10px;
     }
+
     footer {
-      margin-top: 40px;
+      margin-top: 60px;
       text-align: center;
-      font-size: 14px;
-      color: #555;
+      font-size: 16px;
+      color: #777;
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>CSGORuns</h1>
+    <h1 style="font-size: 32px;">CSGORuns</h1>
     <div class="balance">Баланс: ₽<span id="balance">1000.00</span></div>
   </header>
 
   <nav>
-    <a href="#" onclick="showMode('rocket')">🚀 Rocket</a>
-    <a href="#" onclick="showMode('slots')">🎰 Slots</a>
-    <a href="#" onclick="showMode('mines')">💣 Mines</a>
+    <a href="#" onclick="showMode('rocket')">🚀 Ракета</a>
     <a href="#" onclick="showMode('payment')">💳 Пополнение</a>
   </nav>
 
-  <div class="rocket-container" id="rocket">
+  <div class="container" id="rocket">
     <input type="number" class="stake-input" id="rocketStake" placeholder="Ставка ₽" />
     <div class="multiplier" id="multiplier">x0.00</div>
-    <img src="https://i.imgur.com/w5zR6G4.png" class="rocket" id="rocketImg" />
+    <div class="rocket" id="rocketShape"></div>
     <button class="btn" onclick="startCrash()">▶ Старт</button>
     <button class="btn" id="cashoutBtn" disabled>💰 Забрать</button>
   </div>
 
-  <div class="slots-container" id="slots">
-    <input type="number" class="stake-input" id="slotsStake" placeholder="Ставка ₽" />
-    <div class="slots-grid" id="slotsGrid">🍒 🍋 🍇</div>
-    <button class="btn" onclick="spinSlots()">🎰 Крутить</button>
-  </div>
-
-  <div class="mines-container" id="mines">
-    <input type="number" class="stake-input" id="minesStake" placeholder="Ставка ₽" />
-    <div class="mines-grid" id="minesGrid"></div>
-  </div>
-
-  <div class="payment-container" id="payment">
-    <h2>Пополнение через Систему Медленных Платежей</h2>
-    <input type="number" placeholder="Сумма" id="paymentAmount">
-    <button class="btn" onclick="fakePayment()">Отправить</button>
-    <div id="paymentStatus"></div>
+  <div class="container" id="payment">
+    <input type="number" class="stake-input" id="paymentAmount" placeholder="Сумма ₽" />
+    <button class="btn" onclick="fakePayment()">💸 Пополнить</button>
+    <div id="paymentStatus" style="margin-top: 10px;"></div>
   </div>
 
   <div id="errorMsg" class="error"></div>
 
-  <footer>
-    Система Медленных Платежей подключена | Только демо-режим
-  </footer>
+  <footer>🎲 Демо-режим. Никаких реальных ставок.</footer>
+
+  <!-- 🎵 Звуки -->
+  <audio id="snd_start" src="https://www.myinstants.com/media/sounds/rocket.mp3"></audio>
+  <audio id="snd_explode" src="https://www.myinstants.com/media/sounds/explosion.mp3"></audio>
+  <audio id="snd_cashout" src="https://www.myinstants.com/media/sounds/cash-register.mp3"></audio>
+  <audio id="snd_win" src="https://www.myinstants.com/media/sounds/win.mp3"></audio>
 
   <script>
     let modeElements = {
       rocket: document.getElementById('rocket'),
-      slots: document.getElementById('slots'),
-      mines: document.getElementById('mines'),
       payment: document.getElementById('payment')
     };
+
+    let balance = 1000.00;
+    let multiplier = 0.0;
+    let crashed = false;
+    let interval;
+    const rocketShape = document.getElementById('rocketShape');
+    const multiplierDisplay = document.getElementById('multiplier');
+    const cashoutBtn = document.getElementById('cashoutBtn');
+    const balanceDisplay = document.getElementById('balance');
 
     function showMode(mode) {
       Object.values(modeElements).forEach(el => el.style.display = 'none');
       document.getElementById('errorMsg').textContent = '';
       modeElements[mode].style.display = 'flex';
-      if (mode === 'mines') initMines();
     }
 
-    let balance = 1000.00;
-    const balanceDisplay = document.getElementById('balance');
+    function updateBalance() {
+      balanceDisplay.textContent = balance.toFixed(2);
+    }
 
-    // РАКЕТА
-    let multiplier = 0.0;
-    let interval, crashed = false;
-    const multiplierDisplay = document.getElementById('multiplier');
-    const rocketImg = document.getElementById('rocketImg');
-    const cashoutBtn = document.getElementById('cashoutBtn');
+    function showError(msg) {
+      document.getElementById('errorMsg').textContent = msg;
+    }
+
+    function playSound(id) {
+      const audio = document.getElementById(id);
+      if (audio) {
+        audio.currentTime = 0;
+        audio.play();
+      }
+    }
 
     function startCrash() {
       const stake = parseFloat(document.getElementById('rocketStake').value);
       if (isNaN(stake) || stake <= 0) return showError("Введите корректную ставку.");
       if (balance < stake) return showError("Недостаточно средств.");
+
+      showError('');
+      playSound("snd_start");
+
       balance -= stake;
       updateBalance();
-
       multiplier = 0.0;
       crashed = false;
       cashoutBtn.disabled = false;
-      multiplierDisplay.textContent = 'x0.00';
-      rocketImg.style.transform = 'translateY(0px)';
+      rocketShape.style.animationPlayState = 'running';
 
       interval = setInterval(() => {
         if (crashed) return;
         multiplier += Math.random() * 0.08;
         multiplier = Math.round(multiplier * 100) / 100;
         multiplierDisplay.textContent = `x${multiplier.toFixed(2)}`;
-        rocketImg.style.transform = `translateY(-${multiplier * 10}px)`;
 
-        const crashChance = Math.min(0.01 + multiplier / 20, 0.95); // шанс краша растет
+        const crashChance = Math.min(0.02 + multiplier / 12, 0.9);
         if (Math.random() < crashChance) {
           crashed = true;
           clearInterval(interval);
           multiplierDisplay.textContent += ' 💥';
           cashoutBtn.disabled = true;
+          playSound("snd_explode");
+          rocketShape.style.animationPlayState = 'paused';
         }
       }, 100);
     }
@@ -222,92 +232,29 @@
         balance += profit;
         updateBalance();
         multiplierDisplay.textContent += ' ✅';
+        playSound("snd_cashout");
         cashoutBtn.disabled = true;
+        rocketShape.style.animationPlayState = 'paused';
       }
     });
 
-    // СЛОТЫ
-    function spinSlots() {
-      const stake = parseFloat(document.getElementById('slotsStake').value);
-      if (isNaN(stake) || stake <= 0) return showError("Введите корректную ставку.");
-      if (balance < stake) return showError("Недостаточно средств.");
-      balance -= stake;
-      updateBalance();
-
-      const symbols = ['🍒', '🍋', '🍇', '🍉', '🔔', '⭐'];
-      const grid = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
-      document.getElementById('slotsGrid').textContent = grid.join(' ');
-
-      if (grid[0] === grid[1] && grid[1] === grid[2]) {
-        balance += stake * 5;
-        updateBalance();
-        showError("Вы выиграли! 🎉", true);
-      }
-    }
-
-    // MINES
-    function initMines() {
-      const grid = document.getElementById('minesGrid');
-      grid.innerHTML = '';
-      const mines = new Set();
-      while (mines.size < 5) mines.add(Math.floor(Math.random() * 25));
-
-      const stake = parseFloat(document.getElementById('minesStake').value);
-      if (isNaN(stake) || stake <= 0 || balance < stake) {
-        showError("Введите ставку и убедитесь, что хватает средств.");
-        return;
-      }
-
-      balance -= stake;
-      updateBalance();
-
-      for (let i = 0; i < 25; i++) {
-        const btn = document.createElement('button');
-        btn.textContent = '?';
-        btn.onclick = () => {
-          if (mines.has(i)) {
-            btn.textContent = '💣';
-            btn.style.background = 'red';
-            Array.from(grid.children).forEach(b => b.disabled = true);
-          } else {
-            btn.textContent = '✅';
-            btn.disabled = true;
-            balance += stake / 10;
-            updateBalance();
-          }
-        };
-        grid.appendChild(btn);
-      }
-    }
-
-    // Оплата
     function fakePayment() {
       const amount = parseFloat(document.getElementById('paymentAmount').value);
       const status = document.getElementById('paymentStatus');
       if (isNaN(amount) || amount <= 0) {
-        status.textContent = 'Ошибка: укажите корректную сумму.';
+        status.textContent = 'Ошибка пополнения.';
         return;
       }
-      status.textContent = 'Ожидание подтверждения...';
+      status.textContent = '⏳ Подтверждение...';
       setTimeout(() => {
         balance += amount;
         updateBalance();
-        status.textContent = '✅ Пополнение успешно через СМП';
-      }, 3000);
+        status.textContent = '✅ Успешно пополнено!';
+        playSound("snd_win");
+      }, 2000);
     }
 
-    // Утилиты
-    function updateBalance() {
-      balanceDisplay.textContent = balance.toFixed(2);
-    }
-
-    function showError(msg, success = false) {
-      const err = document.getElementById('errorMsg');
-      err.textContent = msg;
-      err.style.color = success ? 'lime' : 'red';
-    }
-
-    showMode('rocket'); // открыть по умолчанию
+    showMode('rocket'); // стартовая сцена
   </script>
 </body>
 </html>
