@@ -307,26 +307,32 @@
   <div id="chat-container">
     <div id="chat" aria-live="polite" aria-label="Чат с нейросетью"></div>
 
-    <form id="input-area" onsubmit="return false;">
-      <select id="model-select" title="Выберите модель" aria-label="Выбор модели">
+  <form id="input-area" onsubmit="return false;">
+    <div id="top-row" style="display:flex; gap:0.5rem; flex-wrap: nowrap; margin-bottom: 0.5rem; height: 32px;">
+      <select id="model-select" title="Выберите модель" aria-label="Выбор модели" style="flex:1; min-width: 150px; height: 100%; font-size: 0.85rem; padding: 2px 8px; border-radius: 6px; border: 1.5px solid #cbd5e1; font-family: 'Inter', sans-serif; font-weight: 600;">
         <option value="openai/gpt-3.5-turbo" selected>GPT-3.5 Turbo (Основная)</option>
         <option value="openai/gpt-4o-mini">GPT-4o-mini</option>
         <option value="anthropic/claude-3-haiku">Claude 3 Haiku</option>
       </select>
-
-      <select id="prompt-select" title="Выберите стиль ответа" aria-label="Выбор стиля ответа">
+  
+      <select id="prompt-select" title="Выберите стиль ответа" aria-label="Выбор стиля ответа" style="flex:1; min-width: 150px; height: 100%; font-size: 0.85rem; padding: 2px 8px;   border-radius: 6px; border: 1.5px solid #cbd5e1; font-family: 'Inter', sans-serif; font-weight: 600;">
         <option value="friendly" selected>Дружелюбный и с эмодзи</option>
         <option value="formal">Формальный и лаконичный</option>
         <option value="funny">Шутливый и лёгкий</option>
         <option value="custom">Свои настройки...</option>
       </select>
+    </div>
+  
+    <textarea id="custom-prompt" placeholder="Введите свой промт..." style="display:none; width: 100%; margin-bottom: 0.5rem; font-size: 0.9rem; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; font-family: 'Inter', sans-serif; resize: vertical; min-height: 50px; max-height: 100px;"></textarea>
 
-      <textarea id="custom-prompt" placeholder="Введите свой промт..."></textarea>
+    <div id="bottom-row" style="display:flex; gap:1rem; align-items: stretch;">
+      <textarea id="prompt" rows="1" placeholder="Введите сообщение..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Поле ввода сообщения" style="flex:1; resize:none; min-height: 50px; max-height: 100px; font-size: 1rem; padding: 10px 14px; border-radius: 25px; border: 1.5px solid #cbd5e1; font-family: 'Inter', sans-serif; outline-offset: 2px;"></textarea>
 
-      <textarea id="prompt" rows="1" placeholder="Введите сообщение..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Поле ввода сообщения"></textarea>
+      <button id="send-btn" aria-label="Отправить сообщение" disabled style="flex-shrink: 0; padding: 0 1.8rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background: #334155; color: white; border:none; cursor:pointer; user-select:none; transition: background-color 0.25s ease;">Отправить</button>
+    </div>
+  </form>
 
-      <button id="send-btn" aria-label="Отправить сообщение" disabled>Отправить</button>
-    </form>
+
   </div>
 </main>
 
