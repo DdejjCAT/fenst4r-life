@@ -1,271 +1,249 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CSGORuns — Ракета</title>
-  <style>
-    body {
-      margin: 0;
-      background: #0f0f0f;
-      color: #fff;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      font-size: 20px;
-    }
-
-    header {
-      background: #111;
-      padding: 20px 40px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 3px solid #222;
-    }
-
-    .balance {
-      background: #1d1d1d;
-      padding: 14px 30px;
-      border-radius: 14px;
-      font-weight: bold;
-      font-size: 24px;
-    }
-
-    nav {
-      background: #141414;
-      display: flex;
-      justify-content: center;
-      gap: 30px;
-      padding: 20px;
-    }
-
-    nav a {
-      color: #ccc;
-      text-decoration: none;
-      padding: 14px 28px;
-      background: #222;
-      border-radius: 10px;
-      font-size: 24px;
-    }
-
-    nav a:hover {
-      background: #00c851;
-      color: #000;
-    }
-
-    .container {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      margin-top: 40px;
-    }
-
-    .multiplier {
-      font-size: 72px;
-      font-weight: bold;
-      margin: 20px;
-      color: lime;
-    }
-
-    .chance-text {
-      font-size: 22px;
-      color: #999;
-      margin-bottom: 20px;
-    }
-
-    .rocket {
-      width: 50px;
-      height: 100px;
-      background: linear-gradient(to top, red, orange);
-      border-radius: 10px;
-      animation: flyUp 3s infinite linear;
-    }
-
-    @keyframes flyUp {
-      0% { transform: translateY(0); }
-      100% { transform: translateY(-400px); }
-    }
-
-    .btn {
-      padding: 16px 40px;
-      font-size: 22px;
-      font-weight: bold;
-      background: #00c851;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      margin: 10px;
-    }
-
-    .btn:disabled {
-      background: gray;
-      cursor: not-allowed;
-    }
-
-    .stake-input {
-      padding: 12px;
-      font-size: 22px;
-      width: 200px;
-      text-align: center;
-      margin-bottom: 20px;
-      border-radius: 8px;
-      border: none;
-    }
-
-    .error {
-      color: red;
-      font-size: 20px;
-      margin-top: 10px;
-    }
-
-    footer {
-      margin-top: 60px;
-      text-align: center;
-      font-size: 16px;
-      color: #777;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CSGORuns — Мины с настройками</title>
+<style>
+  body {
+    margin: 0;
+    background: #0f0f0f;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 10px;
+    font-size: 36px;
+  }
+  .balance {
+    font-size: 24px;
+    margin-bottom: 20px;
+    background: #222;
+    padding: 10px 20px;
+    border-radius: 12px;
+  }
+  .settings {
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    width: 320px;
+  }
+  .settings label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .settings input[type="number"],
+  .settings input[type="color"] {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 15px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+  .settings button {
+    background: #00c851;
+    border: none;
+    color: black;
+    font-weight: 700;
+    font-size: 18px;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .settings button:disabled {
+    background: gray;
+    cursor: not-allowed;
+  }
+  #minesGrid {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  #minesGrid button {
+    font-size: 22px;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  #message {
+    margin-top: 20px;
+    font-size: 20px;
+    min-height: 26px;
+  }
+</style>
 </head>
 <body>
-  <header>
-    <h1 style="font-size: 32px;">CSGORuns</h1>
-    <div class="balance">Баланс: ₽<span id="balance">1000.00</span></div>
-  </header>
 
-  <nav>
-    <a href="#" onclick="showMode('rocket')">🚀 Ракета</a>
-    <a href="#" onclick="showMode('payment')">💳 Пополнение</a>
-  </nav>
+<h1>CSGORuns — Мины</h1>
+<div class="balance">Баланс: ₽<span id="balance">1000.00</span></div>
 
-  <div class="container" id="rocket">
-    <input type="number" class="stake-input" id="rocketStake" placeholder="Ставка ₽" />
-    <div class="multiplier" id="multiplier">x0.00</div>
-    <div class="chance-text" id="chanceText">Шанс краша: 0%</div>
-    <div class="rocket" id="rocketShape"></div>
-    <button class="btn" onclick="startCrash()">▶ Старт</button>
-    <button class="btn" id="cashoutBtn" disabled>💰 Забрать</button>
-  </div>
+<div class="settings">
+  <label for="stakeInput">Ставка (₽):</label>
+  <input type="number" id="stakeInput" min="1" value="10" />
 
-  <div class="container" id="payment">
-    <input type="number" class="stake-input" id="paymentAmount" placeholder="Сумма ₽" />
-    <button class="btn" onclick="fakePayment()">💸 Пополнить</button>
-    <div id="paymentStatus" style="margin-top: 10px;"></div>
-  </div>
+  <label for="gridSizeInput">Размер поля (NxN):</label>
+  <input type="number" id="gridSizeInput" min="3" max="15" value="5" />
 
-  <div id="errorMsg" class="error"></div>
+  <label for="minesCountInput">Количество мин:</label>
+  <input type="number" id="minesCountInput" min="1" max="20" value="5" />
 
-  <footer>🎲 Демо-режим. Никаких реальных ставок.</footer>
+  <label for="colorClosed">Цвет закрытой кнопки:</label>
+  <input type="color" id="colorClosed" value="#222222" />
 
-  <!-- 🎵 Милые звуки -->
-  <audio id="snd_start" src="https://cdn.pixabay.com/audio/2022/03/15/audio_bdc1b4c55e.mp3"></audio> <!-- старт -->
-  <audio id="snd_explode" src="https://cdn.pixabay.com/audio/2022/03/15/audio_bdb2b66a3d.mp3"></audio> <!-- краш -->
-  <audio id="snd_cashout" src="https://cdn.pixabay.com/audio/2022/03/15/audio_47a3762052.mp3"></audio> <!-- забрал -->
-  <audio id="snd_win" src="https://cdn.pixabay.com/audio/2022/03/15/audio_b6b01d70f8.mp3"></audio> <!-- пополнение -->
+  <label for="colorSafe">Цвет открытой кнопки (без мины):</label>
+  <input type="color" id="colorSafe" value="#004400" />
 
-  <script>
-    let modeElements = {
-      rocket: document.getElementById('rocket'),
-      payment: document.getElementById('payment')
-    };
+  <label for="colorMine">Цвет мины:</label>
+  <input type="color" id="colorMine" value="#aa0000" />
 
-    let balance = 1000.00;
-    let multiplier = 0.0;
-    let crashed = false;
-    let interval;
-    const rocketShape = document.getElementById('rocketShape');
-    const multiplierDisplay = document.getElementById('multiplier');
-    const cashoutBtn = document.getElementById('cashoutBtn');
-    const balanceDisplay = document.getElementById('balance');
+  <label for="buttonSizeInput">Размер кнопок (px):</label>
+  <input type="number" id="buttonSizeInput" min="30" max="100" value="60" />
 
-    function showMode(mode) {
-      Object.values(modeElements).forEach(el => el.style.display = 'none');
-      document.getElementById('errorMsg').textContent = '';
-      modeElements[mode].style.display = 'flex';
+  <button id="startBtn">Начать игру</button>
+</div>
+
+<div id="minesGrid"></div>
+<div id="message"></div>
+
+<script>
+  const balanceDisplay = document.getElementById('balance');
+  const stakeInput = document.getElementById('stakeInput');
+  const gridSizeInput = document.getElementById('gridSizeInput');
+  const minesCountInput = document.getElementById('minesCountInput');
+  const colorClosed = document.getElementById('colorClosed');
+  const colorSafe = document.getElementById('colorSafe');
+  const colorMine = document.getElementById('colorMine');
+  const buttonSizeInput = document.getElementById('buttonSizeInput');
+  const startBtn = document.getElementById('startBtn');
+  const minesGrid = document.getElementById('minesGrid');
+  const message = document.getElementById('message');
+
+  let balance = 1000;
+  let stake = 10;
+  let gridSize = 5;
+  let minesCount = 5;
+  let buttons = [];
+  let mines = new Set();
+  let openedCount = 0;
+  let gameOver = false;
+
+  function updateBalanceDisplay() {
+    balanceDisplay.textContent = balance.toFixed(2);
+  }
+
+  function generateMines() {
+    mines.clear();
+    while (mines.size < minesCount) {
+      mines.add(Math.floor(Math.random() * (gridSize * gridSize)));
     }
+  }
 
-    function updateBalance() {
-      balanceDisplay.textContent = balance.toFixed(2);
+  function createGrid() {
+    minesGrid.innerHTML = '';
+    minesGrid.style.gridTemplateColumns = `repeat(${gridSize}, ${buttonSizeInput.value}px)`;
+    minesGrid.style.gridTemplateRows = `repeat(${gridSize}, ${buttonSizeInput.value}px)`;
+    buttons = [];
+
+    for (let i = 0; i < gridSize * gridSize; i++) {
+      const btn = document.createElement('button');
+      btn.style.width = btn.style.height = `${buttonSizeInput.value}px`;
+      btn.style.backgroundColor = colorClosed.value;
+      btn.textContent = '?';
+      btn.disabled = false;
+      btn.onclick = () => onCellClick(i);
+      buttons.push(btn);
+      minesGrid.appendChild(btn);
     }
+  }
 
-    function showError(msg) {
-      document.getElementById('errorMsg').textContent = msg;
-    }
+  function onCellClick(index) {
+    if (gameOver) return;
+    const btn = buttons[index];
+    if (btn.disabled) return;
 
-    function playSound(id) {
-      const audio = document.getElementById(id);
-      if (audio) {
-        audio.currentTime = 0;
-        audio.play();
-      }
-    }
-
-    function startCrash() {
-      const stake = parseFloat(document.getElementById('rocketStake').value);
-      if (isNaN(stake) || stake <= 0) return showError("Введите корректную ставку.");
-      if (balance < stake) return showError("Недостаточно средств.");
-
-      showError('');
-      playSound("snd_start");
-
-      balance -= stake;
-      updateBalance();
-      multiplier = 0.0;
-      crashed = false;
-      cashoutBtn.disabled = false;
-      rocketShape.style.animationPlayState = 'running';
-
-      interval = setInterval(() => {
-        if (crashed) return;
-
-        multiplier += Math.random() * 0.06 + 0.02;
-        multiplier = Math.round(multiplier * 100) / 100;
-        multiplierDisplay.textContent = `x${multiplier.toFixed(2)}`;
-
-        const crashChance = Math.min(0.01 + Math.pow(multiplier / 6, 2), 0.9);
-        const percent = Math.round(crashChance * 100);
-        document.getElementById('chanceText').textContent = `Шанс краша: ${percent}%`;
-
-        if (Math.random() < crashChance) {
-          crashed = true;
-          clearInterval(interval);
-          multiplierDisplay.textContent += ' 💥';
-          cashoutBtn.disabled = true;
-          playSound("snd_explode");
-          rocketShape.style.animationPlayState = 'paused';
-        }
-      }, 100);
-    }
-
-    cashoutBtn.addEventListener('click', () => {
-      if (!crashed) {
-        clearInterval(interval);
-        const stake = parseFloat(document.getElementById('rocketStake').value);
-        const profit = stake * multiplier;
+    if (mines.has(index)) {
+      // Мина
+      btn.style.backgroundColor = colorMine.value;
+      btn.textContent = '💣';
+      btn.disabled = true;
+      gameOver = true;
+      message.textContent = `💥 Вы проиграли! Открыто безопасных: ${openedCount}`;
+      revealMines();
+      return;
+    } else {
+      // Без мины
+      btn.style.backgroundColor = colorSafe.value;
+      btn.textContent = '✅';
+      btn.disabled = true;
+      openedCount++;
+      if (openedCount === (gridSize * gridSize - minesCount)) {
+        gameOver = true;
+        const profit = stake * openedCount;
         balance += profit;
-        updateBalance();
-        multiplierDisplay.textContent += ' ✅';
-        playSound("snd_cashout");
-        cashoutBtn.disabled = true;
-        rocketShape.style.animationPlayState = 'paused';
-      }
-    });
-
-    function fakePayment() {
-      const amount = parseFloat(document.getElementById('paymentAmount').value);
-      const status = document.getElementById('paymentStatus');
-      if (isNaN(amount) || amount <= 0) {
-        status.textContent = 'Ошибка пополнения.';
+        updateBalanceDisplay();
+        message.textContent = `🎉 Вы выиграли! Прибыль: ₽${profit.toFixed(2)}`;
         return;
       }
-      status.textContent = '⏳ Подтверждение...';
-      setTimeout(() => {
-        balance += amount;
-        updateBalance();
-        status.textContent = '✅ Успешно пополнено!';
-        playSound("snd_win");
-      }, 2000);
+      message.textContent = `Открыто безопасных: ${openedCount}`;
+    }
+  }
+
+  function revealMines() {
+    mines.forEach(i => {
+      const btn = buttons[i];
+      if (!btn.disabled) {
+        btn.style.backgroundColor = colorMine.value;
+        btn.textContent = '💣';
+        btn.disabled = true;
+      }
+    });
+  }
+
+  startBtn.onclick = () => {
+    stake = parseFloat(stakeInput.value);
+    gridSize = parseInt(gridSizeInput.value);
+    minesCount = parseInt(minesCountInput.value);
+
+    if (isNaN(stake) || stake <= 0) {
+      message.textContent = 'Введите корректную ставку.';
+      return;
+    }
+    if (balance < stake) {
+      message.textContent = 'Недостаточно средств для ставки.';
+      return;
+    }
+    if (isNaN(gridSize) || gridSize < 3 || gridSize > 15) {
+      message.textContent = 'Размер поля должен быть от 3 до 15.';
+      return;
+    }
+    if (isNaN(minesCount) || minesCount < 1 || minesCount >= gridSize * gridSize) {
+      message.textContent = 'Количество мин должно быть меньше количества ячеек.';
+      return;
     }
 
-    showMode('rocket');
-  </script>
+    balance -= stake;
+    updateBalanceDisplay();
+    openedCount = 0;
+    gameOver = false;
+    message.textContent = '';
+    generateMines();
+    createGrid();
+  };
+
+  updateBalanceDisplay();
+</script>
+
 </body>
 </html>
