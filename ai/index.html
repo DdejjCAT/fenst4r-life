@@ -165,10 +165,23 @@
     font-family: 'Source Code Pro', monospace;
     font-size: 0.9rem;
   }
+  .download-code-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #334155;
+    border: none;
+    color: white;
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    user-select: none;
+  }
   .code-block {
     position: relative;
   }
-  .copy-code-btn, .download-code-btn {
+  .copy-code-btn,
     position: absolute;
     top: 8px;
     background: #334155;
@@ -180,10 +193,18 @@
     cursor: pointer;
     user-select: none;
   }
-  .copy-code-btn { right: 8px; }
-  .download-code-btn { right: 80px; }
-  .copy-code-btn:hover, .download-code-btn:hover {
-    background: #1e293b;
+  .copy-code-btn {
+    position: absolute;
+    top: 8px;
+    right: 100px;  /* сдвинуто левее */
+    background: #334155;
+    border: none;
+    color: white;
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    user-select: none;
   }
   #input-area {
     padding: 1rem 1.5rem;
