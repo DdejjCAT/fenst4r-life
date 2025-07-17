@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YouTube через бесплатный прокси</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #ff4444;
+    }
+    label {
+      margin-top: 10px;
+      margin-bottom: 5px;
+      display: block;
+      font-weight: bold;
+    }
+    select, input[type="text"] {
+      width: 300px;
+      padding: 8px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+      margin-bottom: 15px;
+    }
+    button {
+      padding: 12px 30px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background: #ff4444;
+      color: #fff;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background: #cc3333;
+    }
+    iframe {
+      margin-top: 30px;
+      width: 90vw;
+      height: 70vh;
+      border: none;
+      border-radius: 10px;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>YouTube через бесплатный прокси</h1>
+
+  <label for="url">URL сайта:</label>
+  <input type="text" id="url" value="https://www.youtube.com" />
+
+  <label for="proxy">Выберите бесплатный прокси:</label>
+  <select id="proxy">
+    <option value="">-- Обычный доступ (без прокси) --</option>
+    <option value="https://www.proxysite.com/go.php?url=">ProxySite.com</option>
+    <option value="https://www.hidemyass-freeproxy.com/proxy?u=">HideMyAss Free Proxy</option>
+    <option value="https://free-proxy.cz/en/proxylist/country/?fcountry=US&stype=1&start=0&url=">Free-Proxy.cz (US)</option>
+    <option value="https://kproxy.com/?url=">KProxy</option>
+  </select>
+
+  <label for="customProxy">Или введите свой прокси URL (должен содержать в конце параметр для подстановки сайта, например https://myproxy.com/?url=)</label>
+  <input type="text" id="customProxy" placeholder="https://myproxy.com/?url=" />
+
+  <button id="openBtn">Открыть через прокси</button>
+
+  <iframe id="iframe" src=""></iframe>
+
+  <script>
+    const openBtn = document.getElementById('openBtn');
+    const urlInput = document.getElementById('url');
+    const proxySelect = document.getElementById('proxy');
+    const customProxyInput = document.getElementById('customProxy');
+    const iframe = document.getElementById('iframe');
+
+    openBtn.addEventListener('click', () => {
+      let targetUrl = urlInput.value.trim();
+      if (!targetUrl.startsWith('http')) {
+        targetUrl = 'https://' + targetUrl;
+      }
+
+      let proxy = customProxyInput.value.trim() || proxySelect.value;
+
+      if (!proxy) {
+        // Без прокси просто открыть сайт
+        iframe.src = targetUrl;
+      } else {
+        // Добавляем URL в прокси
+        // Важно: URL нужно закодировать
+        const encodedUrl = encodeURIComponent(targetUrl);
+        iframe.src = proxy + encodedUrl;
+      }
+    });
+  </script>
+
+</body>
+</html>
