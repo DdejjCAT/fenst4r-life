@@ -118,9 +118,13 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-height: 0; /* Крайне важно для корректного сжатия в flex */
+    max-height: 90vh; /* Не даём больше 90vh */
+    overflow: hidden; /* Чтобы скролл был только у #chat */
   }
   #chat {
     flex: 1;
+    min-height: 0; /* Обязательно для flexbox */
     overflow-y: auto;
     padding: 1.5rem 2rem;
     display: flex;
@@ -267,6 +271,8 @@
 @media (max-width: 768px) {
   main {
     flex-direction: column;
+    max-height: 90vh; /* на всякий случай */
+    overflow: hidden; /* Чтобы не было прокрутки у main */
     margin: 0.5rem;
     border-radius: 0;
     box-shadow: none;
