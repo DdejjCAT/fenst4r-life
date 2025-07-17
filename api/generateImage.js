@@ -1,12 +1,12 @@
 import fetch from 'node-fetch';
 
 export async function handler(event) {
-  // Обработка preflight OPTIONS-запроса для CORS
+  // Обработка preflight OPTIONS
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
       headers: {
-        'Access-Control-Allow-Origin': '*', // Или укажи свой домен вместо '*'
+        'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Headers': 'Content-Type',
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
       },
@@ -14,7 +14,6 @@ export async function handler(event) {
     };
   }
 
-  // Разрешаем только POST
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
@@ -39,7 +38,7 @@ export async function handler(event) {
       {
         method: 'POST',
         headers: {
-          Authorization: 'Bearer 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', // Твой токен
+          Authorization: 'Bearer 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',
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ inputs: prompt }),
