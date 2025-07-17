@@ -1,72 +1,40 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>Генерация изображения</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #111;
-      color: #eee;
-      padding: 20px;
-    }
-    input, button {
-      font-size: 16px;
-      padding: 5px;
-    }
-    #log {
-      background: #222;
-      border: 1px solid #444;
-      padding: 10px;
-      margin-top: 20px;
-      white-space: pre-wrap;
-      font-family: monospace;
-      max-height: 400px;
-      overflow-y: auto;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <title>Генератор изображений</title>
 </head>
 <body>
   <h1>Генерация изображения</h1>
   <input id="prompt" placeholder="Введите промпт" />
   <button onclick="generate()">Сгенерировать</button>
-
-  <div id="log">📝 Логи:</div>
+  <pre id="log">Логи:</pre>
 
   <script>
-    const log = (msg) => {
-      const logBox = document.getElementById('log');
-      logBox.textContent += '\n' + msg;
-      logBox.scrollTop = logBox.scrollHeight;
-    };
-
     async function generate() {
       const prompt = document.getElementById('prompt').value.trim();
-      if (!prompt) return log("⚠️ Введите промпт.");
+      const log = document.getElementById('log');
 
-      log(`📤 Отправка запроса с prompt="${prompt}"...`);
+      if (!prompt) {
+        log.textContent += '\nВведите промпт!';
+        return;
+      }
+
+      log.textContent += `\nОтправляем: ${prompt}`;
 
       try {
-        const res = await fetch('/generateImage', {
+        const res = await fetch('/.netlify/functions/generateImage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt })
         });
 
-        log(`✅ Ответ получен: статус ${res.status}`);
+        log.textContent += `\nСтатус: ${res.status}`;
 
-        const text = await res.text();
-
-        try {
-          const data = JSON.parse(text);
-          log(`📦 JSON-ответ:\n${JSON.stringify(data, null, 2)}`);
-        } catch (jsonErr) {
-          log("❌ Ошибка: JSON.parse не удался. Ответ сервера:");
-          log(text);
-        }
-
-      } catch (err) {
-        log(`❌ Ошибка запроса: ${err.message}`);
+        const data = await res.json();
+        log.textContent += `\nОтвет: ${JSON.stringify(data)}`;
+      } catch (e) {
+        log.textContent += `\nОшибка: ${e.message}`;
       }
     }
   </script>
