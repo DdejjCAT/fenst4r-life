@@ -75,11 +75,31 @@
     }
   }
 
+  async function checkFileExists(url) {
+    try {
+      const response = await fetch(url, { method: 'HEAD' });
+      if (response.ok) {
+        return true;
+      } else if (response.status === 404) {
+        return false;
+      } else {
+        return true; // другие коды считаем, что файл есть
+      }
+    } catch {
+      return false; // ошибка сети или недоступен
+    }
+  }
+
   async function checkApi(api) {
     const baseUrl = new URL(api.url).origin;
     const siteCheck = await checkSiteBase(baseUrl);
     if (!siteCheck.ok) {
       return siteCheck;
+    }
+
+    const fileExists = await checkFileExists(api.url);
+    if (!fileExists) {
+      return { ok: false, status: 404, message: 'Ошибка: файл API не найден (404)' };
     }
 
     try {
@@ -90,10 +110,6 @@
       });
 
       const text = await response.text();
-
-      if (response.status === 404) {
-        return { ok: false, status: 404, message: 'Ошибка: API не найден (404)' };
-      }
 
       if (response.status === 400 || response.status === 500) {
         return { ok: true, status: response.status, message: 'Работает (ошибка 400/500 — нужны особые данные)' };
