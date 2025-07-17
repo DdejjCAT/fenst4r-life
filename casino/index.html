@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CSGORuns — Fake Casino</title>
+  <title>CSGORuns — Ракета</title>
   <style>
     body {
       margin: 0;
@@ -66,6 +66,12 @@
       color: lime;
     }
 
+    .chance-text {
+      font-size: 22px;
+      color: #999;
+      margin-bottom: 20px;
+    }
+
     .rocket {
       width: 50px;
       height: 100px;
@@ -87,7 +93,7 @@
       border: none;
       border-radius: 10px;
       cursor: pointer;
-      margin: 20px;
+      margin: 10px;
     }
 
     .btn:disabled {
@@ -133,6 +139,7 @@
   <div class="container" id="rocket">
     <input type="number" class="stake-input" id="rocketStake" placeholder="Ставка ₽" />
     <div class="multiplier" id="multiplier">x0.00</div>
+    <div class="chance-text" id="chanceText">Шанс краша: 0%</div>
     <div class="rocket" id="rocketShape"></div>
     <button class="btn" onclick="startCrash()">▶ Старт</button>
     <button class="btn" id="cashoutBtn" disabled>💰 Забрать</button>
@@ -148,11 +155,11 @@
 
   <footer>🎲 Демо-режим. Никаких реальных ставок.</footer>
 
-  <!-- 🎵 Звуки -->
-  <audio id="snd_start" src="https://www.myinstants.com/media/sounds/rocket.mp3"></audio>
-  <audio id="snd_explode" src="https://www.myinstants.com/media/sounds/explosion.mp3"></audio>
-  <audio id="snd_cashout" src="https://www.myinstants.com/media/sounds/cash-register.mp3"></audio>
-  <audio id="snd_win" src="https://www.myinstants.com/media/sounds/win.mp3"></audio>
+  <!-- 🎵 Милые звуки -->
+  <audio id="snd_start" src="https://cdn.pixabay.com/audio/2022/03/15/audio_bdc1b4c55e.mp3"></audio> <!-- старт -->
+  <audio id="snd_explode" src="https://cdn.pixabay.com/audio/2022/03/15/audio_bdb2b66a3d.mp3"></audio> <!-- краш -->
+  <audio id="snd_cashout" src="https://cdn.pixabay.com/audio/2022/03/15/audio_47a3762052.mp3"></audio> <!-- забрал -->
+  <audio id="snd_win" src="https://cdn.pixabay.com/audio/2022/03/15/audio_b6b01d70f8.mp3"></audio> <!-- пополнение -->
 
   <script>
     let modeElements = {
@@ -208,11 +215,15 @@
 
       interval = setInterval(() => {
         if (crashed) return;
-        multiplier += Math.random() * 0.08;
+
+        multiplier += Math.random() * 0.06 + 0.02;
         multiplier = Math.round(multiplier * 100) / 100;
         multiplierDisplay.textContent = `x${multiplier.toFixed(2)}`;
 
-        const crashChance = Math.min(0.02 + multiplier / 12, 0.9);
+        const crashChance = Math.min(0.01 + Math.pow(multiplier / 6, 2), 0.9);
+        const percent = Math.round(crashChance * 100);
+        document.getElementById('chanceText').textContent = `Шанс краша: ${percent}%`;
+
         if (Math.random() < crashChance) {
           crashed = true;
           clearInterval(interval);
@@ -254,7 +265,7 @@
       }, 2000);
     }
 
-    showMode('rocket'); // стартовая сцена
+    showMode('rocket');
   </script>
 </body>
 </html>
