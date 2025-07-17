@@ -1,275 +1,211 @@
 <!DOCTYPE html>
-<html lang="ru" >
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
+  <title>FNAF Browser - Играбельный Геймплей</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FNAF Browser Horror с Камерами и Победой</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Orbitron&display=swap');
-
-    html, body {
-      margin: 0; padding: 0; height: 100%;
-      background: radial-gradient(ellipse at center, #0a0a0a 0%, #000000 100%);
+    body, html {
+      margin: 0; padding: 0; height: 100%; background: #000;
+      font-family: 'Orbitron', monospace;
       color: #0fef00;
-      font-family: 'Orbitron', monospace, monospace;
-      overflow: hidden;
       user-select: none;
+      overflow: hidden;
     }
-
-    #office {
+    #game {
       position: relative;
       width: 100vw;
       height: 100vh;
-      background: url('https://cdn.pixabay.com/photo/2016/03/09/15/27/room-1245952_960_720.jpg') no-repeat center center / cover;
-      filter: brightness(0.25) contrast(1.5);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    #monitor {
-      position: relative;
-      width: 720px;
-      height: 460px;
-      background: #020202;
-      box-shadow: 0 0 30px #0fef00, inset 0 0 20px #0fef00;
-      border: 10px solid #0fef00;
-      overflow: hidden;
-      padding: 20px;
-      box-sizing: border-box;
+      background: radial-gradient(circle at center, #001a00 0%, #000 100%);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
     }
-
-    #screen-text {
-      color: #0fef00;
-      font-size: 1.3rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      filter: drop-shadow(0 0 4px #0fef00);
-      user-select: none;
-      flex-grow: 1;
-      animation: flickerText 1.5s infinite;
-      margin-bottom: 10px;
-      overflow-y: auto;
-    }
-
-    @keyframes flickerText {
-      0%, 100% {opacity: 1;}
-      45% {opacity: 0.3;}
-      70% {opacity: 0.7;}
-    }
-
-    /* Управление дверьми */
-
-    #controls {
+    #office {
+      position: relative;
+      width: 720px;
+      height: 480px;
+      background: url('https://cdn.pixabay.com/photo/2016/03/09/15/27/room-1245952_960_720.jpg') center/cover no-repeat;
+      box-shadow: 0 0 40px #0fef00;
+      border: 8px solid #0fef00;
+      border-radius: 12px;
+      overflow: hidden;
       display: flex;
       justify-content: space-between;
-      margin-top: 10px;
-    }
-
-    .door-control {
-      background: #000;
-      border: 3px solid #0fef00;
-      color: #0fef00;
-      font-size: 1.2rem;
-      padding: 15px 25px;
-      cursor: pointer;
-      user-select: none;
-      width: 45%;
-      box-shadow: 0 0 10px #0fef00;
-      transition: background 0.3s ease;
-      text-align: center;
-      border-radius: 8px;
-    }
-    .door-control.active {
-      background: #0fef00;
-      color: #000;
-    }
-    .door-control:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    /* Питание и таймер */
-
-    #status-bar {
-      margin-top: 10px;
-      color: #0fef00;
-      font-size: 1.1rem;
-      display: flex;
-      justify-content: space-between;
-      user-select: none;
       align-items: center;
     }
-
-    #power-bar {
-      background: #003300;
-      border: 2px solid #0fef00;
-      width: 200px;
-      height: 20px;
+    /* Двери */
+    .door {
+      width: 140px;
+      height: 400px;
+      background: rgba(15, 239, 0, 0.05);
+      border: 3px solid #0fef00;
+      border-radius: 15px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 15px;
+      user-select: none;
+      transition: background 0.3s;
+      box-sizing: border-box;
+      position: relative;
+      filter: drop-shadow(0 0 10px #0fef00);
+    }
+    .door.closed {
+      background: rgba(15, 239, 0, 0.6);
+      box-shadow: 0 0 30px #0fef00 inset;
+      cursor: pointer;
+    }
+    .door-label {
+      font-size: 1.3rem;
+      text-align: center;
+      user-select: none;
+      pointer-events: none;
+    }
+    /* Монитор */
+    #monitor {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 680px;
+      height: 380px;
+      background: #020202;
+      border: 5px solid #0fef00;
       border-radius: 8px;
+      box-shadow: 0 0 20px #0fef00;
+      display: none;
+      flex-direction: column;
+      padding: 10px;
+      box-sizing: border-box;
+      z-index: 5;
+    }
+    #monitor.active {
+      display: flex;
+    }
+    #camera-view {
+      flex-grow: 1;
+      background: #000;
+      border: 3px solid #0fef00;
+      border-radius: 6px;
+      position: relative;
       overflow: hidden;
-      margin-right: 20px;
-      flex-shrink: 0;
     }
-
-    #power-fill {
-      background: #0fef00;
-      width: 100%;
-      height: 100%;
-      transition: width 0.3s ease;
+    #camera-label {
+      margin-top: 5px;
+      text-align: center;
+      font-size: 1.3rem;
     }
-
-    /* Камеры */
-
+    /* Кнопки камер */
     #camera-controls {
       margin-top: 10px;
       display: flex;
       justify-content: center;
-      gap: 15px;
+      gap: 10px;
     }
-
     .camera-btn {
       background: #000;
       border: 2px solid #0fef00;
       color: #0fef00;
-      padding: 8px 16px;
-      cursor: pointer;
-      border-radius: 6px;
+      padding: 6px 12px;
       font-size: 1rem;
+      cursor: pointer;
+      border-radius: 5px;
       user-select: none;
-      transition: background 0.3s ease;
+      transition: background 0.3s;
     }
     .camera-btn.active {
       background: #0fef00;
       color: #000;
     }
-
-    /* Аниматроники */
-
+    /* Кнопка включения монитора */
+    #toggle-monitor {
+      margin-top: 20px;
+      background: #000;
+      border: 3px solid #0fef00;
+      color: #0fef00;
+      padding: 12px 24px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      border-radius: 8px;
+      user-select: none;
+      transition: background 0.3s;
+      box-shadow: 0 0 15px #0fef00;
+    }
+    #toggle-monitor.active {
+      background: #0fef00;
+      color: #000;
+    }
+    /* Таймер и питание */
+    #status-bar {
+      margin-top: 20px;
+      width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.2rem;
+      user-select: none;
+    }
+    #power-bar {
+      background: #003300;
+      border: 2px solid #0fef00;
+      width: 300px;
+      height: 20px;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-left: 15px;
+    }
+    #power-fill {
+      background: #0fef00;
+      width: 100%;
+      height: 100%;
+      transition: width 0.5s;
+    }
+    /* Аниматроники на камерах */
     .animatronic {
       position: absolute;
       width: 120px;
-      height: 220px;
-      top: calc(50% - 110px);
-      filter: drop-shadow(0 0 15px #0fef00);
-      animation: glitch 0.3s infinite alternate;
+      height: 180px;
       pointer-events: none;
       user-select: none;
+      filter: drop-shadow(0 0 15px #0fef00);
+      animation: flickerGlow 1.2s infinite alternate;
     }
-
-    #anim-left {
-      left: 10px;
+    @keyframes flickerGlow {
+      0% {opacity: 0.9;}
+      50% {opacity: 1;}
+      100% {opacity: 0.9;}
     }
-    #anim-right {
-      right: 10px;
-    }
-    #anim-door-left {
-      left: 140px;
-      top: calc(50% - 110px);
-    }
-    #anim-door-right {
-      right: 140px;
-      top: calc(50% - 110px);
-    }
-
-    @keyframes glitch {
-      0% {
-        filter: drop-shadow(0 0 15px #0fef00);
-        transform: translate(0,0);
-      }
-      50% {
-        filter: drop-shadow(0 0 30px #00ff00);
-        transform: translate(6px, 0);
-      }
-      100% {
-        filter: drop-shadow(0 0 15px #0fef00);
-        transform: translate(0, 0);
-      }
-    }
-
     /* Скример */
     #screamer {
       display: none;
       position: fixed;
-      top:0; left:0;
-      width: 100vw;
-      height: 100vh;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
       background: black;
       z-index: 10000;
       justify-content: center;
       align-items: center;
       cursor: pointer;
       overflow: hidden;
+      user-select: none;
     }
-
-    #face {
-      position: relative;
-      width: 350px;
-      height: 350px;
-      background: radial-gradient(circle at center, #0f0 40%, transparent 70%);
-      border-radius: 50%;
-      filter: drop-shadow(0 0 20px #0fef00);
-      animation: glitch 0.3s infinite;
+    #screamer img {
+      width: 80vw;
+      max-width: 500px;
+      user-select: none;
+      pointer-events: none;
     }
-
-    /* Глаза */
-    #face::before, #face::after {
-      content: '';
-      position: absolute;
-      top: 40%;
-      width: 70px; height: 70px;
-      background: #0fef00;
-      border-radius: 50%;
-      filter: drop-shadow(0 0 10px #0fef00);
-    }
-    #face::before {
-      left: 45px;
-      animation: eyeGlitchLeft 1.3s infinite;
-    }
-    #face::after {
-      right: 45px;
-      animation: eyeGlitchRight 1.1s infinite;
-    }
-
-    /* Рот */
-    #mouth {
-      position: absolute;
-      bottom: 50px;
-      left: 50%;
-      width: 180px;
-      height: 25px;
-      margin-left: -90px;
-      border-bottom: 5px solid #0fef00;
-      border-radius: 10px / 5px;
-      filter: drop-shadow(0 0 10px #0fef00);
-      animation: mouthGlitch 1s infinite;
-    }
-
-    /* Glitch Animations */
-    @keyframes eyeGlitchLeft {
-      0%, 100% { transform: translate(0,0); opacity: 1;}
-      50% { transform: translate(-3px, 2px); opacity: 0.7;}
-    }
-    @keyframes eyeGlitchRight {
-      0%, 100% { transform: translate(0,0); opacity: 1;}
-      50% { transform: translate(4px, -2px); opacity: 0.6;}
-    }
-    @keyframes mouthGlitch {
-      0%, 100% {transform: scaleX(1);}
-      50% {transform: scaleX(1.1);}
-    }
-
     /* Экран победы */
     #win-screen {
       display: none;
       position: fixed;
       top:0; left:0;
-      width: 100vw;
-      height: 100vh;
-      background: #000d00;
+      width: 100vw; height: 100vh;
+      background: #001a00;
       color: #0fef00;
       font-family: 'Orbitron', monospace;
       font-size: 3rem;
@@ -279,7 +215,6 @@
       z-index: 11000;
       animation: winGlow 2s ease-in-out infinite alternate;
     }
-
     @keyframes winGlow {
       0% { text-shadow: 0 0 10px #0fef00;}
       100% { text-shadow: 0 0 30px #00ff00;}
@@ -287,415 +222,293 @@
   </style>
 </head>
 <body>
-  <div id="office">
+  <div id="game">
+    <div id="office">
+      <div id="door-left" class="door" tabindex="0">
+        <div class="door-label">Левая дверь<br>(Закрыта: нет)</div>
+      </div>
+      <div id="door-right" class="door" tabindex="0">
+        <div class="door-label">Правая дверь<br>(Закрыта: нет)</div>
+      </div>
+    </div>
+
+    <button id="toggle-monitor">Включить Монитор</button>
+
     <div id="monitor">
-      <pre id="screen-text">
-WARNING: POWER LEVEL CRITICAL
-CHECK DOORS AND CAMERAS IMMEDIATELY
-ANIMATRONICS APPROACHING
-DO NOT LEAVE OFFICE UNTIL 6 AM
-KEEP MONITOR ON AT ALL TIMES
-      </pre>
-
-      <div id="controls">
-        <button id="left-door" class="door-control">Закрыть левую дверь</button>
-        <button id="right-door" class="door-control">Закрыть правую дверь</button>
-      </div>
-
+      <div id="camera-view"></div>
+      <div id="camera-label">Камера 1 - Коридор</div>
       <div id="camera-controls">
-        <button class="camera-btn active" data-cam="office">Офис</button>
-        <button class="camera-btn" data-cam="hall">Коридор</button>
-        <button class="camera-btn" data-cam="storage">Склад</button>
+        <button class="camera-btn active" data-cam="1">Камера 1</button>
+        <button class="camera-btn" data-cam="2">Камера 2</button>
+        <button class="camera-btn" data-cam="3">Камера 3</button>
+        <button class="camera-btn" data-cam="4">Камера 4</button>
       </div>
+    </div>
 
-      <div id="status-bar">
-        <div>Питание:</div>
+    <div id="status-bar">
+      <div>Питание:
         <div id="power-bar"><div id="power-fill"></div></div>
-        <div>Время: <span id="time">12:00 AM</span></div>
       </div>
+      <div>Время: <span id="time">12:00 AM</span></div>
     </div>
   </div>
 
-  <!-- Аниматроники на камерах и дверях -->
-  <div id="anim-left" class="animatronic" style="display:none; top:55%; left:15px;">
-    <!-- более страшный аниматроник слева -->
-    <svg width="120" height="220" viewBox="0 0 100 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100" height="180" fill="#0fef00" fill-opacity="0.15" rx="15" ry="15"/>
-      <circle cx="30" cy="70" r="18" fill="#0fef00" />
-      <circle cx="70" cy="70" r="18" fill="#0fef00" />
-      <rect x="30" y="130" width="40" height="20" fill="#0fef00" />
-      <path d="M30 160 L50 170 L70 160" stroke="#0fef00" stroke-width="3" />
-    </svg>
-  </div>
-
-  <div id="anim-right" class="animatronic" style="display:none; top:55%; right:15px;">
-    <!-- более страшный аниматроник справа -->
-    <svg width="120" height="220" viewBox="0 0 100 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100" height="180" fill="#0fef00" fill-opacity="0.15" rx="15" ry="15"/>
-      <circle cx="30" cy="70" r="18" fill="#0fef00" />
-      <circle cx="70" cy="70" r="18" fill="#0fef00" />
-      <rect x="30" y="130" width="40" height="20" fill="#0fef00" />
-      <path d="M30 160 L50 170 L70 160" stroke="#0fef00" stroke-width="3" />
-    </svg>
-  </div>
-
-  <div id="anim-hall" class="animatronic" style="display:none; top:30%; left:50%; transform: translateX(-50%);">
-    <!-- Аниматроник в коридоре (камера) -->
-    <svg width="140" height="180" viewBox="0 0 120 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="120" height="160" fill="#0fef00" fill-opacity="0.2" rx="20" ry="20"/>
-      <circle cx="40" cy="60" r="20" fill="#0fef00" />
-      <circle cx="80" cy="60" r="20" fill="#0fef00" />
-      <rect x="40" y="110" width="40" height="25" fill="#0fef00" />
-      <path d="M40 145 L70 155 L100 145" stroke="#0fef00" stroke-width="4" />
-    </svg>
-  </div>
-
-  <div id="anim-storage" class="animatronic" style="display:none; top:40%; right:50px;">
-    <!-- Аниматроник на складе -->
-    <svg width="130" height="190" viewBox="0 0 110 170" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="110" height="170" fill="#0fef00" fill-opacity="0.18" rx="18" ry="18"/>
-      <circle cx="35" cy="75" r="18" fill="#0fef00" />
-      <circle cx="75" cy="75" r="18" fill="#0fef00" />
-      <rect x="35" y="130" width="40" height="20" fill="#0fef00" />
-      <path d="M35 160 L60 170 L85 160" stroke="#0fef00" stroke-width="3" />
-    </svg>
-  </div>
-
-  <!-- Аниматроники у дверей (когда стоят и пытаются зайти) -->
-  <div id="anim-door-left" class="animatronic" style="display:none; top:50%; left:160px;">
-    <svg width="110" height="210" viewBox="0 0 100 190" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100" height="190" fill="#0fef00" fill-opacity="0.25" rx="15" ry="15"/>
-      <circle cx="30" cy="80" r="20" fill="#0fef00" />
-      <circle cx="70" cy="80" r="20" fill="#0fef00" />
-      <rect x="30" y="140" width="40" height="25" fill="#0fef00" />
-      <path d="M30 175 L50 185 L70 175" stroke="#0fef00" stroke-width="3" />
-    </svg>
-  </div>
-
-  <div id="anim-door-right" class="animatronic" style="display:none; top:50%; right:160px;">
-    <svg width="110" height="210" viewBox="0 0 100 190" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100" height="190" fill="#0fef00" fill-opacity="0.25" rx="15" ry="15"/>
-      <circle cx="30" cy="80" r="20" fill="#0fef00" />
-      <circle cx="70" cy="80" r="20" fill="#0fef00" />
-      <rect x="30" y="140" width="40" height="25" fill="#0fef00" />
-      <path d="M30 175 L50 185 L70 175" stroke="#0fef00" stroke-width="3" />
-    </svg>
-  </div>
-
-  <!-- Скример -->
   <div id="screamer" title="Кликни, чтобы закрыть">
-    <div id="face">
-      <div id="mouth"></div>
-    </div>
+    <img src="https://cdn.pixabay.com/photo/2017/01/31/22/29/scary-2026414_960_720.png" alt="Screamer" />
   </div>
 
-  <!-- Экран победы -->
   <div id="win-screen">6 AM REACHED<br>YOU SURVIVED!</div>
 
-  <!-- Звуки -->
-  <audio id="ambient-sound" src="https://cdn.pixabay.com/download/audio/2021/10/11/audio_02fdd4b15b.mp3?filename=horror-creepy-ambient-11482.mp3" loop preload="auto"></audio>
-  <audio id="door-sound" src="https://actions.google.com/sounds/v1/doors/door_open_close.ogg" preload="auto"></audio>
-  <audio id="screamer-sound" src="https://actions.google.com/sounds/v1/horror/scream_frantic_female.ogg" preload="auto"></audio>
-  <audio id="footstep-sound" src="https://actions.google.com/sounds/v1/footsteps/footstep_gravel_1.ogg" preload="auto"></audio>
-  <audio id="rustle-sound" src="https://actions.google.com/sounds/v1/foley/cloth_rustle.ogg" preload="auto"></audio>
-
 <script>
-  const ambient = document.getElementById('ambient-sound');
-  const screamerSound = document.getElementById('screamer-sound');
-  const doorSound = document.getElementById('door-sound');
-  const footstepSound = document.getElementById('footstep-sound');
-  const rustleSound = document.getElementById('rustle-sound');
-  const screamer = document.getElementById('screamer');
-  const monitor = document.getElementById('monitor');
-  const leftDoorBtn = document.getElementById('left-door');
-  const rightDoorBtn = document.getElementById('right-door');
   const powerFill = document.getElementById('power-fill');
   const timeDisplay = document.getElementById('time');
-  const screenText = document.getElementById('screen-text');
+  const doorLeft = document.getElementById('door-left');
+  const doorRight = document.getElementById('door-right');
+  const doorLeftLabel = doorLeft.querySelector('.door-label');
+  const doorRightLabel = doorRight.querySelector('.door-label');
+  const toggleMonitorBtn = document.getElementById('toggle-monitor');
+  const monitor = document.getElementById('monitor');
+  const cameraView = document.getElementById('camera-view');
+  const cameraLabel = document.getElementById('camera-label');
+  const cameraBtns = document.querySelectorAll('.camera-btn');
+  const screamer = document.getElementById('screamer');
   const winScreen = document.getElementById('win-screen');
 
-  const animLeft = document.getElementById('anim-left');
-  const animRight = document.getElementById('anim-right');
-  const animHall = document.getElementById('anim-hall');
-  const animStorage = document.getElementById('anim-storage');
-  const animDoorLeft = document.getElementById('anim-door-left');
-  const animDoorRight = document.getElementById('anim-door-right');
-
-  const cameraButtons = document.querySelectorAll('.camera-btn');
-
   let power = 100; // %
-  let gameTime = 0; // секунд от 0 до 60 (6 AM)
+  let gameTime = 0; // секунд до 60 (6 AM)
   let leftDoorClosed = false;
   let rightDoorClosed = false;
+  let monitorOn = false;
+  let currentCamera = '1';
 
-  let animAtLeft = false;
-  let animAtRight = false;
-  let animInHall = false;
-  let animInStorage = false;
-  let animAtDoorLeft = false;
-  let animAtDoorRight = false;
+  // Аниматроники
+  // Перемещения аниматроников по камерам
+  // Схема камер: 1 - Коридор, 2 - Кухня, 3 - Склад, 4 - Комната охраны
+  // Аниматроники: Foxy, Bonnie, Chica
+  // Каждый аниматроник имеет текущее положение и движение к двери офиса
+  // При приближении аниматроника к двери - появляется "у двери" -> если дверь открыта, GameOver
 
-  let currentCamera = 'office';
+  const animatronics = [
+    {name: "Foxy", path: ["1", "2", "door-left"], posIndex: 0, atDoor: false, side: "left"},
+    {name: "Bonnie", path: ["3", "door-left"], posIndex: 0, atDoor: false, side: "left"},
+    {name: "Chica", path: ["4", "door-right"], posIndex: 0, atDoor: false, side: "right"}
+  ];
 
-  let gameInterval;
-  let animAppearTimeout;
-  let animAttackTimeout;
-  let screamerTimeout;
+  // Отрисовка камеры и аниматроников на ней
+  function drawCamera(cam) {
+    cameraView.innerHTML = "";
+    cameraLabel.textContent = "Камера " + cam + " - " + cameraName(cam);
+
+    // Добавляем аниматроников на камеру, которые сейчас на ней
+    animatronics.forEach(a => {
+      if (a.posIndex < a.path.length) {
+        if (a.path[a.posIndex] === cam) {
+          // Создаём элемент
+          const animEl = document.createElement("div");
+          animEl.className = "animatronic";
+          animEl.textContent = a.name;
+          // Позиция и стиль для разных камер (упрощённо)
+          switch(cam) {
+            case "1": // Коридор
+              animEl.style.top = "50%";
+              animEl.style.left = a.side === "left" ? "10%" : "75%";
+              break;
+            case "2": // Кухня
+              animEl.style.top = "60%";
+              animEl.style.left = "40%";
+              break;
+            case "3": // Склад
+              animEl.style.top = "55%";
+              animEl.style.left = "40%";
+              break;
+            case "4": // Комната охраны
+              animEl.style.top = "50%";
+              animEl.style.left = "50%";
+              break;
+          }
+          cameraView.appendChild(animEl);
+        }
+      }
+    });
+  }
+
+  function cameraName(cam) {
+    switch(cam) {
+      case "1": return "Коридор";
+      case "2": return "Кухня";
+      case "3": return "Склад";
+      case "4": return "Комната охраны";
+      default: return "";
+    }
+  }
+
+  // Обновление UI дверей
+  function updateDoors() {
+    doorLeftLabel.textContent = `Левая дверь\n(Закрыта: ${leftDoorClosed ? "да" : "нет"})`;
+    doorRightLabel.textContent = `Правая дверь\n(Закрыта: ${rightDoorClosed ? "да" : "нет"})`;
+
+    doorLeft.classList.toggle("closed", leftDoorClosed);
+    doorRight.classList.toggle("closed", rightDoorClosed);
+  }
+
+  // Переключение двери
+  function toggleDoor(side) {
+    if (side === "left") {
+      leftDoorClosed = !leftDoorClosed;
+    } else {
+      rightDoorClosed = !rightDoorClosed;
+    }
+    updateDoors();
+    // Закрытие двери тратит питание
+    if (leftDoorClosed || rightDoorClosed) updatePower(-4);
+  }
+
+  // Включение/выключение монитора
+  function toggleMonitor() {
+    monitorOn = !monitorOn;
+    if (monitorOn) {
+      monitor.classList.add("active");
+      toggleMonitorBtn.classList.add("active");
+      updatePower(-3);
+      drawCamera(currentCamera);
+    } else {
+      monitor.classList.remove("active");
+      toggleMonitorBtn.classList.remove("active");
+      cameraView.innerHTML = "";
+    }
+  }
 
   // Обновление питания
   function updatePower(amount) {
     power = Math.max(0, Math.min(100, power + amount));
-    powerFill.style.width = power + '%';
+    powerFill.style.width = power + "%";
   }
 
   // Обновление времени
   function updateTime() {
-    // Время - от 12:00 AM до 6:00 AM за 60 секунд игры (ускорено)
-    let hours = 12 + Math.floor(gameTime / 10);
-    let minutes = (gameTime * 60 / 60) % 60;
-    let ampm = 'AM';
-    hours = hours > 24 ? hours - 24 : hours;
-    if (hours > 12) hours -= 12;
-    if (hours === 0) hours = 12;
-    const mStr = minutes < 10 ? '0' + Math.floor(minutes) : Math.floor(minutes);
-    timeDisplay.textContent = `${hours}:${mStr} ${ampm}`;
+    let totalMinutes = gameTime; // Каждая секунда = 1 минута игрового времени для упрощения
+    let hour = 12 + Math.floor(totalMinutes / 60);
+    let minute = totalMinutes % 60;
+    let ampm = "AM";
+
+    if (hour > 12) hour -= 12;
+    if (hour === 0) hour = 12;
+    let mStr = minute < 10 ? "0" + minute : minute;
+    timeDisplay.textContent = `${hour}:${mStr} ${ampm}`;
   }
 
-  // Переключение камер
-  function switchCamera(cam) {
-    currentCamera = cam;
-    cameraButtons.forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.cam === cam);
-    });
-    updateCameraView();
-    playRustle();
-  }
-
-  // Обновляем вид на камеру и аниматроников
-  function updateCameraView() {
-    // Скрываем все аниматроники сначала
-    [animLeft, animRight, animHall, animStorage, animDoorLeft, animDoorRight].forEach(el => el.style.display = 'none');
-
-    if (currentCamera === 'office') {
-      // В офисе показываем аниматроников у дверей, если они там
-      if (animAtDoorLeft) animDoorLeft.style.display = 'block';
-      if (animAtDoorRight) animDoorRight.style.display = 'block';
-    } else if (currentCamera === 'hall') {
-      if (animInHall) animHall.style.display = 'block';
-    } else if (currentCamera === 'storage') {
-      if (animInStorage) animStorage.style.display = 'block';
-    }
-  }
-
-  // Звук шороха при смене камеры
-  function playRustle() {
-    rustleSound.currentTime = 0;
-    rustleSound.volume = 0.3;
-    rustleSound.play().catch(() => {});
-  }
-
-  // Звук шагов аниматроника
-  function playFootstep() {
-    footstepSound.currentTime = 0;
-    footstepSound.volume = 0.5;
-    footstepSound.play().catch(() => {});
-  }
-
-  // Переключение дверей
-  function toggleDoor(side) {
-    if (power <= 0) return;
-
-    if (side === 'left') {
-      leftDoorClosed = !leftDoorClosed;
-      leftDoorBtn.classList.toggle('active', leftDoorClosed);
-      leftDoorBtn.textContent = leftDoorClosed ? 'Открыть левую дверь' : 'Закрыть левую дверь';
-      if (leftDoorClosed) animAtDoorLeft = false; // дверь закрылась — аниматроник не у двери
-    } else {
-      rightDoorClosed = !rightDoorClosed;
-      rightDoorBtn.classList.toggle('active', rightDoorClosed);
-      rightDoorBtn.textContent = rightDoorClosed ? 'Открыть правую дверь' : 'Закрыть правую дверь';
-      if (rightDoorClosed) animAtDoorRight = false;
-    }
-
-    doorSound.currentTime = 0;
-    doorSound.play();
-
-    // Закрытие двери тратит питание
-    if ((side === 'left' && leftDoorClosed) || (side === 'right' && rightDoorClosed)) {
-      updatePower(-5);
-    }
-
-    updateCameraView();
-  }
-
-  // Появление аниматроника на камерах и у дверей
-  function appearAnimatronic() {
-    if (power <= 0) return;
-
-    // Выбираем случайного аниматроника и место появления
-    const options = [
-      'hall',
-      'storage',
-      'door-left',
-      'door-right'
-    ];
-
-    // Логика появления:
-    // - Если уже аниматроник у двери — не появляем новый там
-    // - Если есть в коридоре или на складе — не повторяем
-
-    // Фильтруем доступные места
-    const available = options.filter(place => {
-      if (place === 'hall' && !animInHall) return true;
-      if (place === 'storage' && !animInStorage) return true;
-      if (place === 'door-left' && !animAtDoorLeft) return true;
-      if (place === 'door-right' && !animAtDoorRight) return true;
-      return false;
-    });
-
-    if (available.length === 0) return; // Нет куда появляться
-
-    const choice = available[Math.floor(Math.random() * available.length)];
-
-    switch (choice) {
-      case 'hall':
-        animInHall = true;
-        playFootstep();
-        break;
-      case 'storage':
-        animInStorage = true;
-        playFootstep();
-        break;
-      case 'door-left':
-        if (!leftDoorClosed) {
-          animAtDoorLeft = true;
+  // Движение аниматроников
+  function moveAnimatronics() {
+    animatronics.forEach(a => {
+      if (a.posIndex < a.path.length - 1) {
+        // Иногда (20% шанс каждую секунду) продвигается дальше
+        if (Math.random() < 0.2) {
+          a.posIndex++;
+          if (a.path[a.posIndex].startsWith("door")) {
+            a.atDoor = true;
+          } else {
+            a.atDoor = false;
+          }
         }
-        break;
-      case 'door-right':
-        if (!rightDoorClosed) {
-          animAtDoorRight = true;
+      }
+    });
+  }
+
+  // Проверка атаки
+  function checkAttack() {
+    for (const a of animatronics) {
+      if (a.atDoor) {
+        if (a.side === "left" && !leftDoorClosed) {
+          gameOver();
+          return;
         }
-        break;
-    }
-
-    updateCameraView();
-
-    // Если аниматроник у двери и дверь открыта — запускаем таймер атаки (5 сек)
-    if ((choice === 'door-left' && animAtDoorLeft && !leftDoorClosed) ||
-        (choice === 'door-right' && animAtDoorRight && !rightDoorClosed)) {
-      animAttackTimeout = setTimeout(() => {
-        gameOver();
-      }, 5000);
-    }
-
-    // Если появился в коридоре или на складе, через 15-25 секунд уходит
-    if (choice === 'hall' || choice === 'storage') {
-      setTimeout(() => {
-        if (choice === 'hall') animInHall = false;
-        if (choice === 'storage') animInStorage = false;
-        updateCameraView();
-      }, 15000 + Math.random() * 10000);
+        if (a.side === "right" && !rightDoorClosed) {
+          gameOver();
+          return;
+        }
+      }
     }
   }
 
-  // Появление редкого скримера (очень редко)
-  function rareScreamer() {
-    if (power <= 0) return;
-    if (Math.random() < 0.033) { // ~3.3% в секунду (раз в ~30 секунд)
-      screamer.style.display = 'flex';
-      screamerSound.volume = 1;
-      screamerSound.play();
-      setTimeout(() => {
-        screamer.style.display = 'none';
-      }, 4000);
-    }
-  }
-
-  function gameOver() {
-    clearInterval(gameInterval);
-    clearTimeout(animAppearTimeout);
-    clearTimeout(animAttackTimeout);
-    ambient.pause();
-
-    screamer.style.display = 'flex';
-    screamerSound.volume = 1;
-    screamerSound.play();
-
-    leftDoorBtn.disabled = true;
-    rightDoorBtn.disabled = true;
-    cameraButtons.forEach(btn => btn.disabled = true);
-
-    screenText.textContent = "YOU WERE CAUGHT!\nGAME OVER";
-  }
-
-  function gameWin() {
-    clearInterval(gameInterval);
-    clearTimeout(animAppearTimeout);
-    clearTimeout(animAttackTimeout);
-    ambient.pause();
-
-    winScreen.style.display = 'block';
-
-    leftDoorBtn.disabled = true;
-    rightDoorBtn.disabled = true;
-    cameraButtons.forEach(btn => btn.disabled = true);
-
-    screenText.textContent = "6 AM REACHED\nYOU SURVIVED!";
-  }
-
-  // Обновления каждую секунду
+  // Обновление UI камеры и дверей и таймера
   function gameTick() {
-    gameTime++;
-    updateTime();
-
-    // Питание уменьшается если двери закрыты
-    if (leftDoorClosed) updatePower(-0.3);
-    if (rightDoorClosed) updatePower(-0.3);
-
     if (power <= 0) {
-      power = 0;
-      screenText.textContent = "POWER OUTAGE!\nMONITOR OFF";
       gameOver();
       return;
     }
 
-    // Редко появляется аниматроник
-    if (gameTime % 10 === 0) {
-      appearAnimatronic();
+    gameTime++;
+    updateTime();
+
+    // Потребление питания за двери и монитор
+    if (leftDoorClosed) updatePower(-0.5);
+    if (rightDoorClosed) updatePower(-0.5);
+    if (monitorOn) updatePower(-0.7);
+
+    // Двигаем аниматроников
+    moveAnimatronics();
+
+    // Проверяем атаку
+    checkAttack();
+
+    // Обновляем камеры, если монитор включен
+    if (monitorOn) {
+      drawCamera(currentCamera);
     }
 
-    // Очень редко - скример
-    rareScreamer();
-
-    // Если дошли до 60 секунд (6 AM) — выигрыш
+    // Победа
     if (gameTime >= 60) {
       gameWin();
     }
+
+    // Редкий скример
+    if (Math.random() < 0.01) {
+      showScreamer();
+    }
   }
 
-  leftDoorBtn.addEventListener('click', () => toggleDoor('left'));
-  rightDoorBtn.addEventListener('click', () => toggleDoor('right'));
+  // Game Over
+  function gameOver() {
+    clearInterval(gameLoop);
+    alert("Game Over! Аниматроник поймал тебя.");
+    location.reload();
+  }
 
-  cameraButtons.forEach(btn => {
-    btn.addEventListener('click', () => switchCamera(btn.dataset.cam));
+  // Победа
+  function gameWin() {
+    clearInterval(gameLoop);
+    winScreen.style.display = "block";
+  }
+
+  // Скример
+  function showScreamer() {
+    screamer.style.display = "flex";
+    setTimeout(() => {
+      screamer.style.display = "none";
+    }, 3000);
+  }
+
+  // События
+  doorLeft.addEventListener("click", () => toggleDoor("left"));
+  doorRight.addEventListener("click", () => toggleDoor("right"));
+  toggleMonitorBtn.addEventListener("click", toggleMonitor);
+  cameraBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      cameraBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentCamera = btn.dataset.cam;
+      if (monitorOn) drawCamera(currentCamera);
+      updatePower(-2); // смена камеры тратит питание
+    });
   });
 
-  screamer.addEventListener('click', () => {
-    screamerSound.pause();
-    screamerSound.currentTime = 0;
-    screamer.style.display = 'none';
-  });
+  // Инициализация
+  updateDoors();
+  updatePower(0);
+  updateTime();
 
-  window.onload = () => {
-    ambient.volume = 0.12;
-    ambient.play().catch(() => {});
+  const gameLoop = setInterval(gameTick, 1000);
 
-    updatePower(0); // обновим визуал питания
-    updateTime();
-    updateCameraView();
-
-    gameInterval = setInterval(gameTick, 1000);
-  };
 </script>
 </body>
 </html>
