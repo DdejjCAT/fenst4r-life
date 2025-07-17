@@ -13,67 +13,58 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: left;
       min-height: 100vh;
       margin: 0;
       padding: 20px;
     }
 
     h1 {
-      font-size: 2.5em;
-      margin-bottom: 1.5em;
+      font-size: 2.3em;
+      margin-bottom: 1em;
       text-shadow: 0 0 20px #c78aff;
       text-align: center;
-      width: 100%;
     }
 
-    .project {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      max-width: 600px;
-      margin: 12px 0;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
       width: 100%;
+      max-width: 1000px;
     }
 
-    .project-btn {
-      flex-shrink: 0;
-      width: 200px;
-      height: 60px;
+    .card-btn {
       background: linear-gradient(135deg, #6a3093, #9c27b0);
       border: none;
-      padding: 10px 20px;
-      font-size: 1.1em;
-      font-weight: 600;
+      border-radius: 14px;
+      padding: 16px;
       color: white;
-      border-radius: 12px;
+      font-size: 0.95em;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.3s ease;
       box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
+      align-items: flex-start;
+      transition: all 0.3s ease;
+      text-align: left;
     }
 
-    .project-btn:hover {
+    .card-btn:hover {
       background: linear-gradient(135deg, #8e44ad, #c78aff);
-      box-shadow: 0 0 25px rgba(199, 138, 255, 0.6);
-      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(199, 138, 255, 0.5);
+      transform: scale(1.03);
     }
 
-    .description {
-      font-size: 1em;
-      color: #d6bbffcc;
-      font-weight: 400;
-      flex-grow: 1;
+    .card-btn span {
+      font-size: 1.3em;
+      margin-bottom: 6px;
     }
 
     .back {
       margin-top: 2em;
       font-size: 0.9em;
       opacity: 0.8;
-      width: 100%;
-      max-width: 600px;
       text-align: center;
     }
 
@@ -81,83 +72,56 @@
       color: #e0d0ff;
       text-decoration: underline;
     }
-
-    @media (max-width: 700px) {
-      .project {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .project-btn {
-        width: 100%;
-        height: 50px;
-      }
-      .description {
-        margin-top: 6px;
-        width: 100%;
-      }
-      .back {
-        text-align: center;
-      }
-    }
   </style>
 </head>
 <body>
   <h1>Выберите проект</h1>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/litehack'">
-      🚀 LiteHack
+  <div class="grid">
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/litehack'">
+      <span>🚀 LiteHack</span>
+      Бот для Telegram
     </button>
-    <div class="description">Бот для Telegram</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/jackfenst4r.html'">
-      🎲 JackBox
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/jackfenst4r.html'">
+      <span>🎲 JackBox</span>
+      Кастомный пульт (АЛЬФА)
     </button>
-    <div class="description">Кастомный пульт (АЛЬФА)</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/OpenDd'">
-      🖥️ OpenDd
+    <button class="card-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/OpenDd'">
+      <span>🖥️ OpenDd</span>
+      Поиск параметров запуска (OpenSource)
     </button>
-    <div class="description">Программа для поиска параметров запуска приложений (OpenSource)</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/DoomPJ'">
-      🔫 DoomPJ
+    <button class="card-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/DoomPJ'">
+      <span>🔫 DoomPJ</span>
+      Фанатский порт Doom
     </button>
-    <div class="description">Фанатский порт Doom</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
-      🔍 GitSearch
+    <button class="card-btn" onclick="window.location.href='https://github.com/NobodyWithFindMe/GitSearch'">
+      <span>🔍 GitSearch</span>
+      Поиск по репозиториям GitHub
     </button>
-    <div class="description">Поиск по репозиториям GitHub (OpenSource)</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/mmp'">
-      🌐 MMP
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/mmp'">
+      <span>🌐 MMP</span>
+      Музыкальный плеер (OpenSource)
     </button>
-    <div class="description">Просто Музыкальный Плеер (OpenSource)</div>
-  </div>
-  
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/ascii'">
-      🅰️ ASCII
-    </button>
-    <div class="description">Преобразование видео/фото в символы</div>
-  </div>
 
-  <div class="project">
-    <button class="project-btn" onclick="window.location.href='https://fenst4r.life/clicker'">
-      🖱️ FRClicker
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/ascii'">
+      <span>🅰️ ASCII</span>
+      Видео/фото в символы
     </button>
-    <div class="description">Это ТОЧНО ОБЫЧНЫЙ кликер?</div>
+
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/clicker'">
+      <span>🖱️ FRClicker</span>
+      Это точно обычный кликер?
+    </button>
+
+    <button class="card-btn" onclick="window.location.href='https://fenst4r.life/rooms'">
+      <span>🚪 Rooms</span>
+      Облачное хранилище?
+    </button>
   </div>
 
   <div class="back">
