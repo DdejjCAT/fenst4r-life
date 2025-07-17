@@ -12,3 +12,5 @@
   to = "/.netlify/functions/generateImage"
   status = 200
   force = true
+  conditions = { method = ["POST", "OPTIONS"] }
+
