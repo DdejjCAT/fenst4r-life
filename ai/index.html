@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>neirost4r — AI чат с историей и файлами</title>
+<title>neirost4r — AI чат с историей и кастомным промтом</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
   body, html {
@@ -141,10 +141,9 @@
   .code-block {
     position: relative;
   }
-  .copy-code-btn {
+  .copy-code-btn, .download-code-btn {
     position: absolute;
     top: 8px;
-    right: 8px;
     background: #334155;
     border: none;
     color: white;
@@ -154,7 +153,9 @@
     cursor: pointer;
     user-select: none;
   }
-  .copy-code-btn:hover {
+  .copy-code-btn { right: 8px; }
+  .download-code-btn { right: 80px; }
+  .copy-code-btn:hover, .download-code-btn:hover {
     background: #1e293b;
   }
   #input-area {
@@ -164,6 +165,38 @@
     display: flex;
     gap: 1rem;
     align-items: center;
+    flex-wrap: wrap;
+  }
+  #model-select, #prompt-select {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 25px;
+    border: 1.5px solid #cbd5e1;
+    background: white;
+    color: #334155;
+    cursor: pointer;
+    transition: border-color 0.25s ease;
+    user-select: none;
+  }
+  #model-select:hover, #model-select:focus,
+  #prompt-select:hover, #prompt-select:focus {
+    border-color: #334155;
+    outline: none;
+  }
+  #custom-prompt {
+    flex-basis: 100%;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 0.95rem;
+    padding: 0.5rem 1rem;
+    border-radius: 15px;
+    border: 1.5px solid #cbd5e1;
+    resize: vertical;
+    min-height: 50px;
+    max-height: 100px;
+    display: none;
+    margin-top: 0.5rem;
   }
   #prompt {
     flex: 1;
@@ -193,30 +226,14 @@
     cursor: pointer;
     user-select: none;
     transition: background-color 0.25s ease;
-  }
-  #send-btn:disabled {
-    background: #94a3b8;
-    cursor: default;
+    flex-shrink: 0;
   }
   #send-btn:hover:not(:disabled) {
     background: #1e293b;
   }
-  #model-select {
-    font-family: 'Inter', sans-serif;
-    font-weight: 600;
-    padding: 0.5rem 1rem;
-    border-radius: 25px;
-    border: 1.5px solid #cbd5e1;
-    background: white;
-    color: #334155;
-    cursor: pointer;
-    transition: border-color 0.25s ease;
-    user-select: none;
-  }
-  #model-select:hover,
-  #model-select:focus {
-    border-color: #334155;
-    outline: none;
+  #send-btn:disabled {
+    background: #94a3b8;
+    cursor: default;
   }
   a.download-link {
     color: #334155;
@@ -228,7 +245,7 @@
 </head>
 <body>
 
-<header>neirost4r — AI чат с историей и файлами</header>
+<header>neirost4r — AI чат с историей и кастомным промтом</header>
 
 <main>
   <div id="history">
@@ -246,9 +263,18 @@
         <option value="openai/gpt-4o-mini">GPT-4o-mini</option>
       </select>
 
+      <select id="prompt-select" title="Выберите стиль ответа" aria-label="Выбор стиля ответа">
+        <option value="friendly" selected>Дружелюбный и с эмодзи</option>
+        <option value="formal">Формальный и лаконичный</option>
+        <option value="funny">Шутливый и лёгкий</option>
+        <option value="custom">Свои настройки...</option>
+      </select>
+
+      <textarea id="custom-prompt" placeholder="Введите свой промт..."></textarea>
+
       <textarea id="prompt" rows="1" placeholder="Введите сообщение..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Поле ввода сообщения"></textarea>
 
-      <button id="send-btn" disabled aria-label="Отправить сообщение">Отправить</button>
+      <button id="send-btn" aria-label="Отправить сообщение" disabled>Отправить</button>
     </form>
   </div>
 </main>
@@ -262,24 +288,23 @@
   const modelSelect = document.getElementById('model-select');
   const historyList = document.getElementById('history-list');
   const newChatBtn = document.getElementById('new-chat-btn');
+  const promptSelect = document.getElementById('prompt-select');
+  const customPromptInput = document.getElementById('custom-prompt');
 
   let conversation = [];
   let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
   let activeChatIndex = -1;
 
-  // Форматирование и вставка сообщений с распознаванием кода и файлов
   function parseCodeBlocks(text) {
-    // Разбиваем по блокам ```код```
     const parts = text.split(/(```[\s\S]*?```)/g);
     const fragment = document.createDocumentFragment();
 
     parts.forEach(part => {
-      if(part.startsWith('```') && part.endsWith('```')) {
-        // Вытаскиваем язык (если есть) и код
+      if (part.startsWith('```') && part.endsWith('```')) {
         const firstLineEnd = part.indexOf('\n');
         let lang = '';
         let code = '';
-        if(firstLineEnd > -1) {
+        if (firstLineEnd > -1) {
           lang = part.slice(3, firstLineEnd).trim();
           code = part.slice(firstLineEnd + 1, -3);
         } else {
@@ -292,25 +317,56 @@
         codeEl.textContent = code;
         pre.appendChild(codeEl);
 
-        // Кнопка копирования
-        const btn = document.createElement('button');
-        btn.className = 'copy-code-btn';
-        btn.type = 'button';
-        btn.title = 'Копировать код';
-        btn.innerHTML = 'Копировать';
-        btn.onclick = () => {
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.type = 'button';
+        copyBtn.title = 'Копировать код';
+        copyBtn.textContent = 'Копировать';
+        copyBtn.onclick = () => {
           navigator.clipboard.writeText(code).then(() => {
-            btn.textContent = '✓ Скопировано';
-            setTimeout(() => btn.textContent = 'Копировать', 1500);
+            copyBtn.textContent = '✓ Скопировано';
+            setTimeout(() => copyBtn.textContent = 'Копировать', 1500);
           });
         };
+        pre.appendChild(copyBtn);
 
-        pre.appendChild(btn);
+        const downloadBtn = document.createElement('button');
+        downloadBtn.className = 'download-code-btn';
+        downloadBtn.type = 'button';
+        downloadBtn.title = 'Скачать код как файл';
+        downloadBtn.textContent = 'Скачать';
+        downloadBtn.onclick = () => {
+          const langMap = {
+            'python': 'py', 'py': 'py', 'js': 'js', 'javascript': 'js', 'html': 'html',
+            'css': 'css', 'json': 'json', 'java': 'java', 'c': 'c', 'cpp': 'cpp',
+            'bash': 'sh', 'shell': 'sh', 'sh': 'sh', 'php': 'php', 'rb': 'rb',
+            'go': 'go', 'rs': 'rs', 'ts': 'ts', 'typescript': 'ts'
+          };
+          const ext = langMap[lang.toLowerCase()] || 'txt';
+          const filename = `code.${ext}`;
+          const blob = new Blob([code], {type: 'text/plain'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        };
+        pre.appendChild(downloadBtn);
+
         fragment.appendChild(pre);
       } else {
-        // Обычный текст
+        let html = part
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/(\*|_)([^*_]+?)\1/g, '<em>$2</em>')
+          .replace(/~~(.+?)~~/g, '<del>$1</del>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
         const div = document.createElement('div');
-        div.textContent = part;
+        div.innerHTML = html;
         fragment.appendChild(div);
       }
     });
@@ -318,14 +374,11 @@
     return fragment;
   }
 
-  // Добавить сообщение в чат
-  // Если options.file — создать блок с кнопкой скачать файл
   function appendMessage(text, sender, isFile = false, fileData = null) {
     const msg = document.createElement('div');
     msg.classList.add('message', sender);
 
-    if(isFile && fileData) {
-      // Создаём ссылку для скачивания файла
+    if (isFile && fileData) {
       const link = document.createElement('a');
       link.textContent = `Скачать файл: ${fileData.name}`;
       link.href = URL.createObjectURL(new Blob([fileData.content], {type: fileData.type || 'text/plain'}));
@@ -340,7 +393,6 @@
     chatEl.scrollTop = chatEl.scrollHeight;
   }
 
-  // Авторазмер textarea
   function autoResize(el) {
     el.style.height = 'auto';
     const maxHeight = 100;
@@ -353,10 +405,9 @@
     }
   }
 
-  // Управление истории
   function renderHistory() {
     historyList.innerHTML = '';
-    if(chatHistory.length === 0) {
+    if (!chatHistory.length) {
       historyList.innerHTML = '<em>История пуста</em>';
       return;
     }
@@ -365,9 +416,7 @@
       div.className = 'history-item' + (idx === activeChatIndex ? ' active' : '');
       div.textContent = item.title || item.messages[0]?.content.slice(0, 30) || 'Чат без названия';
 
-      div.onclick = () => {
-        loadChat(idx);
-      };
+      div.onclick = () => loadChat(idx);
 
       const delBtn = document.createElement('button');
       delBtn.innerHTML = '✕';
@@ -376,18 +425,17 @@
         e.stopPropagation();
         deleteChat(idx);
       };
-
       div.appendChild(delBtn);
+
       historyList.appendChild(div);
     });
   }
 
   function saveHistory() {
-    if(conversation.length === 0) return;
+    if (!conversation.length) return;
     const title = conversation.find(m => m.role === 'user')?.content.slice(0, 30) || 'Чат без названия';
 
-    // Если редактируем существующий чат
-    if(activeChatIndex > -1) {
+    if (activeChatIndex > -1) {
       chatHistory[activeChatIndex] = { title, messages: conversation };
     } else {
       chatHistory.unshift({ title, messages: conversation });
@@ -400,18 +448,16 @@
   }
 
   function loadChat(idx) {
-    if(idx < 0 || idx >= chatHistory.length) return;
+    if (idx < 0 || idx >= chatHistory.length) return;
     conversation = [...chatHistory[idx].messages];
     activeChatIndex = idx;
     chatEl.innerHTML = '';
-    for(const msg of conversation) {
-      appendMessage(msg.content, msg.role === 'user' ? 'user' : 'bot');
-    }
+    conversation.forEach(msg => appendMessage(msg.content, msg.role === 'user' ? 'user' : 'bot'));
   }
 
   function deleteChat(idx) {
-    if(idx < 0 || idx >= chatHistory.length) return;
-    if(idx === activeChatIndex) {
+    if (idx < 0 || idx >= chatHistory.length) return;
+    if (idx === activeChatIndex) {
       conversation = [];
       activeChatIndex = -1;
       chatEl.innerHTML = '';
@@ -422,72 +468,64 @@
   }
 
   promptInput.addEventListener('input', () => {
-    sendBtn.disabled = promptInput.value.trim().length === 0;
+    sendBtn.disabled = !promptInput.value.trim();
     autoResize(promptInput);
   });
 
-  sendBtn.addEventListener('click', () => {
-    sendMessage();
-  });
+  sendBtn.addEventListener('click', () => sendMessage());
 
   promptInput.addEventListener('keydown', e => {
-    if(e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled){
+    if (e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled) {
       e.preventDefault();
       sendMessage();
     }
   });
 
-  newChatBtn.onclick = () => {
+  newChatBtn.addEventListener('click', () => {
     conversation = [];
     activeChatIndex = -1;
     chatEl.innerHTML = '';
     promptInput.value = '';
     sendBtn.disabled = true;
     promptInput.focus();
-    renderHistory();
-  };
+  });
+
+  promptSelect.addEventListener('change', () => {
+    customPromptInput.style.display = promptSelect.value === 'custom' ? 'block' : 'none';
+  });
 
   async function sendMessage() {
     const userText = promptInput.value.trim();
-    if(!userText) return;
+    if (!userText) return;
+
+    const promptsMap = {
+      friendly: 'Пожалуйста, используй больше эмодзи в ответе. Отвечай дружелюбно, с юмором и лёгкостью, не будь слишком серьёзной.',
+      formal: 'Отвечай официально и кратко, избегай шуток и эмодзи.',
+      funny: 'Отвечай весело, с шутками, сленгом и множеством эмодзи.',
+    };
+
+    let selectedPrompt = promptSelect.value === 'custom' ? customPromptInput.value.trim() : (promptsMap[promptSelect.value] || '');
+    const finalPrompt = (selectedPrompt + "\n\n" + userText).trim();
 
     appendMessage(userText, 'user');
-    conversation.push({ role: 'user', content: userText });
+    conversation.push({ role: 'user', content: finalPrompt });
     promptInput.value = '';
     sendBtn.disabled = true;
 
     appendMessage('...', 'bot');
 
-    const systemMessage = {
-      role: "system",
-      content: `Ты — AI помощник по программированию. Если пользователь попросит код или файлы, всегда предлагай готовый файл строго в формате:
-
-Хочешь скину готовый файл? [filename.ext]
-\`\`\`ext
-код файла
-\`\`\`
-
-Если файл не нужен — отвечай как обычно.`
-    };
-
     try {
-      const modelName = modelSelect.value;
-      const messagesToSend = [systemMessage, ...conversation];
-
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${API_KEY}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
         body: JSON.stringify({
-          model: modelName,
-          messages: messagesToSend,
+          model: modelSelect.value,
+          messages: conversation,
           stream: false
         })
       });
 
-      if(!response.ok) {
+      if (!response.ok) {
         const errText = await response.text();
         throw new Error(`HTTP ${response.status} — ${errText}`);
       }
@@ -495,28 +533,21 @@
       const data = await response.json();
       const botText = data.choices?.[0]?.message?.content || 'Пустой ответ';
 
-      // Удаляем сообщение с '...'
-      const lastBotMsg = [...chatEl.querySelectorAll('.bot')].reverse().find(el => el.textContent === '...');
-      if(lastBotMsg) lastBotMsg.remove();
+      const lastBotMsg = chatEl.querySelector('.bot:last-child');
+      if (lastBotMsg) lastBotMsg.remove();
 
-      // Поиск формата для файла
-      const fileRegex = /Хочешь скину готовый файл\? \[(.+?)\]\s*```(?:\w*\n)?([\s\S]+?)```/i;
-      const match = botText.match(fileRegex);
+      let parsedFile = null;
+      if (botText.startsWith('ФАЙЛ:')) {
+        try {
+          parsedFile = JSON.parse(botText.slice(5).trim());
+        } catch {
+          parsedFile = null;
+        }
+      }
 
-      if(match) {
-        const filename = match[1].trim();
-        const fileContent = match[2];
-        const beforeText = botText.slice(0, match.index).trim();
-        const afterText = botText.slice(match.index + match[0].length).trim();
-
-        if(beforeText) appendMessage(beforeText, 'bot');
-        appendMessage('Нейросеть предлагает скачать файл:', 'bot');
-        appendMessage('Готовый файл: ' + filename, 'bot', true, {
-          name: filename,
-          content: fileContent,
-          type: 'text/plain'
-        });
-        if(afterText) appendMessage(afterText, 'bot');
+      if (parsedFile && parsedFile.name && parsedFile.content) {
+        appendMessage(`Вот файл "${parsedFile.name}":`, 'bot');
+        appendMessage('', 'bot', true, { name: parsedFile.name, content: parsedFile.content, type: parsedFile.type || 'text/plain' });
         conversation.push({ role: 'assistant', content: botText });
       } else {
         appendMessage(botText, 'bot');
@@ -524,13 +555,12 @@
       }
 
       saveHistory();
-    } catch(err) {
+    } catch (err) {
       const lastBotMsg = chatEl.querySelector('.bot:last-child');
-      if(lastBotMsg) lastBotMsg.textContent = 'Ошибка: ' + err.message;
+      if (lastBotMsg) lastBotMsg.textContent = 'Ошибка: ' + err.message;
     }
   }
 
-  // Инициализация
   renderHistory();
   promptInput.focus();
 </script>
