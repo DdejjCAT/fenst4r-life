@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Генерация изображения нейросетью</title>
+  <style>
+    body { background: #1a002f; color: #eee; font-family: Arial, sans-serif; text-align: center; padding: 30px; }
+    input, button { font-size: 1.1rem; padding: 10px; margin: 10px; width: 60vw; max-width: 500px; border-radius: 6px; border: none; }
+    button { background: #6f42c1; color: white; cursor: pointer; transition: background-color 0.3s ease; }
+    button:hover { background: #8957e5; }
+    img { margin-top: 30px; max-width: 90vw; border-radius: 10px; box-shadow: 0 0 15px #8957e5aa; }
+    #loading { margin-top: 20px; font-style: italic; color: #ccc; }
+  </style>
+</head>
+<body>
+
+  <h1>Генерация фото нейросетью</h1>
+
+  <input id="prompt" type="text" placeholder="Введите описание" />
+  <br />
+  <button id="generateBtn">Сгенерировать</button>
+
+  <div id="loading" style="display:none;">Генерируем изображение, подождите...</div>
+  <img id="resultImg" alt="" />
+
+  <script>
+    const btn = document.getElementById('generateBtn');
+    const promptInput = document.getElementById('prompt');
+    const resultImg = document.getElementById('resultImg');
+    const loadingText = document.getElementById('loading');
+
+    btn.onclick = async () => {
+      const prompt = promptInput.value.trim();
+      if (!prompt) {
+        alert('Введите описание для генерации изображения');
+        return;
+      }
+
+      resultImg.src = '';
+      resultImg.alt = '';
+      loadingText.style.display = 'block';
+
+      try {
+        const res = await fetch('/api/generateImage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt }),
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(errorText);
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+
+        resultImg.src = url;
+        resultImg.alt = 'Сгенерированное изображение';
+      } catch (e) {
+        alert('Ошибка при генерации: ' + e.message);
+      } finally {
+        loadingText.style.display = 'none';
+      }
+    };
+  </script>
+
+</body>
+</html>
