@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -67,20 +67,23 @@
       border: none;
       border-radius: 8px;
       cursor: pointer;
-      margin-top: 30px;
+      margin-top: 20px;
     }
     .btn:disabled {
       background: gray;
+      cursor: not-allowed;
     }
     .slots-grid {
       display: flex;
       gap: 10px;
       font-size: 48px;
+      margin-top: 20px;
     }
     .mines-grid {
       display: grid;
       grid-template-columns: repeat(5, 60px);
       gap: 10px;
+      margin-top: 20px;
     }
     .mines-grid button {
       width: 60px;
@@ -92,12 +95,16 @@
       border-radius: 4px;
       cursor: pointer;
     }
-    .payment-container input {
+    .payment-container input, .stake-input {
       padding: 10px;
       font-size: 16px;
-      margin-bottom: 10px;
+      margin: 10px 0;
       border: none;
       border-radius: 4px;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
     }
     footer {
       margin-top: 40px;
@@ -110,7 +117,7 @@
 <body>
   <header>
     <h1>CSGORuns</h1>
-    <div class="balance">Balance: $<span id="balance">1000.00</span></div>
+    <div class="balance">Баланс: ₽<span id="balance">1000.00</span></div>
   </header>
 
   <nav>
@@ -121,17 +128,21 @@
   </nav>
 
   <div class="rocket-container" id="rocket">
-    <div class="multiplier" id="multiplier">x1.00</div>
+    <input type="number" class="stake-input" id="rocketStake" placeholder="Ставка ₽" />
+    <div class="multiplier" id="multiplier">x0.00</div>
     <img src="https://i.imgur.com/w5zR6G4.png" class="rocket" id="rocketImg" />
-    <button class="btn" id="cashoutBtn">🚀 Cash Out</button>
+    <button class="btn" onclick="startCrash()">▶ Старт</button>
+    <button class="btn" id="cashoutBtn" disabled>💰 Забрать</button>
   </div>
 
   <div class="slots-container" id="slots">
+    <input type="number" class="stake-input" id="slotsStake" placeholder="Ставка ₽" />
     <div class="slots-grid" id="slotsGrid">🍒 🍋 🍇</div>
-    <button class="btn" onclick="spinSlots()">Spin</button>
+    <button class="btn" onclick="spinSlots()">🎰 Крутить</button>
   </div>
 
   <div class="mines-container" id="mines">
+    <input type="number" class="stake-input" id="minesStake" placeholder="Ставка ₽" />
     <div class="mines-grid" id="minesGrid"></div>
   </div>
 
@@ -141,6 +152,8 @@
     <button class="btn" onclick="fakePayment()">Отправить</button>
     <div id="paymentStatus"></div>
   </div>
+
+  <div id="errorMsg" class="error"></div>
 
   <footer>
     Система Медленных Платежей подключена | Только демо-режим
@@ -156,64 +169,98 @@
 
     function showMode(mode) {
       Object.values(modeElements).forEach(el => el.style.display = 'none');
+      document.getElementById('errorMsg').textContent = '';
       modeElements[mode].style.display = 'flex';
+      if (mode === 'mines') initMines();
     }
 
-    // Rocket Game
-    let multiplier = 1.0;
-    let crashed = false;
-    let interval;
     let balance = 1000.00;
-    const cashoutBtn = document.getElementById('cashoutBtn');
-    const multiplierDisplay = document.getElementById('multiplier');
-    const rocketImg = document.getElementById('rocketImg');
     const balanceDisplay = document.getElementById('balance');
 
+    // РАКЕТА
+    let multiplier = 0.0;
+    let interval, crashed = false;
+    const multiplierDisplay = document.getElementById('multiplier');
+    const rocketImg = document.getElementById('rocketImg');
+    const cashoutBtn = document.getElementById('cashoutBtn');
+
     function startCrash() {
-      multiplier = 1.0;
+      const stake = parseFloat(document.getElementById('rocketStake').value);
+      if (isNaN(stake) || stake <= 0) return showError("Введите корректную ставку.");
+      if (balance < stake) return showError("Недостаточно средств.");
+      balance -= stake;
+      updateBalance();
+
+      multiplier = 0.0;
       crashed = false;
+      cashoutBtn.disabled = false;
+      multiplierDisplay.textContent = 'x0.00';
+      rocketImg.style.transform = 'translateY(0px)';
+
       interval = setInterval(() => {
         if (crashed) return;
-        multiplier += Math.random() * 0.05;
+        multiplier += Math.random() * 0.08;
         multiplier = Math.round(multiplier * 100) / 100;
         multiplierDisplay.textContent = `x${multiplier.toFixed(2)}`;
         rocketImg.style.transform = `translateY(-${multiplier * 10}px)`;
-        if (multiplier >= crashPoint) {
+
+        const crashChance = Math.min(0.01 + multiplier / 20, 0.95); // шанс краша растет
+        if (Math.random() < crashChance) {
+          crashed = true;
           clearInterval(interval);
           multiplierDisplay.textContent += ' 💥';
           cashoutBtn.disabled = true;
-          crashed = true;
         }
       }, 100);
     }
 
-    const crashPoint = parseFloat((Math.random() * 4 + 1).toFixed(2));
-    startCrash();
-
     cashoutBtn.addEventListener('click', () => {
       if (!crashed) {
         clearInterval(interval);
-        const profit = 10 * multiplier;
+        const stake = parseFloat(document.getElementById('rocketStake').value);
+        const profit = stake * multiplier;
         balance += profit;
-        balanceDisplay.textContent = balance.toFixed(2);
+        updateBalance();
         multiplierDisplay.textContent += ' ✅';
         cashoutBtn.disabled = true;
       }
     });
 
-    // Slots
+    // СЛОТЫ
     function spinSlots() {
+      const stake = parseFloat(document.getElementById('slotsStake').value);
+      if (isNaN(stake) || stake <= 0) return showError("Введите корректную ставку.");
+      if (balance < stake) return showError("Недостаточно средств.");
+      balance -= stake;
+      updateBalance();
+
       const symbols = ['🍒', '🍋', '🍇', '🍉', '🔔', '⭐'];
       const grid = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
       document.getElementById('slotsGrid').textContent = grid.join(' ');
+
+      if (grid[0] === grid[1] && grid[1] === grid[2]) {
+        balance += stake * 5;
+        updateBalance();
+        showError("Вы выиграли! 🎉", true);
+      }
     }
 
-    // Mines
+    // MINES
     function initMines() {
       const grid = document.getElementById('minesGrid');
       grid.innerHTML = '';
       const mines = new Set();
       while (mines.size < 5) mines.add(Math.floor(Math.random() * 25));
+
+      const stake = parseFloat(document.getElementById('minesStake').value);
+      if (isNaN(stake) || stake <= 0 || balance < stake) {
+        showError("Введите ставку и убедитесь, что хватает средств.");
+        return;
+      }
+
+      balance -= stake;
+      updateBalance();
+
       for (let i = 0; i < 25; i++) {
         const btn = document.createElement('button');
         btn.textContent = '?';
@@ -221,17 +268,19 @@
           if (mines.has(i)) {
             btn.textContent = '💣';
             btn.style.background = 'red';
+            Array.from(grid.children).forEach(b => b.disabled = true);
           } else {
             btn.textContent = '✅';
             btn.disabled = true;
+            balance += stake / 10;
+            updateBalance();
           }
-        }
+        };
         grid.appendChild(btn);
       }
     }
-    initMines();
 
-    // Fake Payment
+    // Оплата
     function fakePayment() {
       const amount = parseFloat(document.getElementById('paymentAmount').value);
       const status = document.getElementById('paymentStatus');
@@ -242,10 +291,23 @@
       status.textContent = 'Ожидание подтверждения...';
       setTimeout(() => {
         balance += amount;
-        balanceDisplay.textContent = balance.toFixed(2);
+        updateBalance();
         status.textContent = '✅ Пополнение успешно через СМП';
       }, 3000);
     }
+
+    // Утилиты
+    function updateBalance() {
+      balanceDisplay.textContent = balance.toFixed(2);
+    }
+
+    function showError(msg, success = false) {
+      const err = document.getElementById('errorMsg');
+      err.textContent = msg;
+      err.style.color = success ? 'lime' : 'red';
+    }
+
+    showMode('rocket'); // открыть по умолчанию
   </script>
 </body>
 </html>
