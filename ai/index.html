@@ -498,7 +498,6 @@
             setTimeout(() => copyBtn.textContent = 'Копировать', 1500);
           });
         };
-        pre.appendChild(copyBtn);
 
         const downloadBtn = document.createElement('button');
         downloadBtn.className = 'download-code-btn';
@@ -525,7 +524,8 @@
           URL.revokeObjectURL(url);
         };
         pre.appendChild(downloadBtn);
-
+        pre.appendChild(copyBtn);
+        
         fragment.appendChild(pre);
       } else {
         let html = part
