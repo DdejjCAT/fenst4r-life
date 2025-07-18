@@ -344,23 +344,18 @@
     <div id="history-list" aria-live="polite" aria-label="История чатов" 
          style="flex-grow: 1; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 0.5rem; background: white;">
       <!-- Сюда динамически вставляются элементы истории -->
-    <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-direction: column;">
-      <div style="display: flex; gap: 0.5rem;">
-        <button id="new-chat-btn" aria-label="Новый чат" 
-                style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #3b82f6; color: white; cursor: pointer; font-weight: 600;">
-          Новый чат
-        </button>
-        <button id="help" aria-label="Справка" 
-                style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #6b7280; color: white; cursor: pointer; font-weight: 600;">
-          Справка
-        </button>
-        <button id="api-btn" aria-label="API Инструкция" 
-                style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #6b7280; color: white; cursor: pointer; font-weight: 600;">
-          API
-        </button>
-      </div>
-      <div id="help-output" aria-live="polite" style="margin-top: 0.5rem; color: #374151; font-size: 0.9rem;"></div>
     </div>
+    <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+      <button id="new-chat-btn" aria-label="Новый чат" 
+              style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #3b82f6; color: white; cursor: pointer; font-weight: 600;">
+        Новый чат
+      </button>
+      <button id="help" aria-label="Справка" 
+              style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #6b7280; color: white; cursor: pointer; font-weight: 600;">
+        Справка
+      </button>
+    </div>
+    <div id="help-output" aria-live="polite" style="margin-top: 0.5rem; color: #374151; font-size: 0.9rem;"></div>
   </aside>
 
   <!-- Правая панель: чат и ввод -->
@@ -658,35 +653,6 @@ function formatMessageText(text) {
       chatEl.innerHTML = '';
     }
   }
-
-apiBtn.addEventListener('click', () => {
-  if (!apiShown) {
-    helpOutput.innerHTML = `
-      <h3>Инструкция по использованию API</h3>
-      <p>Вы можете отправлять POST-запросы на endpoint:</p>
-      <pre><code>https://openrouter.ai/api/v1/chat/completions</code></pre>
-      <p>Пример тела запроса:</p>
-      <pre><code>{
-  "model": "openai/gpt-4o-mini",
-  "messages": [
-    {"role": "system", "content": "Ты — нейросеть NEIROST4R..."},
-    {"role": "user", "content": "Привет, как дела?"}
-  ],
-  "stream": true
-}</code></pre>
-      <p>В заголовках укажите авторизацию:</p>
-      <pre><code>"Authorization": "Bearer &lt;Ваш API ключ&gt;"</code></pre>
-      <p>Ответ приходит в потоковом режиме. Используйте парсинг данных по префиксу <code>data:</code> и отслеживайте окончание <code>[DONE]</code>.</p>
-      <p>Подробнее см. документацию на <a href="https://openrouter.ai/docs" target="_blank" rel="noopener noreferrer">https://openrouter.ai/docs</a></p>
-    `;
-    apiShown = true;
-    helpShown = false;
-  } else {
-    helpOutput.textContent = '';
-    apiShown = false;
-  }
-});
-  
 
   // Помощь
   const helpBtn = document.getElementById('help');
