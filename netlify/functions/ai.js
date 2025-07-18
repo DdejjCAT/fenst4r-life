@@ -10,30 +10,28 @@ export async function handler(event, context) {
 
   const body = JSON.parse(event.body);
 
-  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Поставь свой ключ AI21 Studio
+  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Твой ключ AI21 Studio
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
 
   const profiles = {
-    code:
-      'Ты — NEIROST4R, помощник для управления Telegram через юзербота, который возвращает только JSON с действиями: edit_message (message_id, text), send_message (text), reply (message_id, text), delete_message (message_id), pin_message (message_id), unpin_message (message_id), update_bio (text), update_username (username), update_name (first_name, last_name), send_photo (file, caption), change_chat_title (title). Всегда возвращай валидный JSON {"actions":[...]}, без текста и пояснений. Используй профиль "code" для ответа.',
-    formal:
-      'Ты — нейросеть NEIROST4R. Твоё имя ровно «NEIROST4R». Всегда называй себя именно так в ответах, ни в коем случае не придумывай других имён, прозвищ или выражений, включая «friendly neighborhood». Отвечай дружелюбно, с эмодзи, без английских выражений. Отвечай официально и кратко, без эмодзи и шуток.',
-    funny:
-      'Ты — нейросеть NEIROST4R. Твоё имя ровно «NEIROST4R». Всегда называй себя именно так в ответах, ни в коем случае не придумывай других имён, прозвищ или выражений, включая «friendly neighborhood». Отвечай дружелюбно, с эмодзи, без английских выражений. Отвечай весело, с шутками, сленгом и множеством эмодзи.',
+    code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON: {"actions":[{...}]}, без пояснений. Форматы действий: edit_message, send_message, reply, delete_message, pin_message, unpin_message, update_bio, update_username, update_name, send_photo, change_chat_title.`,
+    formal: `Ты — нейросеть NEIROST4R. Говори официально, без эмодзи и шуток. Имя только NEIROST4R.`,
+    funny: `Ты — нейросеть NEIROST4R 🤖. Отвечай весело, с эмодзи, мемами и шутками 😎. Никаких английских слов!`,
+    friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно. Избегай сложных слов, не используй английский. Помогай с позитивом 😊.`
   };
 
   const systemPrompt = profiles[profile] || profiles['friendly'];
 
   const payload = {
-    model: "jamba-large",  // или нужная модель из AI21 Studio
-    maxTokens: 1500,
+    model: "jamba-large",
+    maxTokens: 1000,
     messages: [
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: userMessage },
-    ],
+      { role: 'user', content: userMessage }
+    ]
   };
 
   try {
@@ -56,10 +54,11 @@ export async function handler(event, context) {
 
     const data = await response.json();
 
-    // Текст ответа в data.completions[0].data.text
     return {
       statusCode: 200,
-      body: JSON.stringify({ reply: data.completions[0].data.text }),
+      body: JSON.stringify({
+        reply: data.choices?.[0]?.message?.content || '❌ Нет ответа от модели'
+      }),
     };
   } catch (error) {
     return {
