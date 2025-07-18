@@ -765,6 +765,7 @@ function formatMessageText(text) {
           model: fullModelName,
           messages: conversation,
           stream: true
+          max_tokens: 1500 // или меньше, в зависимости от доступных кредитов
         })
       });
 
