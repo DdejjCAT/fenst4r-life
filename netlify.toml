@@ -1,5 +1,8 @@
-[build]
-  functions = "functions"
+[[redirects]]
+  from = "/api"
+  to = "/api/index.html"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/api/*"
