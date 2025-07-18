@@ -676,7 +676,7 @@ function formatMessageText(text) {
 
   apiBtn.addEventListener('click', () => {
     if (!apiShown) {
-      helpOutput.innerHTML = `API доступно для использования. Документация и ключи находятся <a href="https://fenst4r.life/api-docs" target="_blank" rel="noopener noreferrer" style="color:#2563eb; text-decoration: underline; cursor: pointer;">здесь</a>.`;
+      helpOutput.innerHTML = `Для получения информации об использовании API используйте \`curl https://fenst4r.life/api/ai -d '{"profile":"friendly","message":"help"}' | jq -r .reply\``;
       apiShown = true;
       helpShown = false;
     } else {
