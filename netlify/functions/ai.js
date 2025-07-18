@@ -10,7 +10,7 @@ export async function handler(event, context) {
 
   const body = JSON.parse(event.body);
 
-  const API_KEY = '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'; // твой API ключ
+  const API_KEY = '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'; // твой API ключ
   const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
   const model = body.model || 'openai/gpt-3.5-turbo';
