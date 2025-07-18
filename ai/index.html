@@ -637,7 +637,19 @@ function formatMessageText(text) {
 
   apiBtn.addEventListener('click', () => {
     if (!apiShown) {
-      helpOutput.innerHTML = `Для получения информации об использовании API используйте \`curl https://fenst4r.life/api/ai -d '{"profile":"friendly","message":"help"}' | jq -r .reply\``;
+      <pre><code id="help-output" onclick="copyText()">Для получения информации об использовании API используйте <code>curl https://fenst4r.life/api/ai -d '{"profile":"friendly","message":"help"}' | jq -r .reply</code></code></pre>
+
+      <script>
+        function copyText() {
+          const text = document.getElementById('help-output').innerText;
+          navigator.clipboard.writeText(text).then(() => {
+            alert('Текст скопирован!');
+          }).catch(err => {
+            alert('Не удалось скопировать текст: ' + err);
+          });
+        }
+      </script>
+
       apiShown = true;
       helpShown = false;
     } else {
