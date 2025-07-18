@@ -684,7 +684,7 @@ function formatMessageText(text) {
       apiShown = false;
     }
   });
-  const API_KEY = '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';
+  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
 
   const chatEl = document.getElementById('chat');
   const promptInput = document.getElementById('prompt');
@@ -805,7 +805,7 @@ function formatMessageText(text) {
     const lastBotMsg = chatEl.querySelector('.bot:last-child');
 
     try {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
