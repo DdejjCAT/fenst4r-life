@@ -10,10 +10,9 @@ export async function handler(event, context) {
 
   const body = JSON.parse(event.body);
 
-  const API_KEY = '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'; // твой API ключ
-  const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+  const API_KEY = 'db7892b7-03e6-4dfe-8b7c-ae80fbcd9cc6'; // Поставь свой ключ AI21 Studio
+  const API_URL = 'https://api.ai21.com/studio/v1/j1-large/complete';
 
-  const model = body.model || 'openai/gpt-3.5-turbo';
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
 
@@ -28,14 +27,16 @@ export async function handler(event, context) {
 
   const systemPrompt = profiles[profile] || profiles['friendly'];
 
+  // Формируем полный промпт для AI21
+  const prompt = `${systemPrompt}\n\n${userMessage}\n\nОтветь только JSON с действиями.`;
+
   const payload = {
-    model,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userMessage },
-    ],
-    max_tokens: 1500,
-    stream: false,
+    prompt: prompt,
+    maxTokens: 1500,
+    temperature: 0.7,
+    topP: 1,
+    count: 1,
+    stopSequences: ["###"],
   };
 
   try {
@@ -58,9 +59,10 @@ export async function handler(event, context) {
 
     const data = await response.json();
 
+    // Возвращаем сырой текст ответа AI21 (он в data.completions[0].data.text)
     return {
       statusCode: 200,
-      body: JSON.stringify(data),
+      body: JSON.stringify({ reply: data.completions[0].data.text }),
     };
   } catch (error) {
     return {
