@@ -120,9 +120,9 @@
   }
   #chat {
     flex: 1;
-    width: 600px;           /* фиксированная ширина окна с сообщениями */
-    max-width: 600px;       /* можно поставить одинаковое max-width */
-    min-width: 600px;       /* чтобы не сжималось меньше */
+    width: 700px;           /* фиксированная ширина окна с сообщениями */
+    max-width: 700px;       /* можно поставить одинаковое max-width */
+    min-width: 700px;       /* чтобы не сжималось меньше */
     
     height: 500px;          /* фиксированная высота окна (подкорректируй под дизайн) */
     max-height: 500px;      /* максимум такой же */
@@ -447,11 +447,11 @@
       <!-- Контейнер кнопок: Загрузить файл и Отправить, выровнены вправо -->
       <div style="display: flex; gap: 1rem; justify-content: flex-end; width: 100%;">
         <button id="upload-file-btn" type="button"
-          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #6a5acd; color: white; border: none; cursor: pointer; min-width: 140px;">
+          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #334155; color: white; border: none; cursor: pointer; min-width: 140px;">
           Загрузить файл
         </button>
         <button id="send-btn" aria-label="Отправить сообщение" disabled
-          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #334155; color: white; border: none; cursor: pointer; min-width: 140px;">
+          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #6a5acd; color: white; border: none; cursor: pointer; min-width: 140px;">
           Отправить
         </button>
       </div>
@@ -470,40 +470,74 @@
 function formatMessageText(text) {
   if (!text) return '';
 
-  // Экранируем HTML спецсимволы
-    const escapeHtml = (str) => str.replace(/[&<>"']/g, (m) => {
-      switch (m) {
-        case '&': return '&amp;';
-        case '<': return '&lt;';
-        case '>': return '&gt;';
-        case '"': return '&quot;';
-        case "'": return '&#39;';
-        default: return m;
-      }
-    });
+  // Экранируем HTML спецсимволы (кроме уже обработанных блоков)
+  const escapeHtml = (str) => str.replace(/[&<>"']/g, (m) => {
+    switch (m) {
+      case '&': return '&amp;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
+      case '"': return '&quot;';
+      case "'": return '&#39;';
+      default: return m;
+    }
+  });
+
+  // --- Сначала экранируем всё, чтобы избежать XSS и конфликтов ---
+  text = escapeHtml(text);
+
+  // --- Кодовые блоки ```...```
+  // Нужно парсить до замены других элементов, чтобы внутри не ломать
+  text = text.replace(/```([\s\S]+?)```/g, (match, p1) => {
+    return `<pre><code>${p1}</code></pre>`;
+  });
+
+  // --- Заголовки: # ... до ######
+  // Заголовки в начале строки: #, ##, ### и т.д.
+  text = text.replace(/^###### (.*)$/gm, '<h6>$1</h6>');
+  text = text.replace(/^##### (.*)$/gm, '<h5>$1</h5>');
+  text = text.replace(/^#### (.*)$/gm, '<h4>$1</h4>');
+  text = text.replace(/^### (.*)$/gm, '<h3>$1</h3>');
+  text = text.replace(/^## (.*)$/gm, '<h2>$1</h2>');
+  text = text.replace(/^# (.*)$/gm, '<h1>$1</h1>');
+
+  // --- Списки: упорядоченные и неупорядоченные ---
+  // Неупорядоченные списки (-, *, +)
+  text = text.replace(/(^|\n)([\*\-\+]) (.+)/g, '$1<ul><li>$3</li></ul>');
+  // Упорядоченные списки (1. 2. 3.)
+  text = text.replace(/(^|\n)(\d+)\. (.+)/g, '$1<ol><li>$3</li></ol>');
+
+  // --- Цитаты > ... ---
+  text = text.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
+
+  // --- Жирный **...**
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // --- Курсив *...*
+  text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  // --- Зачёркнутый ~...~
+  text = text.replace(/~(.+?)~/g, '<del>$1</del>');
+
+  // --- Inline-код `...`
+  text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+  // --- Ссылки [text](url)
+  text = text.replace(/\[([^\]]+)]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  // --- Автоматические ссылки (http(s)://...) ---
+  // Только если они не внутри тега <a> (для простоты, можно добавить)
+  // Здесь упрощённый вариант — ищем http/https ссылки и оборачиваем
+  text = text.replace(/(?<!href=")(https?:\/\/[^\s<>"']+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+
+  // Добавляем замену для ---
+  text = text.replace(/^---$/gm, '<hr>');
   
-    // Заменяем код блоки ```...```
-    text = text.replace(/```([\s\S]+?)```/g, (match, p1) => {
-      return `<pre><code>${escapeHtml(p1)}</code></pre>`;
-    });
-  
-    // Заменяем inline-код `...`
-    text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  
-    // Цитаты > строка
-    text = text.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
-  
-    // Жирный **...**
-    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  
-    // Курсив *...*
-    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  
-    // Зачёркнутый ~...~
-    text = text.replace(/~(.+?)~/g, '<del>$1</del>');
-  
-    return text;
-  }
+  // --- Объединение соседних ul и ol ---
+  // Этот момент сложен в регекс и может не понадобиться для простого чата
+
+  return text;
+}
+
     
   // Функция автоподгонки textarea под текст
   function autoResize(textarea) {
