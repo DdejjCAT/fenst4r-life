@@ -635,22 +635,24 @@ function formatMessageText(text) {
     }
   });
 
+  let isShown = false;  // Переменная для отслеживания состояния отображения
+
   apiBtn.addEventListener('click', () => {
-      if (!apiShown) {
-          const pre = document.createElement('pre');
-          const code = document.createElement('code');
-          code.id = 'help-output';
-          code.onclick = copyText;
-          code.textContent = 'Для получения информации об использовании API смотрите fenst4r.life/ai/api';
-          pre.appendChild(code);
-          helpOutput.appendChild(pre);
-          apiShown = true;
-          helpShown = false;
+      if (!isShown) {
+          // Показываем текст с кликабельной ссылкой
+          helpOutput.innerHTML = `
+              Для получения информации об использовании API, пожалуйста, посетите 
+              <a href="https://fenst4r.life/ai/api" target="_blank" style="color:#6a5acd; text-decoration: underline; cursor: pointer;">
+                  fenst4r.life/ai/api
+              </a>
+          `;
+          isShown = true;
       } else {
-          helpOutput.textContent = '';
-          apiShown = false;
+          helpOutput.innerHTML = '';  // Очищаем текст, если уже показан
+          isShown = false;
       }
   });
+  
   const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
 
   const chatEl = document.getElementById('chat');
