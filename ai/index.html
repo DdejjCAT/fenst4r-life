@@ -772,19 +772,21 @@ function formatMessageText(text) {
 
     appendMessage('', 'bot'); // пустое место для будущего ответа
     const lastBotMsg = chatEl.querySelector('.bot:last-child');
-
+    
     try {
-      const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+      const response = await fetch('https://fenst4r.life/api/ai_v2', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${API_KEY}`
         },
         body: JSON.stringify({
-          model: fullModelName,
-          messages: conversation,
-          stream: true,
-          max_tokens: 1500 // или меньше, в зависимости от доступных кредитов
+          profile: "friendly",  // Сохранение старого профиля
+          message: fullUserText, // Сообщение, которое отправляется
+          formatting: true,      // Включаем форматирование
+          raw: false,            // Отключаем сырой режим
+          string: true,          // Включаем строковое представление
+          clean: false,          // Отключаем чистую обработку
+          model: "jamba-large"   // Указываем модель
         })
       });
 
