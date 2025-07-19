@@ -637,7 +637,7 @@ function formatMessageText(text) {
 
   apiBtn.addEventListener('click', () => {
     if (!apiShown) {
-      <pre><code id="help-output" onclick="copyText()">Для получения информации об использовании API используйте <code>curl https://fenst4r.life/api/ai -d '{"profile":"friendly","message":"help"}' | jq -r .reply</code>\n Для получения сразу чистого ответа (автопарс) используйте<code>curl https://fenst4r.life/api/ai_clear -d '{"profile":"friendly","message":"help"}' | jq -r .reply</code></code></pre>
+      <pre><code id="help-output" onclick="copyText()">Для получения информации об использовании API смотрите fenst4r.life/ai/api</code></pre>
       apiShown = true;
       helpShown = false;
     } else {
