@@ -16,7 +16,7 @@ exports.handler = async function(event, context) {
   // Задаем значения по умолчанию
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
-  const formatting = body.formatting || true;  // Форматирование включено по умолчанию
+  const formatting = body.formatting || false;  // Форматирование включено по умолчанию
   const raw = body.raw || false;  // Возвращать только текст (без структуры JSON) по умолчанию
   const string = body.string || true;  // Заменять \n на обычные строки по умолчанию
   const clean = body.clean || false;  // Флаг очистки по умолчанию отключен
