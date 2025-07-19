@@ -103,35 +103,35 @@ POST https://fenst4r.life/api/ai_v2
   "formatting": true,
   "raw": false,
   "string": true,
-  "clean": false
+  "clean": false,
+  "model": "jamba-large"
 }
     </pre>
     <p>В данной версии поддерживаются все актуальные флаги и параметры для точной настройки работы бота.</p>
 
     <h2 id="api_legacy">API (устаревшее)</h2>
     <p>Это устаревшая версия API. Мы рекомендуем использовать только версию 2, но если нужно, вы можете использовать этот эндпоинт.</p>
+    <p>Устаревший эндпоинт не содержит новых флагов и профилей. Доступные обозначены (+V1)</p>
     <pre>
 POST https://fenst4r.life/api/ai
 {
   "profile": "friendly",
   "message": "Как настроить Telethon?",
-  "formatting": true,
-  "raw": false,
-  "string": true,
-  "clean": false
+  "model": "jamba-large"
 }
     </pre>
 
     <h2 id="profiles">Профили</h2>
     <p>Профиль задает стиль общения бота. Вот доступные профили:</p>
     <ul>
+      <li><strong>formal</strong>: Для официальных и корректных ответов.</li> <p>(+V1)</p>
+      <li><strong>funny</strong>: Для неформальных, шутливых ответов с эмодзи и мемами.</li> <p>(+V1)</p>
+      <li><strong>friendly</strong>: Для дружелюбных и позитивных ответов.</li> <p>(+V1)</p>
+      <li><strong>custom</strong>: Для точного следования указаниям пользователя.</li>
       <li><strong>telethon</strong>: Для работы с Telethon (форматы: edit_message, send_message и другие).</li>
       <li><strong>code</strong>: Для генерации и переписывания кода.</li>
-      <li><strong>formal</strong>: Для официальных и корректных ответов.</li>
-      <li><strong>funny</strong>: Для неформальных, шутливых ответов с эмодзи и мемами.</li>
-      <li><strong>friendly</strong>: Для дружелюбных и позитивных ответов.</li>
-      <li><strong>custom</strong>: Для точного следования указаниям пользователя.</li>
     </ul>
+    
 
     <h2 id="flags">Флаги</h2>
     <p>Флаги позволяют точно настроить поведение бота. Вот доступные флаги:</p>
@@ -140,6 +140,7 @@ POST https://fenst4r.life/api/ai
       <li><strong>raw</strong>: `true/false` — Возвращать сырые данные, не форматируя их (по умолчанию `false`).</li>
       <li><strong>string</strong>: `true/false` — Использовать обычные строки, не разделяя их символами новой строки (`\n`) (по умолчанию `true`).</li>
       <li><strong>clean</strong>: `true/false` — Удалять пустые объекты и массивы из ответа (по умолчанию `false`).</li>
+      <li><strong>model</strong>: `название` - Название модели нейросети для использования (по умолчанию `jamba-large`).</li> <p>(+V1)</p>
     </ul>
 
     <h2 id="examples">Примеры</h2>
