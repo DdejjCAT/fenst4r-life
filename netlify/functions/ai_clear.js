@@ -15,11 +15,13 @@ exports.handler = async function(event, context) {
 
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
+  const formatting = body.formatting || false;  // Если форматирование задано, то будет true, иначе false (по умолчанию)
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
     const helpMessage = `
       Инструкция по настройке и использованию бота:
+      
       1. Как выбрать модель:
          Укажи параметр model в запросе, чтобы выбрать нужную модель для генерации. Пример: "jamba-large".
          
@@ -34,13 +36,20 @@ exports.handler = async function(event, context) {
          Для отправки сообщения укажи в запросе параметр message, например:
          { "profile": "friendly", "message": "Как настроить Telethon?" }
          
-      4. Пример запроса:
+      4. Как использовать форматирование:
+         Для того чтобы ответ был с Markdown-форматированием, укажи в запросе параметр formatting: true.
+         Пример запроса с форматированием:
+         { "profile": "friendly", "message": "Как настроить Telethon?", "formatting": true }
+         Без форматирования (по умолчанию):
+         { "profile": "friendly", "message": "Как настроить Telethon?" }
+         
+      5. Пример запроса:
          {
            "profile": "code",
            "message": "Отправить сообщение через Telethon"
          }
          
-      5. Как обрабатывать ошибки:
+      6. Как обрабатывать ошибки:
          Если будет ошибка в запросе, бот вернет сообщение с подробным описанием ошибки.
 
       Для получения этой инструкции снова, отправь 'help'.
@@ -54,7 +63,31 @@ exports.handler = async function(event, context) {
 
   const profiles = {
     code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
-    {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений.`,
+    {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений. 
+    Форматы действий: edit_message, send_message, reply, delete_message, pin_message, unpin_message, update_bio, update_username, update_name, send_photo, change_chat_title. 
+    Важно: всегда должен быть присутствовать ключ 'reply'. Ты можешь работать с любыми символами, включая эмодзи, специальные символы, кириллицу и латиницу. 
+    Примеры правильных запросов:
+    {'actions':[{'update_name':{'first_name':'Иван','last_name':'Иванов'}},{'reply':{'message_id':12345,'text':'Ваше имя обновлено!'}}]}
+    {'actions':[{'send_message':{'text':'Привет! Как я могу помочь?'}},{'reply':{'message_id':12345,'text':'Я вас слышу!'}}]}
+    {'actions':[{'send_message':{'text':'Привет!'}},{'update_bio':{'text':'Новое био'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
+    {'actions':[{'edit_message':{'message_id':12345,'text':'Это изменённое сообщение!'}},{'reply':{'message_id':12345,'text':'Сообщение изменено!'}}]}
+    {'actions':[{'reply':{'message_id':12345,'text':'Ответ на сообщение!'}}]}
+    {'actions':[{'delete_message':{'message_id':12345}},{'reply':{'message_id':12345,'text':'Сообщение удалено!'}}]}
+    {'actions':[{'pin_message':{'message_id':12345}},{'unpin_message':{'message_id':12345}},{'reply':{'message_id':12345,'text':'Сообщение закреплено и откреплено!'}}]}
+    {'actions':[{'update_username':{'username':'new_username'}},{'reply':{'message_id':12345,'text':'Никнейм обновлён!'}}]}
+    {'actions':[{'send_photo':{'file':'photo.jpg','caption':'Текст для фото'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
+    {'actions':[{'change_chat_title':{'title':'Новый заголовок чата'}},{'reply':{'message_id':12345,'text':'Заголовок обновлён!'}}]}
+    {'actions':[{'send_message':{'text':'Привет! Чем могу помочь?'}},{'send_message':{'text':'Я готов помочь!'}},{'reply':{'message_id':12345,'text':'Готов помочь!'}}]}
+    {'actions':[{'update_name':{'first_name':'Петр'}},{'reply':{'message_id':12345,'text':'Имя обновлено!'}}]}
+    {'actions':[{'send_message':{'text':'Обновление имени прошло успешно!'}},{'reply':{'message_id':12345,'text':'Имя успешно обновлено!'}}]}
+    {'actions':[{'edit_message':{'message_id':12345,'text':'Изменённый текст сообщения!'}},{'delete_message':{'message_id':54321}},{'reply':{'message_id':12345,'text':'Сообщение изменено и удалено!'}}]}
+    {'actions':[{'update_name':{'first_name':'Алексей','last_name':'Смирнов'}},{'update_username':{'username':'alex_smirnov'}},{'reply':{'message_id':12345,'text':'Имя и никнейм обновлены!'}}]}
+    {'actions':[{'send_message':{'text':'Запрос принят!'}},{'update_bio':{'text':'Новый статус'}},{'reply':{'message_id':12345,'text':'Статус обновлён!'}}]}
+    {'actions':[{'reply':{'message_id':12345,'text':'Ответ на твоё сообщение!'}},{'send_message':{'text':'Как я могу ещё помочь?'}}]}
+    {'actions':[{'pin_message':{'message_id':12345}},{'unpin_message':{'message_id':54321}},{'reply':{'message_id':12345,'text':'Сообщение закреплено и откреплено!'}}]}
+    {'actions':[{'send_photo':{'file':'image.jpg','caption':'Фото для вас!'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
+    {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
+    `,
     
     funny: `Ты — нейросеть NEIROST4R 🤖. Отвечай весело, с эмодзи, мемами и шутками 😎. Никаких английских слов!`,
     friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно. Избегай сложных слов, не используй английский. Помогай с позитивом 😊.`
@@ -91,10 +124,18 @@ exports.handler = async function(event, context) {
 
     const data = await response.json();
 
-    // Возвращаем чистый ответ, только текст
+    let replyText = data.choices?.[0]?.message?.content || '❌ Нет ответа от модели';
+
+    // Если нужно форматирование, применяем Markdown
+    if (formatting) {
+      replyText = applyMarkdownFormatting(replyText);
+    }
+
     return {
       statusCode: 200,
-      body: data.choices?.[0]?.message?.content || '❌ Нет ответа от модели',
+      body: JSON.stringify({
+        reply: replyText,
+      }),
     };
   } catch (error) {
     return {
@@ -103,3 +144,12 @@ exports.handler = async function(event, context) {
     };
   }
 };
+
+// Функция для применения простого Markdown форматирования
+function applyMarkdownFormatting(text) {
+  // Пример форматирования: добавляем жирный шрифт и ссылки
+  return text
+    .replace(/\*(.*?)\*/g, '**$1**')  // Преобразуем *text* в **text**
+    .replace(/_(.*?)_/g, '_$1_')      // Преобразуем _text_ в _text_
+    .replace(/`(.*?)`/g, '``$1``');   // Преобразуем `text` в ``text``
+}
