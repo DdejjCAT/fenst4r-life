@@ -16,10 +16,11 @@ exports.handler = async function(event, context) {
   // Задаем значения по умолчанию
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
+  const clean = body.clean || false;
   const formatting = body.formatting || false;  // Форматирование включено по умолчанию
   const raw = body.raw || false;  // Возвращать только текст (без структуры JSON) по умолчанию
   const string = body.string || true;  // Заменять \n на обычные строки по умолчанию
-  const clean = body.clean || false;  // Флаг очистки по умолчанию отключен
+  const model = body.model || 'jamba-large';
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
@@ -107,7 +108,7 @@ exports.handler = async function(event, context) {
   const systemPrompt = profiles[profile] || profiles['friendly'];
 
   const payload = {
-    model: "jamba-large",
+    model: model,
     maxTokens: 1000,
     messages: [
       { role: 'system', content: systemPrompt },
