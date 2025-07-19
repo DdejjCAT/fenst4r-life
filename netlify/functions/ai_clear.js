@@ -15,9 +15,9 @@ exports.handler = async function(event, context) {
 
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
-  const formatting = body.formatting || false;  // Если форматирование задано, то будет true, иначе false (по умолчанию)
-  const raw = body.raw || false;  // Если raw: true, выводим изначальный JSON
-  const string = body.string || false;  // Если string: true, заменяем \n на обычные строки
+  const formatting = body.formatting || true;
+  const raw = body.raw || false;
+  const string = body.string || true;
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
