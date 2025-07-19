@@ -11,9 +11,8 @@ exports.handler = async function(event, context) {
 
   let body;
   try {
-    body = JSON.parse(event.body);
+    body = JSON.parse(event.body); // Преобразуем строку в JSON
   } catch (err) {
-    // Ошибка при парсинге JSON
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Invalid JSON format in request body' }),
@@ -23,7 +22,7 @@ exports.handler = async function(event, context) {
   const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
-  // Параметры из тела запроса с дефолтными значениями
+  // Параметры запроса с дефолтными значениями
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
   const clean = body.clean || false;
@@ -138,7 +137,7 @@ exports.handler = async function(event, context) {
         Authorization: `Bearer ${API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload), // Сериализация объекта в строку
     });
 
     const data = await response.json();
