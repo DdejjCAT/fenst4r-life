@@ -15,6 +15,7 @@ exports.handler = async function(event, context) {
 
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
+  const model = body.model || 'jamba-large'; // Добавляем выбор модели
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
@@ -88,7 +89,7 @@ exports.handler = async function(event, context) {
   const systemPrompt = profiles[profile] || profiles['friendly'];
 
   const payload = {
-    model: "jamba-large",
+    model: model,
     maxTokens: 1000,
     messages: [
       { role: 'system', content: systemPrompt },
