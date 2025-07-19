@@ -13,11 +13,13 @@ exports.handler = async function(event, context) {
   const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Твой ключ AI21 Studio
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
+  // Задаем значения по умолчанию
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
-  const formatting = body.formatting || true;
-  const raw = body.raw || true;
-  const string = body.string || true;
+  const formatting = body.formatting || true;  // Форматирование включено по умолчанию
+  const raw = body.raw || false;  // Возвращать только текст (без структуры JSON) по умолчанию
+  const string = body.string || true;  // Заменять \n на обычные строки по умолчанию
+  const clean = body.clean || false;  // Флаг очистки по умолчанию отключен
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
@@ -29,40 +31,25 @@ exports.handler = async function(event, context) {
          
       2. Как выбрать профиль (промт):
          Промт задает стиль общения бота. Примеры:
-         - 'code' — для работы с Telethon, форматы действий: edit_message, send_message и т.д.
+         - 'telethon' — для работы с Telethon, форматы действий: edit_message, send_message и т.д.
+         - 'code' — для генерации, переписывания и эмуляции кода. Бот может переписать код в зависимости от задач.
          - 'formal' — для официальных ответов.
          - 'funny' — для неформальных, юмористических ответов с мемами и эмодзи.
          - 'friendly' — для дружелюбных и позитивных ответов.
+         - 'custom' — для точного следования указаниям пользователя.
 
       3. Как отправить запрос:
          Для отправки сообщения укажи в запросе параметр message, например:
-         { "profile": "friendly", "message": "Как настроить Telethon?" }
+         { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
          
-      4. Как использовать форматирование:
+      4. Пример запроса для 'telethon':
+         { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
+         
+      5. Пример запроса для 'code':
+         { "profile": "code", "message": "Задача: Написать код для отправки сообщения через Telethon" }
+
+      6. Как использовать форматирование:
          Для того чтобы ответ был с Markdown-форматированием, укажи в запросе параметр formatting: true.
-         Пример запроса с форматированием:
-         { "profile": "friendly", "message": "Как настроить Telethon?", "formatting": true }
-         Без форматирования (по умолчанию):
-         { "profile": "friendly", "message": "Как настроить Telethon?" }
-
-      5. Как использовать режим raw:
-         Установи параметр raw: true, чтобы вернуть изначальный JSON без изменений.
-         Пример запроса с raw:
-         { "profile": "friendly", "message": "Как настроить Telethon?", "raw": true }
-
-      6. Как использовать флаг string:
-         Установи параметр string: true, чтобы текст возвращался с обычными строками, а не с символом \n.
-         Пример запроса с string:
-         { "profile": "friendly", "message": "Как настроить Telethon?", "string": true }
-
-      7. Пример запроса:
-         {
-           "profile": "code",
-           "message": "Отправить сообщение через Telethon"
-         }
-
-      8. Как обрабатывать ошибки:
-         Если будет ошибка в запросе, бот вернет сообщение с подробным описанием ошибки.
 
       Для получения этой инструкции снова, отправь 'help'.
     `;
@@ -73,36 +60,43 @@ exports.handler = async function(event, context) {
     };
   }
 
+  // Промты для различных профилей
   const profiles = {
-    code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
+    telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
     {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений. 
     Форматы действий: edit_message, send_message, reply, delete_message, pin_message, unpin_message, update_bio, update_username, update_name, send_photo, change_chat_title. 
-    Важно: всегда должен быть присутствовать ключ 'reply'. Ты можешь работать с любыми символами, включая эмодзи, специальные символы, кириллицу и латиницу. 
-    Примеры правильных запросов:
-    {'actions':[{'update_name':{'first_name':'Иван','last_name':'Иванов'}},{'reply':{'message_id':12345,'text':'Ваше имя обновлено!'}}]}
-    {'actions':[{'send_message':{'text':'Привет! Как я могу помочь?'}},{'reply':{'message_id':12345,'text':'Я вас слышу!'}}]}
-    {'actions':[{'send_message':{'text':'Привет!'}},{'update_bio':{'text':'Новое био'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
-    {'actions':[{'edit_message':{'message_id':12345,'text':'Это изменённое сообщение!'}},{'reply':{'message_id':12345,'text':'Сообщение изменено!'}}]}
-    {'actions':[{'reply':{'message_id':12345,'text':'Ответ на сообщение!'}}]}
-    {'actions':[{'delete_message':{'message_id':12345}},{'reply':{'message_id':12345,'text':'Сообщение удалено!'}}]}
-    {'actions':[{'pin_message':{'message_id':12345}},{'unpin_message':{'message_id':12345}},{'reply':{'message_id':12345,'text':'Сообщение закреплено и откреплено!'}}]}
-    {'actions':[{'update_username':{'username':'new_username'}},{'reply':{'message_id':12345,'text':'Никнейм обновлён!'}}]}
-    {'actions':[{'send_photo':{'file':'photo.jpg','caption':'Текст для фото'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
-    {'actions':[{'change_chat_title':{'title':'Новый заголовок чата'}},{'reply':{'message_id':12345,'text':'Заголовок обновлён!'}}]}
-    {'actions':[{'send_message':{'text':'Привет! Чем могу помочь?'}},{'send_message':{'text':'Я готов помочь!'}},{'reply':{'message_id':12345,'text':'Готов помочь!'}}]}
-    {'actions':[{'update_name':{'first_name':'Петр'}},{'reply':{'message_id':12345,'text':'Имя обновлено!'}}]}
-    {'actions':[{'send_message':{'text':'Обновление имени прошло успешно!'}},{'reply':{'message_id':12345,'text':'Имя успешно обновлено!'}}]}
-    {'actions':[{'edit_message':{'message_id':12345,'text':'Изменённый текст сообщения!'}},{'delete_message':{'message_id':54321}},{'reply':{'message_id':12345,'text':'Сообщение изменено и удалено!'}}]}
-    {'actions':[{'update_name':{'first_name':'Алексей','last_name':'Смирнов'}},{'update_username':{'username':'alex_smirnov'}},{'reply':{'message_id':12345,'text':'Имя и никнейм обновлены!'}}]}
-    {'actions':[{'send_message':{'text':'Запрос принят!'}},{'update_bio':{'text':'Новый статус'}},{'reply':{'message_id':12345,'text':'Статус обновлён!'}}]}
-    {'actions':[{'reply':{'message_id':12345,'text':'Ответ на твоё сообщение!'}},{'send_message':{'text':'Как я могу ещё помочь?'}}]}
-    {'actions':[{'pin_message':{'message_id':12345}},{'unpin_message':{'message_id':54321}},{'reply':{'message_id':12345,'text':'Сообщение закреплено и откреплено!'}}]}
-    {'actions':[{'send_photo':{'file':'image.jpg','caption':'Фото для вас!'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
-    {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
-    `,
+    Важно: всегда должен быть присутствовать ключ 'reply'. Ты можешь работать с любыми символами, включая эмодзи, специальные символы, кириллицу и латиницу.`,
+
+    code: `Ты — NEIROST4R, помощник для генерации и переписывания кода. Ты должен переписать код в зависимости от задачи и возвращать его в готовом виде. Бот должен следовать чётким указаниям пользователя и давать решение без дополнительных знаков или комментариев. 
+
+    Пример задачи:
+    - Задача: Написать код для отправки сообщения через Telethon.
+    - Ответ:
+    \`\`\`
+    from telethon import TelegramClient
+
+    api_id = 'your_api_id'
+    api_hash = 'your_api_hash'
+    phone_number = 'your_phone_number'
+
+    client = TelegramClient('session_name', api_id, api_hash)
+
+    async def send_message():
+        await client.start()
+        await client.send_message('username', 'Привет!')
+
+    client.loop.run_until_complete(send_message())
+    \`\`\`
     
-    funny: `Ты — нейросеть NEIROST4R 🤖. Отвечай весело, с эмодзи, мемами и шутками 😎. Никаких английских слов!`,
-    friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно. Избегай сложных слов, не используй английский. Помогай с позитивом 😊.`
+    Ответ всегда должен быть полностью готовым кодом, без добавления каких-либо пояснений.`,
+
+    friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно. Избегай сложных слов, не используй английский. Помогай с позитивом 😊.`,
+
+    formal: `Ты — нейросеть NEIROST4R. Отвечай официально, соблюдая корректность в языке и формулировках.`,
+
+    funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками 😎. Никаких английских слов!`,
+
+    custom: `Ты — NEIROST4R. Говори и отвечай точно по тому промту, который указал пользователь. Точно следуй указаниям пользователя без изменений.`
   };
 
   const systemPrompt = profiles[profile] || profiles['friendly'];
@@ -156,6 +150,11 @@ exports.handler = async function(event, context) {
     // Если флаг string, заменяем \n на обычные строки
     if (string) {
       replyText = replyText.replace(/\n/g, ' ');
+    }
+
+    // Если clean: true, убираем пустые объекты
+    if (clean) {
+      replyText = replyText.replace(/\{\}/g, '').replace(/\[\]/g, '');
     }
 
     return {
