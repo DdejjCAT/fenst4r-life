@@ -93,8 +93,14 @@
 
     <p>Этот документ описывает использование двух версий API для генерации ответов. Используйте эндпоинты для выполнения запросов и получения ответов. Мы предлагаем подробную инструкцию для работы с API.</p>
 
+curl https://fenst4r.life/api/ai -d '{"profile":"friendly","message":"help"}' | jq -r .reply
     <h2 id="api_v2">API версия 2</h2>
     <p>Это современная версия API, рекомендованная для использования.</p>
+    <p>Список команд можно получить даже при запросе:</p>
+    <pre>
+curl https://fenst4r.life/api/ai_v2 -d '{"profile":"friendly","message":"help"}' | jq -r .reply
+    </pre>
+    <p>Пример использования нейросети:</p>
     <pre>
 POST https://fenst4r.life/api/ai_v2
 {
