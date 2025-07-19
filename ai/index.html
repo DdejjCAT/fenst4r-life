@@ -428,8 +428,6 @@
 
 </main>
 
-
-
 <script>
   // ======= Начало скрипта =======
 function formatMessageText(text) {
@@ -803,38 +801,9 @@ function formatMessageText(text) {
     } catch (error) {
       appendMessage('Ошибка: ' + error.message, 'bot');
     }
-  }
-
-      // Добавляем ответ в историю
-      conversation.push({ role: 'assistant', content: botText });
-
-      // Обновляем историю и сохраняем
-      if (activeChatIndex < 0) {
-        // Новый чат — добавим в историю
-        chatHistory.push({ title: botText.slice(0, 20) + '...', messages: conversation.slice() });
-        activeChatIndex = chatHistory.length - 1;
-      } else {
-        chatHistory[activeChatIndex].messages = conversation.slice();
-      }
-      saveHistory();
-      renderHistory();
-
-    } catch (error) {
-      lastBotMsg.textContent = 'Ошибка: ' + error.message;
-    }
-  }
-
+  } // исправлено
 </script>
 
-<script>
-  function copyText() {
-    const text = document.getElementById('help-output').innerText;
-    navigator.clipboard.writeText(text).then(() => {
-      alert('Текст скопирован!');
-    }).catch(err => {
-      alert('Не удалось скопировать текст: ' + err);
-    });
-  }
-</script>
+
 </body>
 </html>
