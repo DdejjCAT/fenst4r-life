@@ -1,4 +1,4 @@
-const fetch = require('node-fetch');  // Используем require вместо import
+const fetch = require('node-fetch');
 
 exports.handler = async function(event, context) {
   if (event.httpMethod !== 'POST') {
@@ -10,16 +10,15 @@ exports.handler = async function(event, context) {
 
   const body = JSON.parse(event.body);
 
-  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Твой ключ AI21 Studio
+  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
-  // Задаем значения по умолчанию
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
   const clean = body.clean || false;
-  const formatting = body.formatting || false;  // Форматирование включено по умолчанию
-  const raw = body.raw || false;  // Возвращать только текст (без структуры JSON) по умолчанию
-  const string = body.string || true;  // Заменять \n на обычные строки по умолчанию
+  const formatting = body.formatting !== undefined ? body.formatting : true;  // Убедитесь, что параметр задан корректно
+  const raw = body.raw || false;
+  const string = body.string || true;
   const model = body.model || 'jamba-large';
 
   // Если пришел запрос с -help, возвращаем инструкции
@@ -31,32 +30,26 @@ exports.handler = async function(event, context) {
          Укажи параметр model в запросе, чтобы выбрать нужную модель для генерации. Пример: "jamba-large".
          
       2. Как выбрать профиль (промт):
-         Промт задает стиль общения бота. Примеры:
-         - 'telethon' — для работы с Telethon, форматы действий: edit_message, send_message и т.д.
-         - 'code' — для генерации, переписывания и эмуляции кода. Бот может переписать код в зависимости от задач.
+         Примеры:
+         - 'telethon' — для работы с Telethon.
+         - 'code' — для генерации, переписывания и эмуляции кода.
          - 'formal' — для официальных ответов.
-         - 'funny' — для неформальных, юмористических ответов с мемами и эмодзи.
          - 'friendly' — для дружелюбных и позитивных ответов.
          - 'custom' — для точного следования указаниям пользователя.
 
       3. Как отправить запрос:
-         Для отправки сообщения укажи в запросе параметр message, например:
+         Пример:
          { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
-         
-      4. Пример запроса для 'telethon':
-         { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
-         
-      5. Пример запроса для 'code':
-         { "profile": "code", "message": "Задача: Написать код для отправки сообщения через Telethon" }
 
-      6. **Флаги**:
-         В запросах можно использовать следующие флаги для настройки поведения бота:
-         
-         - **`formatting`**: `true/false` — Включить или отключить форматирование текста (по умолчанию `true`).
-         - **`raw`**: `true/false` — Возвращать сырые данные (по умолчанию `false`).
-         - **`string`**: `true/false` — Использовать обычные строки без `\n` (по умолчанию `true`).
-         - **`clean`**: `true/false` — Удалять пустые объекты и массивы из ответа (по умолчанию `false`).
+      4. Пример запроса:
+         { "profile": "code", "message": "Написать код для отправки сообщения через Telethon" }
 
+      5. Флаги:
+         - **formatting**: true/false — Включить или отключить форматирование текста.
+         - **raw**: true/false — Возвращать сырые данные.
+         - **string**: true/false — Использовать обычные строки без `\n`.
+         - **clean**: true/false — Удалять пустые объекты и массивы из ответа.
+      
       Для получения этой инструкции снова, отправь 'help'.
     `;
 
@@ -100,9 +93,9 @@ exports.handler = async function(event, context) {
 
     formal: `Ты — нейросеть NEIROST4R. Отвечай официально, соблюдая корректность в языке и формулировках.`,
 
-    funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками 😎. Никаких английских слов!`,
+    funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с мемами и шутками 😎. Никаких английских слов!`,
 
-    custom: `Ты — NEIROST4R. Говори и отвечай точно по тому промту, который указал пользователь. Точно следуй указаниям пользователя без изменений.`
+    custom: `Ты — NEIROST4R. Говори точно по указаниям пользователя.`
   };
 
   const systemPrompt = profiles[profile] || profiles['friendly'];
@@ -138,12 +131,12 @@ exports.handler = async function(event, context) {
 
     let replyText = data.choices?.[0]?.message?.content || '❌ Нет ответа от модели';
 
-    // Если нужно форматирование, применяем Markdown
+    // Если флаг formatting true, применяем Markdown форматирование
     if (formatting) {
       replyText = applyMarkdownFormatting(replyText);
     }
 
-    // Если флаг raw, возвращаем оригинальный JSON
+    // Если флаг raw, возвращаем сырые данные
     if (raw) {
       return {
         statusCode: 200,
@@ -177,11 +170,10 @@ exports.handler = async function(event, context) {
   }
 };
 
-// Функция для применения простого Markdown форматирования
+// Функция для применения Markdown форматирования
 function applyMarkdownFormatting(text) {
-  // Пример форматирования: добавляем жирный шрифт и ссылки
   return text
-    .replace(/\*(.*?)\*/g, '**$1**')  // Преобразуем *text* в **text**
-    .replace(/_(.*?)_/g, '_$1_')      // Преобразуем _text_ в _text_
-    .replace(/`(.*?)`/g, '``$1``');   // Преобразуем `text` в ``text``
+    .replace(/\*(.*?)\*/g, '**$1**')  // *text* -> **text**
+    .replace(/_(.*?)_/g, '_$1_')      // _text_ -> _text_
+    .replace(/`(.*?)`/g, '``$1``');   // `text` -> ``text``
 }
