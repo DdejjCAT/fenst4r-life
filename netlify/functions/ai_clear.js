@@ -16,12 +16,14 @@ exports.handler = async function(event, context) {
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
   const formatting = body.formatting || false;  // Если форматирование задано, то будет true, иначе false (по умолчанию)
+  const raw = body.raw || false;  // Если raw: true, выводим изначальный JSON
+  const string = body.string || false;  // Если string: true, заменяем \n на обычные строки
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
     const helpMessage = `
       Инструкция по настройке и использованию бота:
-      
+
       1. Как выбрать модель:
          Укажи параметр model в запросе, чтобы выбрать нужную модель для генерации. Пример: "jamba-large".
          
@@ -31,7 +33,7 @@ exports.handler = async function(event, context) {
          - 'formal' — для официальных ответов.
          - 'funny' — для неформальных, юмористических ответов с мемами и эмодзи.
          - 'friendly' — для дружелюбных и позитивных ответов.
-         
+
       3. Как отправить запрос:
          Для отправки сообщения укажи в запросе параметр message, например:
          { "profile": "friendly", "message": "Как настроить Telethon?" }
@@ -42,14 +44,24 @@ exports.handler = async function(event, context) {
          { "profile": "friendly", "message": "Как настроить Telethon?", "formatting": true }
          Без форматирования (по умолчанию):
          { "profile": "friendly", "message": "Как настроить Telethon?" }
-         
-      5. Пример запроса:
+
+      5. Как использовать режим raw:
+         Установи параметр raw: true, чтобы вернуть изначальный JSON без изменений.
+         Пример запроса с raw:
+         { "profile": "friendly", "message": "Как настроить Telethon?", "raw": true }
+
+      6. Как использовать флаг string:
+         Установи параметр string: true, чтобы текст возвращался с обычными строками, а не с символом \n.
+         Пример запроса с string:
+         { "profile": "friendly", "message": "Как настроить Telethon?", "string": true }
+
+      7. Пример запроса:
          {
            "profile": "code",
            "message": "Отправить сообщение через Telethon"
          }
-         
-      6. Как обрабатывать ошибки:
+
+      8. Как обрабатывать ошибки:
          Если будет ошибка в запросе, бот вернет сообщение с подробным описанием ошибки.
 
       Для получения этой инструкции снова, отправь 'help'.
@@ -129,6 +141,21 @@ exports.handler = async function(event, context) {
     // Если нужно форматирование, применяем Markdown
     if (formatting) {
       replyText = applyMarkdownFormatting(replyText);
+    }
+
+    // Если флаг raw, возвращаем оригинальный JSON
+    if (raw) {
+      return {
+        statusCode: 200,
+        body: JSON.stringify({
+          raw_response: data,
+        }),
+      };
+    }
+
+    // Если флаг string, заменяем \n на обычные строки
+    if (string) {
+      replyText = replyText.replace(/\n/g, ' ');
     }
 
     return {
