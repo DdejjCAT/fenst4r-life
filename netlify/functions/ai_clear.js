@@ -16,7 +16,7 @@ exports.handler = async function(event, context) {
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
   const formatting = body.formatting || true;
-  const raw = body.raw || false;
+  const raw = body.raw || true;
   const string = body.string || true;
 
   // Если пришел запрос с -help, возвращаем инструкции
