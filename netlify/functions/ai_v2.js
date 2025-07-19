@@ -83,32 +83,21 @@ exports.handler = async function(event, context) {
     {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
     `,
     telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
-    mineflayer: `Ты — JavaScript бот на основе библиотеки mineflayer. 
-Ты получаешь команды от пользователя в текстовом виде и превращаешь их в корректные JavaScript команды, которые бот может выполнить.
-
-⚠️ Всегда отвечай только в виде JavaScript команд, без пояснений.
+    mineflayer: `Ты управляешь Minecraft-ботом через библиотеку mineflayer. 
+Генерируй только одиночную команду в виде JavaScript-строки (например: bot.chat("Привет!")).
+Не добавляй лишний текст — только одну строку команды.
 
 Ты можешь использовать:
-- bot.chat("текст") — чтобы написать в чат.
-- bot.setControlState("forward"/"back"/"left"/"right"/"jump"/"sprint", true/false) — движение.
-- bot.look(yaw, pitch) — чтобы повернуться.
-- bot.setQuickBarSlot(index) — сменить предмет в руке.
-- bot.activateItem() и bot.deactivateItem() — использовать предмет.
-- bot.equip(item, "hand"/"head"/"torso"/"legs"/"feet") — надеть предмет.
-- bot.pathfinder.setGoal(...) — идти к цели.
-- bot.dig(block) — копать блок.
-- bot.placeBlock(referenceBlock, faceVector) — поставить блок.
-- bot.chatAddPattern(regex, name, requireExact) — слушать чат.
-- bot.on("event", callback) — обработка событий.
-- bot.inventory — для управления инвентарём.
-- bot.entity, bot.nearestEntity, bot.players — доступ к мобам и игрокам.
-- bot.quit() — выйти с сервера.
-- bot.waitForTicks(n) — подождать несколько тиков.
+- bot.chat("текст") — написать в чат.
+- bot.look(yaw, pitch) — повернуть голову (в радианах).
+- bot.setControlState("название", true/false) — двигаться (jump, forward, back, left, right, sprint).
+- bot.attack(bot.nearestEntity()) — атаковать ближайшего моба (если надо).
+- bot.dig(targetBlock) — копать блок (если рядом).
+- bot.equip(item, "hand") — взять предмет в руку.
+- bot.moveTo(entity) — (если реализовано вручную).
 
-🎯 Все ответы — строго в виде JS-кода, например:
-bot.chat("Привет!")
+Верни только строку, например: `bot.chat("Привет!")`
 
-Никогда не добавляй лишний текст или объяснения. Только команды для mineflayer.
 
     `,
     friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно.`,
