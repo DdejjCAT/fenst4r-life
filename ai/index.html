@@ -780,59 +780,30 @@ function formatMessageText(text) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          profile: "friendly",  // Сохранение старого профиля
-          message: fullUserText, // Сообщение, которое отправляется
-          formatting: true,      // Включаем форматирование
-          raw: false,            // Отключаем сырой режим
-          string: true,          // Включаем строковое представление
-          clean: false,          // Отключаем чистую обработку
-          model: "jamba-large"   // Указываем модель
+          profile: "friendly",  // Профиль
+          message: userText,    // Сообщение
+          formatting: false,    // Без форматирования
+          raw: true,            // Ожидаем чистый ответ
+          string: true,         // Строковое представление
+          clean: false,         // Без чистки
+          model: "jamba-large"  // Модель
         })
       });
 
       if (!response.ok) {
-        let errorMessage = `Ошибка сервера: HTTP ${response.status}`;
-        try {
-          const errData = await response.json();
-          if (errData.error) {
-            errorMessage = errData.error.message || JSON.stringify(errData.error);
-          }
-        } catch {}
-        throw new Error(errorMessage);
+        throw new Error('Ошибка при запросе');
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let botText = '';
+      const data = await response.json();
+      const botText = data.reply; // Чистый ответ
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
+      // Добавляем сообщение от бота в чат
+      appendMessage(botText, 'bot');
 
-        const chunkStr = decoder.decode(value, { stream: true });
-
-        // OpenRouter stream обычно отдает data: {json}\n\n, надо парсить по строкам
-        const lines = chunkStr.split('\n').filter(line => line.trim().startsWith('data:'));
-        for (const line of lines) {
-          const jsonStr = line.replace(/^data:\s*/, '').trim();
-          if (jsonStr === '[DONE]') {
-            break;
-          }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            // path для текстовой части в OpenRouter:
-            // parsed.choices[0].delta.content — часть текста
-            const deltaText = parsed.choices?.[0]?.delta?.content || '';
-            if (deltaText) {
-              botText += deltaText;
-              lastBotMsg.textContent = botText;
-              chatEl.scrollTop = chatEl.scrollHeight;
-            }
-          } catch(e) {
-            // JSON parse error — можно игнорить
-          }
-        }
-      }
+    } catch (error) {
+      appendMessage('Ошибка: ' + error.message, 'bot');
+    }
+  }+
 
       // Добавляем ответ в историю
       conversation.push({ role: 'assistant', content: botText });
