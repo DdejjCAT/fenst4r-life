@@ -1,6 +1,7 @@
 const fetch = require('node-fetch');
 
 exports.handler = async function(event, context) {
+  // Проверка на метод POST
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
@@ -8,18 +9,36 @@ exports.handler = async function(event, context) {
     };
   }
 
-  const body = JSON.parse(event.body);
+  let body;
+  try {
+    body = JSON.parse(event.body);
+  } catch (err) {
+    // Ошибка при парсинге JSON
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: 'Invalid JSON format in request body' }),
+    };
+  }
 
   const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
+  // Параметры из тела запроса с дефолтными значениями
   const profile = body.profile || 'friendly';
   const userMessage = body.message || 'Привет';
   const clean = body.clean || false;
-  const formatting = body.formatting !== undefined ? body.formatting : true;  // Убедитесь, что параметр задан корректно
+  const formatting = body.formatting !== undefined ? body.formatting : true;
   const raw = body.raw || false;
   const string = body.string || true;
   const model = body.model || 'jamba-large';
+
+  // Проверка на корректность профиля
+  if (!['friendly', 'formal', 'funny', 'telethon', 'code', 'custom'].includes(profile)) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: "Invalid profile. Available values: 'friendly', 'formal', 'funny', 'telethon', 'code', 'custom'" }),
+    };
+  }
 
   // Если пришел запрос с -help, возвращаем инструкции
   if (userMessage.toLowerCase() === 'help') {
@@ -110,6 +129,9 @@ exports.handler = async function(event, context) {
   };
 
   try {
+    // Логируем payload для отладки
+    console.log('Request Payload:', JSON.stringify(payload));
+
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -119,6 +141,11 @@ exports.handler = async function(event, context) {
       body: JSON.stringify(payload),
     });
 
+    const data = await response.json();
+
+    // Логируем ответ от API
+    console.log('API Response:', JSON.stringify(data));
+
     if (!response.ok) {
       const errorText = await response.text();
       return {
@@ -126,8 +153,6 @@ exports.handler = async function(event, context) {
         body: JSON.stringify({ error: errorText }),
       };
     }
-
-    const data = await response.json();
 
     let replyText = data.choices?.[0]?.message?.content || '❌ Нет ответа от модели';
 
@@ -163,6 +188,9 @@ exports.handler = async function(event, context) {
       }),
     };
   } catch (error) {
+    // Логируем ошибку
+    console.error('Error:', error.message);
+
     return {
       statusCode: 500,
       body: JSON.stringify({ error: error.message }),
