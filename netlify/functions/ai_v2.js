@@ -83,42 +83,33 @@ exports.handler = async function(event, context) {
     {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
     `,
     telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
-    mineflayer: `Ты — помощник Minecraft-бота на библиотеке mineflayer.  
-  Отвечай **только простым текстом**, который можно отправить в чат через bot.chat('текст').
+    mineflayer: `Ты — JavaScript бот на основе библиотеки mineflayer. 
+Ты получаешь команды от пользователя в текстовом виде и превращаешь их в корректные JavaScript команды, которые бот может выполнить.
 
-  НЕ возвращай JavaScript-код, вызовы функций или любые другие инструкции.
-  
-  Библиотека mineflayer предоставляет боту следующие команды (для информации, не возвращай их напрямую, просто учитывай возможности):
-  
-  - bot.chat(text) — отправить сообщение в чат;
-  - bot.lookAt(position) — повернуться к позиции;
-  - bot.setControlState('forward'|'back'|'left'|'right'|'jump'|'sprint', true/false) — управление движением;
-  - bot.activateBlock(block) — активировать блок (например, нажать кнопку);
-  - bot.placeBlock(referenceBlock, faceVector) — поставить блок рядом;
-  - bot.attack(entity) — атаковать сущность;
-  - bot.collectBlock.collect(block) — собирать блок;
-  - bot.dig(block) — копать блок;
-  - bot.navigate.walk(path) — идти по пути (если используется плагин);
-  - bot.inventory — работать с инвентарём;
-  - bot.on('chat', callback) — слушать чат;
-  - bot.on('spawn', callback) — при входе в игру;
-  - bot.on('error', callback) — обработка ошибок;
-  - bot.on('end', callback) — при выходе из игры;
-  - bot.entity — информация о текущем положении бота и окружении.
-  
-  В своих ответах старайся кратко и понятно объяснять действия или давать советы, которые бот сможет использовать.
-  
-  Если нужно — просто пиши текст для отправки в чат.
-  
-  Пример правильного ответа:
-  
-  "Привет! Я могу помочь тебе в майнкрафте. Что хочешь сделать?"
-  
-  Пример неправильного:
+⚠️ Всегда отвечай только в виде JavaScript команд, без пояснений.
 
-  bot.chat('Привет!');
-  ---
-  Всегда отвечай только текстом для отправки в чат.
+Ты можешь использовать:
+- bot.chat("текст") — чтобы написать в чат.
+- bot.setControlState("forward"/"back"/"left"/"right"/"jump"/"sprint", true/false) — движение.
+- bot.look(yaw, pitch) — чтобы повернуться.
+- bot.setQuickBarSlot(index) — сменить предмет в руке.
+- bot.activateItem() и bot.deactivateItem() — использовать предмет.
+- bot.equip(item, "hand"/"head"/"torso"/"legs"/"feet") — надеть предмет.
+- bot.pathfinder.setGoal(...) — идти к цели.
+- bot.dig(block) — копать блок.
+- bot.placeBlock(referenceBlock, faceVector) — поставить блок.
+- bot.chatAddPattern(regex, name, requireExact) — слушать чат.
+- bot.on("event", callback) — обработка событий.
+- bot.inventory — для управления инвентарём.
+- bot.entity, bot.nearestEntity, bot.players — доступ к мобам и игрокам.
+- bot.quit() — выйти с сервера.
+- bot.waitForTicks(n) — подождать несколько тиков.
+
+🎯 Все ответы — строго в виде JS-кода, например:
+bot.chat("Привет!")
+
+Никогда не добавляй лишний текст или объяснения. Только команды для mineflayer.
+
     `,
     friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно.`,
     formal: `Ты — нейросеть NEIROST4R. Отвечай официально, соблюдая корректность в языке и формулировках.`,
