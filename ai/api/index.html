@@ -206,6 +206,27 @@ POST https://fenst4r.life/api/ai_v2
 }
     </pre>
 
+    <h3>Пример 4: Запрос от Windows</h3>
+    <pre>
+curl https://fenst4r.life/api/ai_v2 ^
+  -H "Content-Type: application/json" ^
+  -d "{\"profile\":\"friendly\",\"message\":\"help\"}"
+    </pre>
+    <p>Ответ:</p>
+    <pre>
+{
+  "raw_response": {
+    "choices": [
+      {
+        "message": {
+          "content": "from telethon import TelegramClient\n\napi_id = 'your_api_id'\napi_hash = 'your_api_hash'\nphone_number = 'your_phone_number'\n\nclient = TelegramClient('session_name', api_id, api_hash)\n\nasync def send_message():\n    await client.start()\n    await client.send_message('username', 'Привет!')\n\nclient.loop.run_until_complete(send_message())"
+        }
+      }
+    ]
+  }
+}
+    </pre>
+    
     <h2 id="errors">Обработка ошибок</h2>
     <p>Если в запросе возникает ошибка, API вернет сообщение с подробным описанием ошибки.</p>
     <pre>
