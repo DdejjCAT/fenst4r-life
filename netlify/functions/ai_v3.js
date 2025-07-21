@@ -18,9 +18,11 @@ const AVAILABLE_FLAGS = {
   raw: { type: 'boolean', default: false, description: 'Возвращать сырые данные без форматирования.' },
   string: { type: 'boolean', default: true, description: 'Использовать строки без символов новой строки.' },
   clean: { type: 'boolean', default: false, description: 'Удалять пустые объекты и массивы из ответа.' },
-  model: { type: 'string', default: 'jamba-large', description: 'Название модели нейросети для использования.' }
+  model: { type: 'string', default: 'jamba-large', description: 'Название модели нейросети для использования.' },
+  sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
 };
 
+// Поиск DuckDuckGo с возвратом текстов и ссылок
 async function duckDuckGoSearch(query) {
   const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1`;
 
@@ -30,53 +32,51 @@ async function duckDuckGoSearch(query) {
   const json = await res.json();
 
   let results = [];
+  let urls = [];
+
+  function addResult(text, url) {
+    if (text && results.length < 3) {
+      results.push(text.trim());
+      if (url) urls.push(url);
+    }
+  }
 
   if (json.AbstractText) {
-    results.push(json.AbstractText.trim());
+    addResult(json.AbstractText, json.AbstractURL);
   }
 
   if (json.RelatedTopics && json.RelatedTopics.length) {
     for (const topic of json.RelatedTopics) {
       if (topic.Text) {
-        results.push(topic.Text.trim());
+        addResult(topic.Text, topic.FirstURL);
       } else if (topic.Topics) {
         for (const sub of topic.Topics) {
-          if (sub.Text) results.push(sub.Text.trim());
+          addResult(sub.Text, sub.FirstURL);
         }
       }
       if (results.length >= 3) break;
     }
   }
 
-  return results.slice(0, 3).join('\n');
+  return { text: results.join('\n'), urls };
 }
 
-// Убираем markdown форматирование (жирный, курсив, моноширинный текст и др.)
 function stripMarkdown(text) {
   if (!text) return text;
   return text
-    // Заменяем жирный/курсив/зачёркнутый на просто текст
-    .replace(/(\*\*|__)(.*?)\1/g, '$2')   // **text** or __text__
-    .replace(/(\*|_)(.*?)\1/g, '$2')      // *text* or _text_
-    .replace(/~~(.*?)~~/g, '$1')          // ~~text~~
-    // Убираем inline code `code`
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/~~(.*?)~~/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
-    // Убираем code blocks ```code```
     .replace(/```[\s\S]*?```/g, '')
-    // Убираем ссылки [text](url) — оставляем только текст
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    // Убираем html-теги (например <b>, <i>)
     .replace(/<\/?[^>]+(>|$)/g, '')
-    // Убираем лишние пробелы и новые строки в начале и конце
     .trim();
 }
 
-// Удаляем пустые объекты и массивы из JSON-строки (простейшая реализация)
 function cleanEmptyObjects(str) {
   if (!str) return str;
-  // Убираем пустые объекты {}
   str = str.replace(/\{\s*\}/g, '');
-  // Убираем пустые массивы []
   str = str.replace(/\[\s*\]/g, '');
   return str;
 }
@@ -134,7 +134,7 @@ exports.handler = async function(event) {
     try {
       prompts = JSON.parse(fs.readFileSync(PROMPTS_PATH, 'utf8'));
     } catch {
-      // Игнорируем ошибку чтения
+      // игнорируем ошибку
     }
   }
 
@@ -145,9 +145,19 @@ exports.handler = async function(event) {
   }
 
   let webContext = '';
+  let sourcesText = '';
+
   if (need_search) {
     try {
-      webContext = await duckDuckGoSearch(message);
+      const { text, urls } = await duckDuckGoSearch(message);
+      webContext = text;
+
+      if (flags.sources && urls.length > 0) {
+        // Добавим список источников в отдельной строке
+        const uniqueUrls = [...new Set(urls)];
+        sourcesText = `\n\nИсточники: ${uniqueUrls.join(', ')}`;
+      }
+
     } catch (e) {
       console.error('Ошибка поиска DuckDuckGo:', e);
     }
@@ -157,7 +167,7 @@ exports.handler = async function(event) {
     model,
     maxTokens: 1200,
     messages: [
-      { role: 'system', content: systemPrompt + (webContext ? `\n\n📡 Из интернета:\n${webContext}` : '') },
+      { role: 'system', content: systemPrompt + (webContext ? `\n\n📡 Из интернета:\n${webContext}${sourcesText}` : '') },
       { role: 'user', content: message }
     ]
   };
