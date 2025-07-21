@@ -1,70 +1,12 @@
 const https = require('https');
 const http = require('http');
 const fetch = require('node-fetch');
-const { JSDOM } = require('jsdom');
-
-const sources = [
-  {
-    name: 'Lenta.ru',
-    url: q => `https://lenta.ru/search/?query=${encodeURIComponent(q)}`,
-    parseLinks: html => {
-      const regex = /<a[^>]+href="([^"]+)"[^>]*class="card-full-news__title"[^>]*>(.*?)<\/a>/g;
-      return [...html.matchAll(regex)].slice(0, 3).map(m => ({
-        link: m[1].startsWith('http') ? m[1] : 'https://lenta.ru' + m[1],
-        title: m[2].replace(/<[^>]+>/g, '').trim()
-      }));
-    }
-  },
-  {
-    name: 'Google News',
-    url: q => `https://www.google.com/search?q=${encodeURIComponent(q)}&tbm=nws`,
-    parseLinks: html => {
-      const regex = /<a href="\/url\?q=([^&]+)&amp/gi;
-      return [...html.matchAll(regex)].slice(0, 3).map(m => ({
-        link: decodeURIComponent(m[1]),
-        title: 'Google News result'
-      }));
-    }
-  },
-  {
-    name: 'Nitter Mirror',
-    url: q => `https://nitter.tiekoetter.com/search?f=tweets&q=${encodeURIComponent(q)}`,
-    parseLinks: html => {
-      const regex = /<a href="(\/[^"]+)" class="tweet-link">/g;
-      return [...html.matchAll(regex)].slice(0, 3).map(m => ({
-        link: 'https://nitter.tiekoetter.com' + m[1],
-        title: 'Tweet'
-      }));
-    }
-  },
-  {
-    name: 'Yandex News',
-    url: q => `https://news.yandex.ru/yandsearch?text=${encodeURIComponent(q)}`,
-    parseLinks: html => {
-      const regex = /<a[^>]+href="(https:\/\/[^\"]+?)"[^>]*>(.*?)<\/a>/g;
-      return [...html.matchAll(regex)].slice(0, 3).map(m => ({
-        link: m[1],
-        title: m[2].replace(/<[^>]+>/g, '').trim()
-      }));
-    }
-  },
-  {
-    name: 'Bing News (HTML)',
-    url: q => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}`,
-    parseLinks: html => {
-      const regex = /<a href="(https?:\/\/www\.bing\.com\/[^\"]+?)"[^>]*>(.*?)<\/a>/g;
-      return [...html.matchAll(regex)].slice(0, 3).map(m => ({
-        link: m[1],
-        title: m[2].replace(/<[^>]+>/g, '').trim()
-      }));
-    }
-  }
-];
+const { JSDOM } = require('jsdom'); // npm i jsdom
 
 async function fetchPage(url) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https') ? https : http;
-    lib.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, res => {
+    lib.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
       if (res.statusCode !== 200) {
         res.resume();
         reject(new Error('Status: ' + res.statusCode));
@@ -80,6 +22,7 @@ async function fetchPage(url) {
 function extractArticleText(html) {
   const dom = new JSDOM(html);
   const document = dom.window.document;
+
   const selectors = [
     'article',
     '.article-content',
@@ -89,6 +32,7 @@ function extractArticleText(html) {
     '.story-body',
     '.entry-content',
   ];
+
   for (const sel of selectors) {
     const el = document.querySelector(sel);
     if (el) {
@@ -98,37 +42,61 @@ function extractArticleText(html) {
   return document.body.textContent.trim();
 }
 
+const sources = [
+  {
+    name: 'Lenta.ru',
+    url: q => `https://lenta.ru/search/?query=${encodeURIComponent(q)}`,
+    parser: html => {
+      const regex = /<a[^>]+href="([^"]+)"[^>]*class="card-full-news__title"[^>]*>(.*?)<\/a>/g;
+      const matches = [...html.matchAll(regex)];
+      return matches.slice(0, 3).map(m => ({
+        title: m[2].replace(/<[^>]+>/g, '').trim(),
+        link: m[1].startsWith('http') ? m[1] : 'https://lenta.ru' + m[1]
+      }));
+    }
+  },
+  {
+    name: 'Google News',
+    url: q => `https://www.google.com/search?q=${encodeURIComponent(q)}&tbm=nws`,
+    parser: html => {
+      const regex = /<a href="\/url\?q=([^&]+)&amp/g;
+      const matches = [...html.matchAll(regex)];
+      return matches.slice(0, 3).map(m => ({
+        title: 'Google news result',
+        link: decodeURIComponent(m[1])
+      }));
+    }
+  },
+  // Можно добавить другие источники по аналогии
+];
+
 async function getSearchResultsWithFullText(query) {
-  const results = [];
+  let results = [];
   for (const source of sources) {
     try {
       const html = await fetchPage(source.url(query));
-      const links = source.parseLinks(html);
-
-      for (const { link, title } of links) {
+      const links = source.parser(html);
+      for (const item of links) {
         try {
-          const articleHtml = await fetchPage(link);
-          const articleText = extractArticleText(articleHtml);
-          results.push({ source: source.name, title, link, text: articleText });
+          const articleHtml = await fetchPage(item.link);
+          const text = extractArticleText(articleHtml);
+          results.push({ title: item.title, link: item.link, text });
         } catch {
-          results.push({ source: source.name, title, link, text: 'Не удалось загрузить статью' });
+          results.push({ title: item.title, link: item.link, text: 'Не удалось загрузить статью' });
         }
       }
-    } catch (e) {
-      results.push({ source: source.name, error: e.message });
+    } catch {
+      // Ошибка с источником — пропускаем
     }
   }
   return results;
 }
 
 async function queryNeuroWithContext(message, contextTexts) {
-  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Заменить на свой ключ
+  const API_KEY = 'ТВОЙ_КЛЮЧ_ОТ_AI21'; // <-- Поставь сюда свой ключ
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
-  const context = contextTexts
-    .filter(r => !r.error)
-    .map(r => `Источник: ${r.source}\nЗаголовок: ${r.title}\n${r.text}`)
-    .join('\n\n---\n\n');
+  const context = contextTexts.map(r => `Заголовок: ${r.title}\n${r.text}`).join('\n\n---\n\n');
 
   const systemPrompt = `Ты — нейросеть, которая отвечает подробно и с фактами на основе данных. Вот информация для анализа:\n\n${context}\n\nВопрос пользователя: ${message}`;
 
@@ -154,26 +122,18 @@ async function queryNeuroWithContext(message, contextTexts) {
   return data.choices?.[0]?.message?.content || 'Нет ответа от модели';
 }
 
-// Экспортируемый handler для серверлесс API
-exports.handler = async function(event) {
-  try {
-    if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Only POST allowed' };
-    const body = JSON.parse(event.body || '{}');
-    const message = body.message;
-    if (!message) return { statusCode: 400, body: 'Missing "message" in body' };
+(async () => {
+  const query = 'последние новости о Python';
+  console.log('Идёт поиск и загрузка статей...');
+  const results = await getSearchResultsWithFullText(query);
+  console.log(`Найдено и загружено статей: ${results.length}`);
 
-    const articles = await getSearchResultsWithFullText(message);
-    const answer = await queryNeuroWithContext(message, articles);
-
-    return {
-      statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reply: answer }),
-    };
-  } catch (e) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: e.message }),
-    };
+  if (results.length === 0) {
+    console.log('Не удалось найти статьи для анализа.');
+    return;
   }
-};
+
+  console.log('Запрос к нейросети...');
+  const answer = await queryNeuroWithContext(query, results);
+  console.log('\nОтвет нейросети:\n', answer);
+})();
