@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>NEIROSEARCH</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin-top: 80px; }
+    input { width: 300px; padding: 10px; font-size: 18px; }
+    button { padding: 10px 20px; font-size: 16px; margin-left: 10px; }
+    .result { margin-top: 30px; max-width: 600px; margin-left: auto; margin-right: auto; text-align: left; }
+    ul { padding: 0; list-style: none; }
+    li { margin-bottom: 12px; }
+    a { text-decoration: none; color: #1a0dab; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1>NEIROSEARCH</h1>
+  <input id="query" type="text" placeholder="Введите запрос..." />
+  <button onclick="search()">Поиск</button>
+
+  <div class="result" id="output"></div>
+
+  <script>
+    function search() {
+      const query = document.getElementById('query').value.trim();
+      const output = document.getElementById('output');
+      output.innerHTML = '⏳ Идёт поиск...';
+
+      fetch('https://fenst4r.life/api/search.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      })
+      .then(res => res.json())
+      .then(data => {
+        let html = `<p><strong>Быстрый ответ:</strong> ${data.quick_answer || 'Нет данных'}</p><ul>`;
+        for (const r of data.results || []) {
+          html += `<li><a href="${r.url}" target="_blank">${r.title}</a></li>`;
+        }
+        html += '</ul>';
+        output.innerHTML = html;
+      })
+      .catch(err => {
+        output.innerHTML = '❌ Ошибка запроса: ' + err.message;
+      });
+    }
+  </script>
+</body>
+</html>
