@@ -1,4 +1,3 @@
-// netlify/functions/search.js
 const https = require('https');
 const http = require('http');
 const urlModule = require('url');
@@ -22,7 +21,7 @@ const sources = [
   },
   {
     name: 'Nitter Mirror',
-    url: q => `https://nitter.tiekoetter.com/search?f=tweets&q=${encodeURIComponent(q)}`,
+    url: q => `https://nitter.tiekoetter.com/search?f=tweets&q=${encodeURIComponent(q)}&since=&until=&near=`,
     parser: html => {
       const matches = [...html.matchAll(/<a href="(\/[^"]+)" class="tweet-link">/g)];
       return matches.map(m => ({ title: 'Tweet', link: 'https://nitter.tiekoetter.com' + m[1] }));
@@ -37,7 +36,7 @@ const sources = [
     }
   },
   {
-    name: 'Bing News',
+    name: 'Bing News (HTML)',
     url: q => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}`,
     parser: html => {
       const matches = [...html.matchAll(/<a href="(https?:\/\/www\.bing\.com\/[^\"]+?)"[^>]*>(.*?)<\/a>/g)];
@@ -69,8 +68,25 @@ function fetch(url, maxRedirects = 5, timeout = 10000) {
 }
 
 exports.handler = async function(event) {
-  const q = (event.queryStringParameters?.q || '').trim();
-  if (!q) {
+  if (event.httpMethod !== 'POST') {
+    return {
+      statusCode: 405,
+      body: JSON.stringify({ error: 'Only POST allowed' })
+    };
+  }
+
+  let body;
+  try {
+    body = JSON.parse(event.body);
+  } catch (e) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: 'Invalid JSON' })
+    };
+  }
+
+  const query = body.query;
+  if (!query) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Missing query' })
@@ -81,17 +97,22 @@ exports.handler = async function(event) {
 
   for (const source of sources) {
     try {
-      const html = await fetch(source.url(q));
-      const parsed = source.parser(html).slice(0, 3);
-      results.push({ source: source.name, results: parsed });
+      const html = await fetch(source.url(query));
+      const parsed = source.parser(html);
+      results.push({
+        source: source.name,
+        results: parsed.slice(0, 3) // максимум 3 результата
+      });
     } catch (err) {
-      results.push({ source: source.name, error: err.message });
+      results.push({
+        source: source.name,
+        error: err.message
+      });
     }
   }
 
   return {
     statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: q, results })
+    body: JSON.stringify({ query, results })
   };
 };
