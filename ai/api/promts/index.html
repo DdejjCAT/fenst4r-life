@@ -1,35 +1,75 @@
+// === server.js ===
+// не нужен на Netlify Functions
+
+// === public/index.html ===
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Добавить промпт</title>
+  <title>Управление промптами</title>
   <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
-    input, textarea { width: 100%; padding: 8px; margin: 8px 0; }
-    button { padding: 10px 20px; }
+    body { font-family: sans-serif; max-width: 600px; margin: 50px auto; }
+    input, textarea { width: 100%; padding: 10px; margin: 10px 0; }
+    button { padding: 10px 20px; margin: 10px 5px; }
   </style>
 </head>
 <body>
-  <h1>🧠 Добавление промпта</h1>
+  <h1>🧠 Управление промптами</h1>
   <form id="form">
-    <input name="key" placeholder="Ключ (например: code)" required />
-    <textarea name="prompt" placeholder="Текст промпта" required rows="6"></textarea>
-    <input name="password" type="password" placeholder="Пароль" required />
-    <button>Сохранить</button>
+    <label>Текущий ключ:<br><input name="key" required></label><br>
+    <label>Новый ключ (если нужно переименовать):<br><input name="newKey"></label><br>
+    <label>Текст промпта:<br><textarea name="prompt" rows="6"></textarea></label><br>
+    <label>Текущий пароль:<br><input name="password" type="password" required></label><br>
+    <label>Новый пароль (если нужно):<br><input name="newPassword" type="password"></label><br>
+    <button type="submit">💾 Сохранить / Изменить</button>
+    <button type="button" id="delete">🗑️ Удалить</button>
   </form>
   <p id="status"></p>
+  <hr>
+  <h2>📄 Все промпты</h2>
+  <ul id="list"></ul>
+
   <script>
-    form.onsubmit = async e => {
+    const form = document.getElementById('form');
+    const status = document.getElementById('status');
+    const del = document.getElementById('delete');
+    const list = document.getElementById('list');
+
+    async function loadPrompts() {
+      list.innerHTML = '<li>⏳ Загрузка...</li>';
+      const res = await fetch('/.netlify/functions/prompts');
+      const data = await res.json();
+      list.innerHTML = Object.entries(data).map(([k, v]) => `<li><b>${k}</b>: ${v.prompt.slice(0, 100)}...</li>`).join('') || '<li>📭 Нет промптов</li>';
+    }
+
+    form.onsubmit = async (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(form));
-      const res = await fetch('/.netlify/functions/prompt', {
+      const res = await fetch('/.netlify/functions/prompts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       });
-      const json = await res.json();
-      status.textContent = json.success ? '✅ Промпт сохранён!' : '❌ ' + (json.error || 'Ошибка');
+      const out = await res.json();
+      status.textContent = out.success ? '✅ Сохранено!' : '❌ Ошибка: ' + (out.error || 'неизвестно');
+      loadPrompts();
     };
+
+    del.onclick = async () => {
+      const key = form.key.value;
+      const password = form.password.value;
+      if (!key || !password) return status.textContent = '❌ Укажите ключ и пароль';
+      const res = await fetch('/.netlify/functions/prompts', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, password })
+      });
+      const out = await res.json();
+      status.textContent = out.success ? '🗑️ Удалено!' : '❌ Ошибка: ' + (out.error || 'неизвестно');
+      loadPrompts();
+    }
+
+    loadPrompts();
   </script>
 </body>
 </html>
