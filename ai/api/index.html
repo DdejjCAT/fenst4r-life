@@ -1,20 +1,26 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
   <title>Инструкция по использованию API NEIROST4R</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/4.0.0/github-markdown.min.css">
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/4.0.0/github-markdown.min.css"
+  />
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
       background-color: #fff;
       color: #24292f;
       margin: 0;
       padding: 0;
     }
-    h1, h2, h3 {
+    h1,
+    h2,
+    h3 {
       color: #0366d6;
     }
     h1 {
@@ -92,11 +98,13 @@
   <div class="content markdown-body">
     <h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
 
-    <p>Этот документ описывает использование трёх версий API для генерации ответов. Используйте эндпоинты для выполнения запросов и получения ответов. Ниже приведены подробные инструкции для каждой версии.</p>
+    <p>
+      Этот документ описывает использование трёх версий API для генерации ответов.
+      Используйте эндпоинты для выполнения запросов и получения ответов.
+    </p>
 
     <h2 id="api_legacy">API (устаревшее)</h2>
-    <p>Это устаревшая версия API. Мы рекомендуем использовать более новые версии, но если нужно, вы можете использовать этот эндпоинт.</p>
-    <p>Устаревший эндпоинт не содержит новых флагов и профилей.</p>
+    <p>Устаревшая версия, без поддержки расширенных флагов и профилей.</p>
     <pre>
 POST https://fenst4r.life/api/ai
 {
@@ -105,14 +113,14 @@ POST https://fenst4r.life/api/ai
   "model": "jamba-large"
 }
     </pre>
+    <p>Особенности:</p>
+    <ul>
+      <li>Поддерживает только базовые параметры: message, profile, model.</li>
+      <li>Нет расширенных флагов и поиска.</li>
+    </ul>
 
     <h2 id="api_v2">API версия 2</h2>
-    <p>Это современная версия API, рекомендованная для использования.</p>
-    <p>Список команд можно получить также при запросе:</p>
-    <pre>
-curl https://fenst4r.life/api/ai_v2 -d '{"profile":"friendly","message":"help"}' | jq -r .reply
-    </pre>
-    <p>Пример использования нейросети:</p>
+    <p>Современная версия с поддержкой профилей и большинства флагов.</p>
     <pre>
 POST https://fenst4r.life/api/ai_v2
 {
@@ -125,60 +133,66 @@ POST https://fenst4r.life/api/ai_v2
   "model": "jamba-large"
 }
     </pre>
-    <p>В данной версии поддерживаются все актуальные флаги и параметры для точной настройки работы бота.</p>
+    <p>Особенности:</p>
+    <ul>
+      <li>Поддерживает профили и расширенные флаги для точной настройки.</li>
+      <li>Не поддерживает автоматический интернет-поиск.</li>
+    </ul>
 
     <h2 id="api_v3">API версия 3 (новая)</h2>
-    <p>Это самая новая версия API с расширенными возможностями:</p>
-    <ul>
-      <li>Автоматический поиск актуальной информации в интернете при необходимости.</li>
-      <li>Поддержка загрузки пользовательских промптов и профилей.</li>
-      <li>Расширенные флаги и параметры для точной настройки поведения нейросети.</li>
-      <li>Бесплатное использование с современными улучшениями.</li>
-    </ul>
-    <p>Пример запроса к API v3:</p>
+    <p>Самая новая версия с расширенными возможностями и поиском.</p>
     <pre>
 POST https://fenst4r.life/api/ai_v3
 {
   "profile": "friendly",
   "message": "Расскажи последние новости о Python",
-  "search": true,
-  "formatting": true,
-  "model": "jamba-large"
+  "need_search": true,
+  "flags": {
+    "formatting": true,
+    "string": true,
+    "clean": false,
+    "raw": false,
+    "sources": true,
+    "model": "jamba-large"
+  }
 }
     </pre>
-    <p>Пояснения к параметрам:</p>
+    <p>Особенности:</p>
     <ul>
-      <li><code>search</code> — <code>true</code> или <code>false</code>, если <code>true</code>, API дополнительно ищет информацию в интернете для более точного ответа.</li>
-      <li>Все остальные параметры схожи с API v2, но расширены для новых функций.</li>
+      <li>Автоматический поиск информации в интернете (DuckDuckGo).</li>
+      <li>Поддержка загрузки кастомных системных промптов и профилей.</li>
+      <li>Новые флаги, включая <code>sources</code> — для добавления ссылок на источники.</li>
     </ul>
 
     <h2 id="profiles">Профили</h2>
-    <p>Профиль задает стиль общения бота. Вот доступные профили:</p>
+    <p>Профиль задает стиль общения бота. Доступные профили для v2 и v3:</p>
     <ul>
-      <li><strong>formal</strong>: Для официальных и корректных ответов. (+V1, V2, V3)</li>
-      <li><strong>funny</strong>: Для неформальных, шутливых ответов с эмодзи и мемами. (+V1, V2, V3)</li>
-      <li><strong>friendly</strong>: Для дружелюбных и позитивных ответов. (+V1, V2, V3)</li>
-      <li><strong>custom</strong>: Для точного следования указаниям пользователя. (V2, V3)</li>
-      <li><strong>telethon</strong>: Для работы с Telethon (форматы: edit_message, send_message и другие). (V2, V3)</li>
-      <li><strong>code</strong>: Для генерации и переписывания кода. (V2, V3)</li>
+      <li><strong>formal</strong> — официальные и корректные ответы.</li>
+      <li><strong>funny</strong> — шутливые, с эмодзи и мемами.</li>
+      <li><strong>friendly</strong> — дружелюбные и позитивные.</li>
+      <li><strong>custom</strong> — точное следование указаниям пользователя.</li>
+      <li><strong>telethon</strong> — форматы для работы с Telethon (edit_message, send_message и т.д.).</li>
+      <li><strong>code</strong> — генерация и переписывание кода.</li>
+      <li><strong>default</strong> — базовый профиль, если не указан.</li>
     </ul>
 
     <h2 id="flags">Флаги</h2>
-    <p>Флаги позволяют точно настроить поведение бота. Вот доступные флаги:</p>
+    <p>Флаги доступны для API v2 и v3. Значения по умолчанию в скобках.</p>
     <ul>
-      <li><strong>formatting</strong>: <code>true/false</code> — Включить или отключить форматирование текста (по умолчанию <code>true</code>).</li>
-      <li><strong>raw</strong>: <code>true/false</code> — Возвращать сырые данные, не форматируя их (по умолчанию <code>false</code>).</li>
-      <li><strong>string</strong>: <code>true/false</code> — Использовать обычные строки, не разделяя их символами новой строки (\<code>\n\</code>) (по умолчанию <code>true</code>).</li>
-      <li><strong>clean</strong>: <code>true/false</code> — Удалять пустые объекты и массивы из ответа (по умолчанию <code>false</code>).</li>
-      <li><strong>model</strong>: название модели нейросети для использования (по умолчанию <code>jamba-large</code>).</li>
-      <li><strong>search</strong>: <code>true/false</code> — использовать интернет-поиск для актуализации ответа (только для v3).</li>
+      <li><strong>formatting</strong>: <code>true/false</code> — включить markdown-форматирование (<code>true</code>).</li>
+      <li><strong>raw</strong>: <code>true/false</code> — вернуть сырой JSON от модели (<code>false</code>).</li>
+      <li><strong>string</strong>: <code>true/false</code> — возвращать ответ одной строкой без \n (<code>true</code>).</li>
+      <li><strong>clean</strong>: <code>true/false</code> — удалять пустые объекты и массивы (<code>false</code>).</li>
+      <li><strong>model</strong>: <code>название</code> — модель нейросети (по умолчанию <code>jamba-large</code>).</li>
+      <li><strong>need_search</strong>: <code>true/false</code> — активировать интернет-поиск (только v3).</li>
+      <li><strong>sources</strong>: <code>true/false</code> — добавить в ответ ссылки на источники из поиска (только v3).</li>
     </ul>
 
     <h2 id="examples">Примеры</h2>
 
-    <h3>Пример 1: Простой запрос для получения дружелюбного ответа (v2)</h3>
+    <h3>Пример 1: Устаревший API</h3>
     <pre>
-POST https://fenst4r.life/api/ai_v2
+POST https://fenst4r.life/api/ai
 {
   "profile": "friendly",
   "message": "Привет, как дела?"
@@ -191,22 +205,36 @@ POST https://fenst4r.life/api/ai_v2
 }
     </pre>
 
-    <h3>Пример 2: Запрос с использованием поиска в API v3</h3>
+    <h3>Пример 2: API v2 без поиска</h3>
+    <pre>
+POST https://fenst4r.life/api/ai_v2
+{
+  "profile": "formal",
+  "message": "Что такое Telethon?",
+  "formatting": true,
+  "raw": false
+}
+    </pre>
+
+    <h3>Пример 3: API v3 с поиском и источниками</h3>
     <pre>
 POST https://fenst4r.life/api/ai_v3
 {
   "profile": "friendly",
-  "message": "Какие новости о Tesla сегодня?",
-  "search": true
+  "message": "Что нового в мире технологий?",
+  "need_search": true,
+  "flags": {
+    "sources": true,
+    "formatting": true
+  }
 }
     </pre>
-    <p>Ответ будет содержать свежую информацию с интернета, если она доступна.</p>
 
     <h2 id="errors">Обработка ошибок</h2>
-    <p>Если в запросе возникает ошибка, API вернет сообщение с подробным описанием ошибки.</p>
+    <p>В случае ошибки API возвращает JSON с описанием:</p>
     <pre>
 {
-  "error": "Invalid API key"
+  "error": "Описание ошибки"
 }
     </pre>
   </div>
