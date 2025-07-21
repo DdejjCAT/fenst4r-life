@@ -141,7 +141,7 @@ const profiles = {
   friendly: `Ты — дружелюбный помощник, отвечающий просто и понятно. Используй информацию, которую тебе дают. Не упоминай ссылки.`
 };
 
-const API_KEY = 'ТВОЙ_КЛЮЧ_ЗДЕСЬ'; // Замени на свой ключ
+const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Замени на свой ключ
 const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
 exports.handler = async function(event) {
