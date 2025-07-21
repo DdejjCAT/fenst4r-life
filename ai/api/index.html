@@ -79,8 +79,9 @@
     <h2>Содержание</h2>
     <ul>
       <li><a href="#introduction">Введение</a></li>
-      <li><a href="#api_v2">API версия 2</a></li>
       <li><a href="#api_legacy">API (устаревшее)</a></li>
+      <li><a href="#api_v2">API версия 2</a></li>
+      <li><a href="#api_v3">API версия 3 (новая)</a></li>
       <li><a href="#profiles">Профили</a></li>
       <li><a href="#flags">Флаги</a></li>
       <li><a href="#examples">Примеры</a></li>
@@ -91,8 +92,20 @@
   <div class="content markdown-body">
     <h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
 
-    <p>Этот документ описывает использование двух версий API для генерации ответов. Используйте эндпоинты для выполнения запросов и получения ответов. Мы предлагаем подробную инструкцию для работы с API.</p>
-    
+    <p>Этот документ описывает использование трёх версий API для генерации ответов. Используйте эндпоинты для выполнения запросов и получения ответов. Ниже приведены подробные инструкции для каждой версии.</p>
+
+    <h2 id="api_legacy">API (устаревшее)</h2>
+    <p>Это устаревшая версия API. Мы рекомендуем использовать более новые версии, но если нужно, вы можете использовать этот эндпоинт.</p>
+    <p>Устаревший эндпоинт не содержит новых флагов и профилей.</p>
+    <pre>
+POST https://fenst4r.life/api/ai
+{
+  "profile": "friendly",
+  "message": "Как настроить Telethon?",
+  "model": "jamba-large"
+}
+    </pre>
+
     <h2 id="api_v2">API версия 2</h2>
     <p>Это современная версия API, рекомендованная для использования.</p>
     <p>Список команд можно получить также при запросе:</p>
@@ -114,44 +127,56 @@ POST https://fenst4r.life/api/ai_v2
     </pre>
     <p>В данной версии поддерживаются все актуальные флаги и параметры для точной настройки работы бота.</p>
 
-    <h2 id="api_legacy">API (устаревшее)</h2>
-    <p>Это устаревшая версия API. Мы рекомендуем использовать только версию 2, но если нужно, вы можете использовать этот эндпоинт.</p>
-    <p>Устаревший эндпоинт не содержит новых флагов и профилей. Доступные обозначены (+V1)</p>
+    <h2 id="api_v3">API версия 3 (новая)</h2>
+    <p>Это самая новая версия API с расширенными возможностями:</p>
+    <ul>
+      <li>Автоматический поиск актуальной информации в интернете при необходимости.</li>
+      <li>Поддержка загрузки пользовательских промптов и профилей.</li>
+      <li>Расширенные флаги и параметры для точной настройки поведения нейросети.</li>
+      <li>Бесплатное использование с современными улучшениями.</li>
+    </ul>
+    <p>Пример запроса к API v3:</p>
     <pre>
-POST https://fenst4r.life/api/ai
+POST https://fenst4r.life/api/ai_v3
 {
   "profile": "friendly",
-  "message": "Как настроить Telethon?",
+  "message": "Расскажи последние новости о Python",
+  "search": true,
+  "formatting": true,
   "model": "jamba-large"
 }
     </pre>
+    <p>Пояснения к параметрам:</p>
+    <ul>
+      <li><code>search</code> — <code>true</code> или <code>false</code>, если <code>true</code>, API дополнительно ищет информацию в интернете для более точного ответа.</li>
+      <li>Все остальные параметры схожи с API v2, но расширены для новых функций.</li>
+    </ul>
 
     <h2 id="profiles">Профили</h2>
     <p>Профиль задает стиль общения бота. Вот доступные профили:</p>
     <ul>
-      <li><strong>formal</strong>: Для официальных и корректных ответов.</li> <p>(+V1)</p>
-      <li><strong>funny</strong>: Для неформальных, шутливых ответов с эмодзи и мемами.</li> <p>(+V1)</p>
-      <li><strong>friendly</strong>: Для дружелюбных и позитивных ответов.</li> <p>(+V1)</p>
-      <li><strong>custom</strong>: Для точного следования указаниям пользователя.</li>
-      <li><strong>telethon</strong>: Для работы с Telethon (форматы: edit_message, send_message и другие).</li>
-      <li><strong>code</strong>: Для генерации и переписывания кода.</li>
+      <li><strong>formal</strong>: Для официальных и корректных ответов. (+V1, V2, V3)</li>
+      <li><strong>funny</strong>: Для неформальных, шутливых ответов с эмодзи и мемами. (+V1, V2, V3)</li>
+      <li><strong>friendly</strong>: Для дружелюбных и позитивных ответов. (+V1, V2, V3)</li>
+      <li><strong>custom</strong>: Для точного следования указаниям пользователя. (V2, V3)</li>
+      <li><strong>telethon</strong>: Для работы с Telethon (форматы: edit_message, send_message и другие). (V2, V3)</li>
+      <li><strong>code</strong>: Для генерации и переписывания кода. (V2, V3)</li>
     </ul>
-    
 
     <h2 id="flags">Флаги</h2>
     <p>Флаги позволяют точно настроить поведение бота. Вот доступные флаги:</p>
     <ul>
-      <li><strong>formatting</strong>: `true/false` — Включить или отключить форматирование текста (по умолчанию `true`).</li>
-      <li><strong>raw</strong>: `true/false` — Возвращать сырые данные, не форматируя их (по умолчанию `false`).</li>
-      <li><strong>string</strong>: `true/false` — Использовать обычные строки, не разделяя их символами новой строки (`\n`) (по умолчанию `true`).</li>
-      <li><strong>clean</strong>: `true/false` — Удалять пустые объекты и массивы из ответа (по умолчанию `false`).</li>
-      <li><strong>model</strong>: `название` - Название модели нейросети для использования (по умолчанию `jamba-large`).</li> <p>(+V1)</p>
+      <li><strong>formatting</strong>: <code>true/false</code> — Включить или отключить форматирование текста (по умолчанию <code>true</code>).</li>
+      <li><strong>raw</strong>: <code>true/false</code> — Возвращать сырые данные, не форматируя их (по умолчанию <code>false</code>).</li>
+      <li><strong>string</strong>: <code>true/false</code> — Использовать обычные строки, не разделяя их символами новой строки (\<code>\n\</code>) (по умолчанию <code>true</code>).</li>
+      <li><strong>clean</strong>: <code>true/false</code> — Удалять пустые объекты и массивы из ответа (по умолчанию <code>false</code>).</li>
+      <li><strong>model</strong>: название модели нейросети для использования (по умолчанию <code>jamba-large</code>).</li>
+      <li><strong>search</strong>: <code>true/false</code> — использовать интернет-поиск для актуализации ответа (только для v3).</li>
     </ul>
 
     <h2 id="examples">Примеры</h2>
-    <p>Примеры запросов и ответов:</p>
 
-    <h3>Пример 1: Простой запрос для получения дружелюбного ответа</h3>
+    <h3>Пример 1: Простой запрос для получения дружелюбного ответа (v2)</h3>
     <pre>
 POST https://fenst4r.life/api/ai_v2
 {
@@ -166,67 +191,17 @@ POST https://fenst4r.life/api/ai_v2
 }
     </pre>
 
-    <h3>Пример 2: Запрос с флагом для отключения форматирования</h3>
+    <h3>Пример 2: Запрос с использованием поиска в API v3</h3>
     <pre>
-POST https://fenst4r.life/api/ai_v2
+POST https://fenst4r.life/api/ai_v3
 {
   "profile": "friendly",
-  "message": "Как подключить API?",
-  "formatting": false
+  "message": "Какие новости о Tesla сегодня?",
+  "search": true
 }
     </pre>
-    <p>Ответ:</p>
-    <pre>
-{
-  "reply": "Для подключения API нужно создать ключ и использовать его для аутентификации."
-}
-    </pre>
+    <p>Ответ будет содержать свежую информацию с интернета, если она доступна.</p>
 
-    <h3>Пример 3: Запрос с флагом для возврата сырого ответа</h3>
-    <pre>
-POST https://fenst4r.life/api/ai_v2
-{
-  "profile": "code",
-  "message": "Напиши код для отправки сообщения через Telethon",
-  "raw": true
-}
-    </pre>
-    <p>Ответ:</p>
-    <pre>
-{
-  "raw_response": {
-    "choices": [
-      {
-        "message": {
-          "content": "from telethon import TelegramClient\n\napi_id = 'your_api_id'\napi_hash = 'your_api_hash'\nphone_number = 'your_phone_number'\n\nclient = TelegramClient('session_name', api_id, api_hash)\n\nasync def send_message():\n    await client.start()\n    await client.send_message('username', 'Привет!')\n\nclient.loop.run_until_complete(send_message())"
-        }
-      }
-    ]
-  }
-}
-    </pre>
-
-    <h3>Пример 4: Запрос от Windows</h3>
-    <pre>
-curl https://fenst4r.life/api/ai_v2 ^
-  -H "Content-Type: application/json" ^
-  -d "{\"profile\":\"friendly\",\"message\":\"Напиши код для отправки сообщения через Telethon\"}"
-    </pre>
-    <p>Ответ:</p>
-    <pre>
-{
-  "raw_response": {
-    "choices": [
-      {
-        "message": {
-          "content": "from telethon import TelegramClient\n\napi_id = 'your_api_id'\napi_hash = 'your_api_hash'\nphone_number = 'your_phone_number'\n\nclient = TelegramClient('session_name', api_id, api_hash)\n\nasync def send_message():\n    await client.start()\n    await client.send_message('username', 'Привет!')\n\nclient.loop.run_until_complete(send_message())"
-        }
-      }
-    ]
-  }
-}
-    </pre>
-    
     <h2 id="errors">Обработка ошибок</h2>
     <p>Если в запросе возникает ошибка, API вернет сообщение с подробным описанием ошибки.</p>
     <pre>
