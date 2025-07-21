@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Добавить промпт</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; }
+    input, textarea { width: 100%; padding: 8px; margin: 8px 0; }
+    button { padding: 10px 20px; }
+  </style>
+</head>
+<body>
+  <h1>🧠 Добавление промпта</h1>
+  <form id="form">
+    <input name="key" placeholder="Ключ (например: code)" required />
+    <textarea name="prompt" placeholder="Текст промпта" required rows="6"></textarea>
+    <input name="password" type="password" placeholder="Пароль" required />
+    <button>Сохранить</button>
+  </form>
+  <p id="status"></p>
+  <script>
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const res = await fetch('/.netlify/functions/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const json = await res.json();
+      status.textContent = json.success ? '✅ Промпт сохранён!' : '❌ ' + (json.error || 'Ошибка');
+    };
+  </script>
+</body>
+</html>
