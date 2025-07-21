@@ -1,68 +1,85 @@
-const fetch = require('node-fetch');
-const fs = require('fs');
-const path = require('path');
-
-const PROMPTS_PATH = path.resolve(__dirname, '..', 'prompts.json');
+const https = require('https');
+const http = require('http');
+const urlModule = require('url');
+const fetch = require('node-fetch'); // для вызова AI21 API
 
 const AVAILABLE_FLAGS = {
-  formatting: { type: 'boolean', default: true, description: 'Включить или отключить форматирование текста.' },
-  raw: { type: 'boolean', default: false, description: 'Возвращать сырые данные без форматирования.' },
-  string: { type: 'boolean', default: true, description: 'Использовать строки без символов новой строки.' },
-  clean: { type: 'boolean', default: false, description: 'Удалять пустые объекты и массивы из ответа.' },
-  model: { type: 'string', default: 'jamba-large', description: 'Название модели нейросети для использования.' },
-  sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
+  formatting: { type: 'boolean', default: true },
+  raw: { type: 'boolean', default: false },
+  string: { type: 'boolean', default: true },
+  clean: { type: 'boolean', default: false },
+  model: { type: 'string', default: 'jamba-large' },
+  sources: { type: 'boolean', default: true },
 };
 
-// Поиск DuckDuckGo с возвратом текстов и ссылок
-async function duckDuckGoSearch(query) {
-  const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1`;
-
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`DuckDuckGo search failed: ${res.status}`);
-
-  const json = await res.json();
-
-  let results = [];
-  let urls = [];
-
-  function addResult(text, url) {
-    if (text && results.length < 3) {
-      results.push(text.trim());
-      if (url) urls.push(url);
+const sources = [
+  {
+    name: 'Lenta.ru',
+    url: q => `https://lenta.ru/search/?query=${encodeURIComponent(q)}`,
+    parser: html => {
+      const matches = [...html.matchAll(/<a[^>]+href="([^"]+)"[^>]*class="card-full-news__title"[^>]*>(.*?)<\/a>/g)];
+      return matches.map(m => ({ title: m[2].replace(/<[^>]+>/g, ''), link: 'https://lenta.ru' + m[1] }));
+    }
+  },
+  {
+    name: 'Google News',
+    url: q => `https://www.google.com/search?q=${encodeURIComponent(q)}&tbm=nws`,
+    parser: html => {
+      const matches = [...html.matchAll(/<a href="\/url\?q=([^&]+)&amp/gi)];
+      return matches.map(m => ({ title: 'Google result', link: decodeURIComponent(m[1]) }));
+    }
+  },
+  {
+    name: 'Nitter Mirror',
+    url: q => `https://nitter.tiekoetter.com/search?f=tweets&q=${encodeURIComponent(q)}&since=&until=&near=`,
+    parser: html => {
+      const matches = [...html.matchAll(/<a href="(\/[^"]+)" class="tweet-link">/g)];
+      return matches.map(m => ({ title: 'Tweet', link: 'https://nitter.tiekoetter.com' + m[1] }));
+    }
+  },
+  {
+    name: 'Yandex News',
+    url: q => `https://news.yandex.ru/yandsearch?text=${encodeURIComponent(q)}`,
+    parser: html => {
+      const matches = [...html.matchAll(/<a[^>]+href="(https:\/\/[^\"]+?)"[^>]*>(.*?)<\/a>/g)];
+      return matches.map(m => ({ title: m[2].replace(/<[^>]+>/g, ''), link: m[1] }));
+    }
+  },
+  {
+    name: 'Bing News (HTML)',
+    url: q => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}`,
+    parser: html => {
+      const matches = [...html.matchAll(/<a href="(https?:\/\/www\.bing\.com\/[^\"]+?)"[^>]*>(.*?)<\/a>/g)];
+      return matches.map(m => ({ title: m[2].replace(/<[^>]+>/g, ''), link: m[1] }));
     }
   }
+];
 
-  if (json.AbstractText) {
-    addResult(json.AbstractText, json.AbstractURL);
-  }
-
-  if (json.RelatedTopics && json.RelatedTopics.length) {
-    for (const topic of json.RelatedTopics) {
-      if (topic.Text) {
-        addResult(topic.Text, topic.FirstURL);
-      } else if (topic.Topics) {
-        for (const sub of topic.Topics) {
-          addResult(sub.Text, sub.FirstURL);
-        }
+function fetchUrl(url, maxRedirects = 5, timeout = 10000) {
+  return new Promise((resolve, reject) => {
+    const lib = url.startsWith('https') ? https : http;
+    const req = lib.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout }, res => {
+      if ([301, 302].includes(res.statusCode) && res.headers.location && maxRedirects > 0) {
+        return resolve(fetchUrl(urlModule.resolve(url, res.headers.location), maxRedirects - 1, timeout));
+      } else if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error('Status: ' + res.statusCode));
       }
-      if (results.length >= 3) break;
-    }
-  }
-
-  return { text: results.join('\n'), urls };
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => resolve(data));
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new Error('Timeout'));
+    });
+    req.on('error', reject);
+  });
 }
 
-function stripMarkdown(text) {
+function stripTags(text) {
   if (!text) return text;
-  return text
-    .replace(/(\*\*|__)(.*?)\1/g, '$2')
-    .replace(/(\*|_)(.*?)\1/g, '$2')
-    .replace(/~~(.*?)~~/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/<\/?[^>]+(>|$)/g, '')
-    .trim();
+  return text.replace(/<\/?[^>]+(>|$)/g, '');
 }
 
 function cleanEmptyObjects(str) {
@@ -91,66 +108,7 @@ function processFlags(inputFlags) {
   return flags;
 }
 
-exports.handler = async function(event) {
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      body: JSON.stringify({ error: 'Only POST requests allowed' }),
-    };
-  }
-
-  let body = {};
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, body: 'Invalid JSON' };
-  }
-
-  const {
-    message = 'Привет',
-    profile = 'friendly',
-    need_search = false,
-    customSystem,
-  } = body;
-
-  const flags = processFlags(body.flags);
-  const model = flags.model;
-
-  if (message.toLowerCase() === 'help') {
-    // Вернём инструкцию по профилям и флагам
-    const helpMessage = `
-Инструкция по настройке и использованию бота:
-
-1. Как выбрать модель:
-   Укажи параметр model в запросе, чтобы выбрать нужную модель для генерации. Пример: "jamba-large".
-   
-2. Как выбрать профиль (промт):
-   Примеры:
-   - 'telethon' — для работы с Telethon.
-   - 'code' — для генерации, переписывания и эмуляции кода.
-   - 'formal' — для официальных ответов.
-   - 'friendly' — для дружелюбных и позитивных ответов.
-   - 'custom' — для точного следования указаниям пользователя.
-
-3. Как отправить запрос:
-   Пример:
-   { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
-
-4. Флаги:
-   - 'formatting': true/false — Включить или отключить форматирование текста.
-   - 'raw': true/false — Возвращать сырые данные.
-   - 'string': true/false — Использовать обычные строки без \n.
-   - 'clean': true/false — Удалять пустые объекты и массивы из ответа.
-
-Для получения этой инструкции снова, отправь 'help'.
-    `;
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ reply: helpMessage.trim() }),
-    };
-  }
-
+// Профили с промтами
   // Профили с промтами из твоего примера
   const profiles = {
     code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
@@ -318,49 +276,118 @@ action: {type: open_url, url: https://youtube.com}
     funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками.`
   };
 
-  // При need_search=true — делаем поиск и даём ответы строго по результатам поиска
-  if (need_search) {
-    try {
-      const searchResult = await duckDuckGoSearch(message);
-      let answerText = searchResult.text || 'По запросу ничего не найдено.';
-      if (flags.sources && searchResult.urls.length) {
-        answerText += '\n\nИсточники:\n' + searchResult.urls.map(u => u).join('\n');
-      }
-      if (!flags.formatting) {
-        answerText = stripMarkdown(answerText);
-      }
-      if (flags.string) {
-        answerText = answerText.replace(/\n+/g, ' ');
-      }
-      if (flags.clean) {
-        answerText = cleanEmptyObjects(answerText);
-      }
-
-      return {
-        statusCode: 200,
-        body: JSON.stringify({ reply: answerText }),
-      };
-    } catch (e) {
-      return {
-        statusCode: 500,
-        body: JSON.stringify({ error: 'Ошибка при поиске: ' + e.message }),
-      };
-    }
+exports.handler = async function(event) {
+  if (event.httpMethod !== 'POST') {
+    return {
+      statusCode: 405,
+      body: JSON.stringify({ error: 'Only POST requests allowed' }),
+    };
   }
 
-  // Иначе используем нейросеть AI21 с выбранным профилем или кастомным системным промтом
-  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';  // Твой ключ AI21 Studio
+  let body = {};
+  try {
+    body = JSON.parse(event.body || '{}');
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
+  }
+
+  const {
+    message = '',
+    profile = 'friendly',
+    need_search = false,
+    customSystem,
+    flags: inputFlags,
+  } = body;
+
+  const flags = processFlags(inputFlags);
+
+  if (!message.trim()) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: 'Missing message' }),
+    };
+  }
+
+  // Если нужно — ищем сразу по источникам с парсингом
+  if (need_search) {
+    const query = message.trim();
+    const allResults = [];
+
+    for (const source of sources) {
+      try {
+        const html = await fetchUrl(source.url(query));
+        const parsed = source.parser(html).slice(0, 3);
+        allResults.push({ source: source.name, results: parsed });
+      } catch (e) {
+        allResults.push({ source: source.name, error: e.message });
+      }
+    }
+
+    // Формируем текстовый ответ
+    let replyText = `Результаты поиска по запросу: "${query}"\n\n`;
+
+    for (const res of allResults) {
+      replyText += `Источник: ${res.source}\n`;
+      if (res.error) {
+        replyText += `Ошибка: ${res.error}\n\n`;
+        continue;
+      }
+      if (!res.results || res.results.length === 0) {
+        replyText += `Ничего не найдено.\n\n`;
+        continue;
+      }
+      for (const item of res.results) {
+        if (flags.formatting) {
+          replyText += `- ${item.title}`;
+          if (flags.sources && item.link) {
+            replyText += ` [${item.link}]`;
+          }
+          replyText += `\n`;
+        } else {
+          replyText += `${item.title} ${flags.sources && item.link ? item.link : ''}\n`;
+        }
+      }
+      replyText += '\n';
+    }
+
+    if (flags.raw) {
+      return {
+        statusCode: 200,
+        body: JSON.stringify({ raw: allResults }),
+      };
+    }
+
+    if (!flags.formatting) {
+      replyText = stripTags(replyText);
+    }
+
+    if (flags.string) {
+      replyText = replyText.replace(/\n+/g, ' ');
+    }
+
+    if (flags.clean) {
+      replyText = cleanEmptyObjects(replyText);
+    }
+
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ reply: replyText.trim() }),
+    };
+  }
+
+  // Иначе вызываем нейросеть AI21
+  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // Заменить на свой ключ
   const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
   const systemPrompt = customSystem ? customSystem : (profiles[profile] || profiles['friendly']);
 
   const payload = {
-    model: model,
+    model: flags.model,
     maxTokens: 1000,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: message }
-    ]
+    ],
   };
 
   try {
@@ -386,7 +413,7 @@ action: {type: open_url, url: https://youtube.com}
     let replyText = data.choices?.[0]?.message?.content || '❌ Нет ответа от модели';
 
     if (!flags.formatting) {
-      replyText = stripMarkdown(replyText);
+      replyText = stripTags(replyText);
     }
     if (flags.string) {
       replyText = replyText.replace(/\n+/g, ' ');
