@@ -13,43 +13,67 @@ const AVAILABLE_FLAGS = {
   sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
 };
 
-// Поиск DuckDuckGo с возвратом текстов и ссылок
-async function duckDuckGoSearch(query) {
-  const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1`;
-
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`DuckDuckGo search failed: ${res.status}`);
-
-  const json = await res.json();
-
-  let results = [];
-  let urls = [];
-
-  function addResult(text, url) {
-    if (text && results.length < 3) {
-      results.push(text.trim());
-      if (url) urls.push(url);
-    }
+async function InternetSearch(query) {
+  // Парсер RSS Хабра
+  async function parseHabr() {
+    try {
+      const feed = await rssParser.parseURL('https://habr.com/ru/rss/all/all/');
+      return feed.items
+        .filter(item => item.title.toLowerCase().includes(query.toLowerCase()))
+        .slice(0, 3)
+        .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
+    } catch { return []; }
   }
 
-  if (json.AbstractText) {
-    addResult(json.AbstractText, json.AbstractURL);
+  // Парсер RSS Lenta
+  async function parseLenta() {
+    try {
+      const feed = await rssParser.parseURL('https://lenta.ru/rss/news');
+      return feed.items
+        .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
+        .slice(0, 3)
+        .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
+    } catch { return []; }
   }
 
-  if (json.RelatedTopics && json.RelatedTopics.length) {
-    for (const topic of json.RelatedTopics) {
-      if (topic.Text) {
-        addResult(topic.Text, topic.FirstURL);
-      } else if (topic.Topics) {
-        for (const sub of topic.Topics) {
-          addResult(sub.Text, sub.FirstURL);
-        }
-      }
-      if (results.length >= 3) break;
-    }
+  // Парсер HTML RIA
+  async function parseRia() {
+    try {
+      const url = `https://ria.ru/search/?query=${encodeURIComponent(query)}&search_type=all`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (!res.ok) return [];
+      const html = await res.text();
+      const $ = cheerio.load(html);
+      const results = [];
+      $('.list-item').each((_, el) => {
+        if (results.length >= 3) return false;
+        const title = $(el).find('.list-item__title').text().trim();
+        const link = $(el).find('a.list-item__title').attr('href');
+        const snippet = $(el).find('.list-item__text').text().trim();
+        if (title.toLowerCase().includes(query.toLowerCase())) results.push({ title, link, snippet });
+      });
+      return results;
+    } catch { return []; }
   }
 
-  return { text: results.join('\n'), urls };
+  // Собираем результаты с сайтов
+  const sources = [parseHabr(), parseLenta(), parseRia()];
+  let results = (await Promise.all(sources)).flat();
+
+  // Уникализируем по ссылке
+  const seen = new Set();
+  results = results.filter(r => {
+    if (seen.has(r.link)) return false;
+    seen.add(r.link);
+    return true;
+  });
+
+  // Формируем итоговый текст и ссылки (до 5)
+  const top = results.slice(0, 5);
+  const text = top.map(n => `${n.title}\n${n.snippet}\n${n.link}`).join('\n\n');
+  const urls = top.map(n => n.link);
+
+  return { text, urls };
 }
 
 function stripMarkdown(text) {
@@ -321,7 +345,7 @@ action: {type: open_url, url: https://youtube.com}
   // При need_search=true — делаем поиск и даём ответы строго по результатам поиска
   if (need_search) {
     try {
-      const searchResult = await duckDuckGoSearch(message);
+      const searchResult = await InternetSearch(message);
       let answerText = searchResult.text || 'По запросу ничего не найдено.';
       if (flags.sources && searchResult.urls.length) {
         answerText += '\n\nИсточники:\n' + searchResult.urls.map(u => u).join('\n');
