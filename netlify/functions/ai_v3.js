@@ -326,8 +326,10 @@ exports.handler = async function(event) {
     ? customSystem
     : (profiles[profile] || profiles['friendly']);
   
-  const systemPrompt = `Сегодняшняя дата: ${currentDate}\n\n` + systemPromptBase;
-
+  const systemPrompt = `Сегодняшняя дата: ${currentDate}.
+  Ты НЕ должен упоминать свою базу знаний. Отвечай ТОЛЬКО на основе данных, полученных от поиска (если они есть).
+  Если данных нет — отвечай кратко, не упоминай ограничения модели.\n\n` + basePrompt;
+  
   try {
     let searchResults = '';
     if (need_search) {
