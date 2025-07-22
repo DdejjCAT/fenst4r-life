@@ -315,14 +315,14 @@ exports.handler = async function(event) {
       body: JSON.stringify({ reply: 'pong' }),
     };
   }
-
+  
   const currentDate = new Date().toLocaleDateString('ru-RU', {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
-  }); // например: 22 июля 2025
+  }); // "22 июля 2025"
   
-  const systemPromptBase = customSystem
+  const basePrompt = customSystem
     ? customSystem
     : (profiles[profile] || profiles['friendly']);
   
