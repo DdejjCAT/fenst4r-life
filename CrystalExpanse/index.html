@@ -286,6 +286,77 @@
         justify-content: center;
       }
     }
+
+    /* Чат с NEIROST4R */
+    .chat-widget {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 320px;
+      max-height: 500px;
+      display: flex;
+      flex-direction: column;
+      background: #e1f5fe;
+      border: 2px solid #81d4fa;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      font-family: 'Roboto Slab', serif;
+      z-index: 9999;
+    }
+
+    .chat-header {
+      background: #0288d1;
+      color: white;
+      padding: 12px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .chat-messages {
+      flex-grow: 1;
+      padding: 10px;
+      overflow-y: auto;
+      font-size: 0.95rem;
+    }
+
+    .chat-messages .msg {
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+
+    .chat-messages .user {
+      text-align: right;
+      color: #01579b;
+    }
+
+    .chat-messages .bot {
+      text-align: left;
+      color: #004d40;
+    }
+
+    #chatForm {
+      display: flex;
+      border-top: 1px solid #b3e5fc;
+    }
+
+    #chatInput {
+      flex-grow: 1;
+      padding: 10px;
+      border: none;
+      font-size: 1rem;
+      outline: none;
+      background: #f1faff;
+    }
+
+    #chatForm button {
+      background: #0288d1;
+      color: white;
+      border: none;
+      padding: 0 16px;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
   </style>
 </head>
 <body>
@@ -329,6 +400,16 @@
         <div class="quote" id="modalQuote"></div>
       </div>
     </div>
+  </div>
+
+  <!-- Чат с NEIROST4R -->
+  <div class="chat-widget" id="chatWidget" role="region" aria-label="Чат с техподдержкой NEIROST4R">
+    <div class="chat-header">Чат с NEIROST4R</div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <form id="chatForm">
+      <input type="text" id="chatInput" placeholder="Задай вопрос..." autocomplete="off" required />
+      <button type="submit" aria-label="Отправить сообщение">➤</button>
+    </form>
   </div>
 
   <script>
@@ -415,6 +496,42 @@
         modalOverlay.setAttribute('aria-hidden', 'true');
       }
     });
-  </script>
-</body>
-</html>
+
+
+    // Чат NEIROST4R
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const chatMessages = document.getElementById('chatMessages');
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userMessage = chatInput.value.trim();
+      if (!userMessage) return;
+
+      appendMessage(userMessage, 'user');
+      chatInput.value = '';
+
+      appendMessage('⏳ Думаю...', 'bot');
+
+      try {
+        const res = await fetch('https://fenst4r.life/api/ai_v3', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            profile: 'play',
+            message: userMessage,
+            need_search: true,
+            flags: {
+              formatting: true,
+              string: true,
+              clean: false,
+              raw: false,
+              model: 'jamba-large'
+            }
+          })
+        });
+
+        const data = await res.json();
+        chatMessages.lastChild.textContent = data.reply || '❌ Нет ответа';
+      } catch (err) {
+        chatMessages.lastChild.textContent = '⚠
