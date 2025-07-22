@@ -60,24 +60,16 @@ async function parseLenta(query) {
 
 async function parseRia(query) {
   try {
-    const url = `https://ria.ru/search/?query=${encodeURIComponent(query)}&search_type=all`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!res.ok) return [];
-    const html = await res.text();
-    const $ = cheerio.load(html);
-    const results = [];
-    $('.list-item').each((_, el) => {
-      if (results.length >= 3) return false;
-      const title = $(el).find('.list-item__title').text().trim();
-      const link = $(el).find('a.list-item__title').attr('href');
-      const snippet = $(el).find('.list-item__text').text().trim();
-      if (title.toLowerCase().includes(query.toLowerCase())) results.push({ title, link, snippet });
-    });
-    return results;
+    const feed = await rssParser.parseURL('https://ria.ru/export/rss2/archive/index.xml');
+    return feed.items
+      .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
+      .slice(0, 3)
+      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
   } catch {
     return [];
   }
 }
+
 
 async function InternetSearch(query) {
   const [habr, lenta, ria] = await Promise.all([
@@ -125,7 +117,6 @@ function cleanEmptyObjects(str) {
 }
 
 // Профили (system prompts)
-
 const profiles = {
   code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
 {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений. 
@@ -325,9 +316,17 @@ exports.handler = async function(event) {
     };
   }
 
-  const systemPrompt = customSystem
+  const currentDate = new Date().toLocaleDateString('ru-RU', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }); // например: 22 июля 2025
+  
+  const systemPromptBase = customSystem
     ? customSystem
     : (profiles[profile] || profiles['friendly']);
+  
+  const systemPrompt = `Сегодняшняя дата: ${currentDate}\n\n` + systemPromptBase;
 
   try {
     let searchResults = '';
