@@ -396,20 +396,19 @@ exports.handler = async function(event) {
         answer = cleanEmptyObjects(answer);
       }
     }
-
-      if (flags.sources && searchResults) {
-        // Ищем все ссылки в searchResults
-        const links = [];
-        const regex = /https?:\/\/[^\s]+/g;
-        let match;
-        while ((match = regex.exec(searchResults)) !== null) {
-          links.push(match[0]);
-        }
-        if (links.length) {
-          answer += '\n\nИсточники:\n' + [...new Set(links)].join('\n');
-        }
+    
+      if (flags.sources) {
+        // Добавляем в systemPrompt или user-сообщение
+        messages.push({
+          role: 'user',
+          content: message + '\nПожалуйста, обязательно добавь в ответ список источников и ссылок на информацию.'
+        });
+      } else {
+        messages.push({
+          role: 'user',
+          content: message
+        });
       }
-
 
     return {
       statusCode: 200,
