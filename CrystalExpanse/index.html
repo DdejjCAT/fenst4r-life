@@ -542,14 +542,11 @@
       chatMessages.scrollTop = chatMessages.scrollHeight;
     });
 
-  function appendMessage(text, type) {
+  function appendMessage(text, type, isHTML = false) {
     const div = document.createElement('div');
     div.className = `msg ${type}`;
-    if(type === 'bot') {
-      div.innerHTML = marked.parse(text);
-    } else {
-      div.textContent = text;
-    }  
+    if (isHTML) div.innerHTML = text;
+    else div.textContent = text;
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
