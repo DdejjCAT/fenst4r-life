@@ -175,9 +175,11 @@ exports.handler = async function(event) {
         body: JSON.stringify({
           model: flags.model,
           maxTokens: 50,
-          messages: [
-            { role: 'system', content: 'Ты — помощник, который преобразует пользовательский запрос в короткий, точный поисковый запрос.' },
-            { role: 'user', content: message },
+          messages = [
+            { role: 'system', content: systemPrompt + '\nОтвечай строго на основе полученных данных от ассистента.' },
+            { role: 'assistant', content: `Данные для ответа:\n${searchResults}` },
+            { role: 'user', content: message + '\nНачни ответ с фразы "Вот это самая актуальная информация:"' }
+            ];
           ],
         }),
       });
