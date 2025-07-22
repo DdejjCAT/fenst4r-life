@@ -318,7 +318,7 @@ exports.handler = async function(event) {
   
   const currentDate = new Date().toLocaleDateString('ru-RU', {
     year: 'numeric',
-    month: 'long',
+    month: 'long',+
     day: 'numeric'
   }); // "22 июля 2025"
   
@@ -328,7 +328,7 @@ exports.handler = async function(event) {
   
   const systemPrompt = `Сегодняшняя дата: ${currentDate}.
   Отвечай строго по фактам из предоставленной информации.
-  Если нужно — добавляй список источников в конце ответа.
+  Добавляй список источников в конце ответа.
   ${basePrompt}`;
 
   
