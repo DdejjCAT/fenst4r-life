@@ -350,14 +350,10 @@ exports.handler = async function(event) {
       });
       messages.push({
         role: 'user',
-        content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"`
-      });
-    } else {
-      messages.push({
-        role: 'user',
-        content: message
+        content: `${message}\nИспользуй только эти данные. Не ссылайся на старую информацию.`
       });
     }
+
 
     const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
       method: 'POST',
