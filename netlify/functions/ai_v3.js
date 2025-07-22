@@ -318,7 +318,7 @@ exports.handler = async function(event) {
   
   const currentDate = new Date().toLocaleDateString('ru-RU', {
     year: 'numeric',
-    month: 'long',+
+    month: 'long',
     day: 'numeric'
   }); // "22 июля 2025"
   
