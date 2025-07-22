@@ -541,12 +541,29 @@
       }
       chatMessages.scrollTop = chatMessages.scrollHeight;
     });
+    
+  function markdownToHtml(text) {
+    if (!text) return '';
+  
+    return text
+      // Многострочный код
+      .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+      // Горизонтальная линия (--- или *** на отдельной строке)
+      .replace(/^\s*(---|\*\*\*)\s*$/gm, '<hr>')
+      // Заголовки ### Header
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      // Жирный текст
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      // Курсив
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      // Переводы строк
+      .replace(/\n/g, '<br>');
+  }
 
   function appendMessage(text, type, isHTML = false) {
     const div = document.createElement('div');
     div.className = `msg ${type}`;
-    if (isHTML) div.innerHTML = text;
-    else div.textContent = text;
+    div.innerHTML = isHTML ? text : markdownToHtml(text);
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
