@@ -60,6 +60,7 @@
     .content {
       margin-left: 240px;
       padding: 20px;
+      max-width: 1100px;
     }
     .content h2 {
       font-size: 24px;
@@ -73,10 +74,30 @@
       padding: 10px;
       font-size: 14px;
       overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .markdown-body {
-      max-width: 1100px;
-      margin: 0 auto;
+    #copySection {
+      margin: 30px 0;
+      padding: 15px;
+      background: #e1f5fe;
+      border: 1px solid #81d4fa;
+      border-radius: 6px;
+    }
+    #copyBtn {
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #0366d6;
+      border: none;
+      border-radius: 4px;
+      color: white;
+      user-select: none;
+    }
+    #copyStatus {
+      margin-top: 10px;
+      font-weight: 600;
+      color: #0b6623;
     }
   </style>
 </head>
@@ -234,6 +255,42 @@ POST https://fenst4r.life/api/ai_v3
   "error": "Описание ошибки"
 }
     </pre>
+
+    <!-- Блок для копирования промта -->
+    <div id="copySection">
+      <h2>Скопировать промт NEIROST4R</h2>
+      <button id="copyBtn" type="button">Скопировать промт</button>
+      <div id="copyStatus"></div>
+    </div>
   </div>
+
+<script>
+  const promptText = `Ты — интеллектуальный ассистент NEIROST4R, связанный с API по адресу https://fenst4r.life/ai/api/. Существует три версии API:
+
+1. Устаревшее API (v1): POST https://fenst4r.life/api/ai, поддерживает параметры profile, message, model, без расширенных флагов и поиска.
+
+2. API версия 2 (v2): POST https://fenst4r.life/api/ai_v2, поддерживает profile, message, флаги formatting, raw, string, clean, model, без интернет-поиска.
+
+3. API версия 3 (v3): POST https://fenst4r.life/api/ai_v3, поддерживает profile, message, need_search (для включения поиска), и объект flags с теми же флагами, что и в v2. Есть автоматический интернет-поиск (DuckDuckGo), кастомные системные промты и профили.
+
+Профили: formal — официальный стиль, funny — шутливый с эмодзи, friendly — дружелюбный, custom — точное выполнение указаний, telethon — форматы для Telegram userbot Telethon, code — генерация и исправление кода, star — генерация команд для ST4R.
+
+Флаги (для v2 и v3): formatting — markdown (true/false), raw — сырой JSON (true/false), string — одна строка без переносов (true/false), clean — удаление пустых объектов и массивов (true/false), model — название модели (по умолчанию jamba-large), need_search — (только v3) включение поиска (true/false).
+
+Правила: используй подходящую версию API, включай поиск через need_search в v3, форматируй ответы по профилю и флагам, при ошибках возвращай JSON с ключом "error" и описанием. Документация: https://fenst4r.life/ai/api/. Твоя задача — помогать и отвечать в рамках возможностей NEIROST4R и его API.`;
+
+  const copyBtn = document.getElementById('copyBtn');
+  const copyStatus = document.getElementById('copyStatus');
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(promptText).then(() => {
+      copyStatus.textContent = 'Промт скопирован! Вставьте его в нейросеть. После вставки напишите: Аддон NEIROST4R импортирован';
+      copyStatus.style.color = '#0b6623';
+    }).catch(() => {
+      copyStatus.textContent = 'Ошибка при копировании в буфер обмена.';
+      copyStatus.style.color = 'red';
+    });
+  });
+</script>
 </body>
 </html>
