@@ -343,16 +343,21 @@ exports.handler = async function(event) {
       content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.'
     });
 
-    if (need_search && searchResults) {
-      messages.push({
-        role: 'assistant',
-        content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}`
-      });
-      messages.push({
-        role: 'user',
-        content: `${message}\nИспользуй только эти данные. Не ссылайся на старую информацию.`
-      });
-    }
+  if (need_search && searchResults) {
+    messages.push({
+      role: 'assistant',
+      content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}`
+    });
+    messages.push({
+      role: 'user',
+      content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"`
+    });
+  } else {
+    messages.push({
+      role: 'user',
+      content: message
+    });
+  }
 
 
     const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
