@@ -17,6 +17,7 @@
       color: #24292f;
       margin: 0;
       padding: 0;
+      transition: margin-left 0.3s ease;
     }
     h1,
     h2,
@@ -37,14 +38,35 @@
       border-right: 1px solid #e1e4e8;
       padding: 20px;
       overflow-y: auto;
+      transition: width 0.3s ease, padding 0.3s ease, border 0.3s ease;
+    }
+    .sidebar.collapsed {
+      width: 0;
+      padding: 20px 0;
+      overflow: hidden;
+      border: none;
     }
     .sidebar h2 {
       font-size: 16px;
       margin-bottom: 10px;
+      white-space: nowrap;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    .sidebar.collapsed h2 {
+      opacity: 0;
+      pointer-events: none;
     }
     .sidebar ul {
       list-style-type: none;
       padding-left: 0;
+      margin: 0;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    .sidebar.collapsed ul {
+      opacity: 0;
+      pointer-events: none;
     }
     .sidebar li {
       margin: 5px 0;
@@ -53,14 +75,44 @@
       color: #0366d6;
       text-decoration: none;
       font-size: 14px;
+      white-space: nowrap;
     }
     .sidebar li a:hover {
       text-decoration: underline;
     }
+
+    /* Кнопка сворачивания */
+    #toggleSidebarBtn {
+      position: fixed;
+      top: 15px;
+      left: 220px;
+      width: 30px;
+      height: 30px;
+      background-color: #0366d6;
+      border: none;
+      border-radius: 3px;
+      color: white;
+      cursor: pointer;
+      transition: left 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      user-select: none;
+      z-index: 1000;
+    }
+    .collapsed + #toggleSidebarBtn {
+      left: 0;
+    }
+
     .content {
       margin-left: 240px;
       padding: 20px;
       max-width: 1100px;
+      transition: margin-left 0.3s ease;
+    }
+    .content.collapsed {
+      margin-left: 20px;
     }
     .content h2 {
       font-size: 24px;
@@ -102,7 +154,7 @@
   </style>
 </head>
 <body>
-  <div class="sidebar">
+  <div class="sidebar" id="sidebar">
     <h2>Содержание</h2>
     <ul>
       <li><a href="#introduction">Введение</a></li>
@@ -116,7 +168,9 @@
     </ul>
   </div>
 
-  <div class="content markdown-body">
+  <button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
+
+  <div class="content markdown-body" id="content">
     <h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
 
     <p>
@@ -265,6 +319,15 @@ POST https://fenst4r.life/api/ai_v3
   </div>
 
 <script>
+  const sidebar = document.getElementById('sidebar');
+  const content = document.getElementById('content');
+  const toggleBtn = document.getElementById('toggleSidebarBtn');
+
+  toggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    content.classList.toggle('collapsed');
+  });
+
   const promptText = `Ты — интеллектуальный ассистент NEIROST4R, связанный с API по адресу https://fenst4r.life/ai/api/. Существует три версии API:
 
 1. Устаревшее API (v1): POST https://fenst4r.life/api/ai, поддерживает параметры profile, message, model, без расширенных флагов и поиска.
