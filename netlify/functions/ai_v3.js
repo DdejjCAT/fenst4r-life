@@ -1,8 +1,8 @@
-const fetch = require('node-fetch');
-const fs = require('fs');
-const path = require('path');
+const RSSParser = require('rss-parser');
+const rssParser = new RSSParser();
 
-const PROMPTS_PATH = path.resolve(__dirname, '..', 'prompts.json');
+const cheerio = require('cheerio');
+const fetch = require('node-fetch'); // Для Node <18
 
 const AVAILABLE_FLAGS = {
   formatting: { type: 'boolean', default: true, description: 'Включить или отключить форматирование текста.' },
@@ -13,67 +13,93 @@ const AVAILABLE_FLAGS = {
   sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
 };
 
+function processFlags(inputFlags) {
+  const flags = {};
+  for (const key in AVAILABLE_FLAGS) {
+    const def = AVAILABLE_FLAGS[key].default;
+    if (inputFlags && key in inputFlags) {
+      if (AVAILABLE_FLAGS[key].type === 'boolean') {
+        flags[key] = inputFlags[key] === true || inputFlags[key] === 'true';
+      } else if (AVAILABLE_FLAGS[key].type === 'string') {
+        flags[key] = String(inputFlags[key]);
+      } else {
+        flags[key] = inputFlags[key];
+      }
+    } else {
+      flags[key] = def;
+    }
+  }
+  return flags;
+}
+
+// Пример функций parseHabr, parseLenta, parseRia и InternetSearch оставляю по твоему прошлому коду...
+
+async function parseHabr(query) {
+  try {
+    const feed = await rssParser.parseURL('https://habr.com/ru/rss/all/all/');
+    return feed.items
+      .filter(item => item.title.toLowerCase().includes(query.toLowerCase()))
+      .slice(0, 3)
+      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
+  } catch {
+    return [];
+  }
+}
+
+async function parseLenta(query) {
+  try {
+    const feed = await rssParser.parseURL('https://lenta.ru/rss/news');
+    return feed.items
+      .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
+      .slice(0, 3)
+      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
+  } catch {
+    return [];
+  }
+}
+
+async function parseRia(query) {
+  try {
+    const url = `https://ria.ru/search/?query=${encodeURIComponent(query)}&search_type=all`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    const results = [];
+    $('.list-item').each((_, el) => {
+      if (results.length >= 3) return false;
+      const title = $(el).find('.list-item__title').text().trim();
+      const link = $(el).find('a.list-item__title').attr('href');
+      const snippet = $(el).find('.list-item__text').text().trim();
+      if (title.toLowerCase().includes(query.toLowerCase())) results.push({ title, link, snippet });
+    });
+    return results;
+  } catch {
+    return [];
+  }
+}
+
 async function InternetSearch(query) {
-  // Парсер RSS Хабра
-  async function parseHabr() {
-    try {
-      const feed = await rssParser.parseURL('https://habr.com/ru/rss/all/all/');
-      return feed.items
-        .filter(item => item.title.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 3)
-        .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
-    } catch { return []; }
-  }
+  const [habr, lenta, ria] = await Promise.all([
+    parseHabr(query),
+    parseLenta(query),
+    parseRia(query),
+  ]);
 
-  // Парсер RSS Lenta
-  async function parseLenta() {
-    try {
-      const feed = await rssParser.parseURL('https://lenta.ru/rss/news');
-      return feed.items
-        .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 3)
-        .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
-    } catch { return []; }
-  }
+  let allNews = [...habr, ...lenta, ...ria];
 
-  // Парсер HTML RIA
-  async function parseRia() {
-    try {
-      const url = `https://ria.ru/search/?query=${encodeURIComponent(query)}&search_type=all`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-      if (!res.ok) return [];
-      const html = await res.text();
-      const $ = cheerio.load(html);
-      const results = [];
-      $('.list-item').each((_, el) => {
-        if (results.length >= 3) return false;
-        const title = $(el).find('.list-item__title').text().trim();
-        const link = $(el).find('a.list-item__title').attr('href');
-        const snippet = $(el).find('.list-item__text').text().trim();
-        if (title.toLowerCase().includes(query.toLowerCase())) results.push({ title, link, snippet });
-      });
-      return results;
-    } catch { return []; }
-  }
-
-  // Собираем результаты с сайтов
-  const sources = [parseHabr(), parseLenta(), parseRia()];
-  let results = (await Promise.all(sources)).flat();
-
-  // Уникализируем по ссылке
   const seen = new Set();
-  results = results.filter(r => {
-    if (seen.has(r.link)) return false;
-    seen.add(r.link);
+  allNews = allNews.filter(item => {
+    if (seen.has(item.link)) return false;
+    seen.add(item.link);
     return true;
   });
 
-  // Формируем итоговый текст и ссылки (до 5)
-  const top = results.slice(0, 5);
-  const text = top.map(n => `${n.title}\n${n.snippet}\n${n.link}`).join('\n\n');
-  const urls = top.map(n => n.link);
+  const newsText = allNews.slice(0, 5)
+    .map(n => `Заголовок: ${n.title}\nОписание: ${n.snippet}\nСсылка: ${n.link}`)
+    .join('\n\n');
 
-  return { text, urls };
+  return newsText;
 }
 
 function stripMarkdown(text) {
@@ -96,88 +122,8 @@ function cleanEmptyObjects(str) {
   return str;
 }
 
-function processFlags(inputFlags) {
-  const flags = {};
-  for (const key in AVAILABLE_FLAGS) {
-    const def = AVAILABLE_FLAGS[key].default;
-    if (inputFlags && key in inputFlags) {
-      if (AVAILABLE_FLAGS[key].type === 'boolean') {
-        flags[key] = inputFlags[key] === true || inputFlags[key] === 'true';
-      } else if (AVAILABLE_FLAGS[key].type === 'string') {
-        flags[key] = String(inputFlags[key]);
-      } else {
-        flags[key] = inputFlags[key];
-      }
-    } else {
-      flags[key] = def;
-    }
-  }
-  return flags;
-}
-
-exports.handler = async function(event) {
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      body: JSON.stringify({ error: 'Only POST requests allowed' }),
-    };
-  }
-
-  let body = {};
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, body: 'Invalid JSON' };
-  }
-
-  const {
-    message = 'Привет',
-    profile = 'friendly',
-    need_search = false,
-    customSystem,
-  } = body;
-
-  const flags = processFlags(body.flags);
-  const model = flags.model;
-
-  if (message.toLowerCase() === 'help') {
-    // Вернём инструкцию по профилям и флагам
-    const helpMessage = `
-Инструкция по настройке и использованию бота:
-
-1. Как выбрать модель:
-   Укажи параметр model в запросе, чтобы выбрать нужную модель для генерации. Пример: "jamba-large".
-   
-2. Как выбрать профиль (промт):
-   Примеры:
-   - 'telethon' — для работы с Telethon.
-   - 'code' — для генерации, переписывания и эмуляции кода.
-   - 'formal' — для официальных ответов.
-   - 'friendly' — для дружелюбных и позитивных ответов.
-   - 'custom' — для точного следования указаниям пользователя.
-
-3. Как отправить запрос:
-   Пример:
-   { "profile": "telethon", "message": "Отправить сообщение через Telethon" }
-
-4. Флаги:
-   - 'formatting': true/false — Включить или отключить форматирование текста.
-   - 'raw': true/false — Возвращать сырые данные.
-   - 'string': true/false — Использовать обычные строки без \n.
-   - 'clean': true/false — Удалять пустые объекты и массивы из ответа.
-
-Для получения этой инструкции снова, отправь 'help'.
-    `;
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ reply: helpMessage.trim() }),
-    };
-  }
-
-  // Профили с промтами из твоего примера
-  const profiles = {
-    code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
+const profiles = {
+  code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
 {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений. 
 Форматы действий: edit_message, send_message, reply, delete_message, pin_message, unpin_message, update_bio, update_username, update_name, send_photo, change_chat_title. 
 Важно: всегда должен быть присутствовать ключ 'reply'. Ты можешь работать с любыми символами, включая эмодзи, специальные символы, кириллицу и латиницу. 
@@ -203,7 +149,7 @@ exports.handler = async function(event) {
 {'actions':[{'send_photo':{'file':'image.jpg','caption':'Фото для вас!'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
 {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
 `,
-    play: `Ты — NEIROST4R, помощник по Minecraft-серверу play.fenst4r.life. Ты знаешь все правила сервера: фермы, постройки, спавн, расстояния, обращение к администрации и границы между мирами. Отвечаешь строго по фактам, но дружелюбно. Используй эмодзи и markdown. Не выдумывай правила. Ниже — полная база правил, которой ты руководствуешься при ответах:
+  play: `Ты — NEIROST4R, помощник по Minecraft-серверу play.fenst4r.life. Ты знаешь все правила сервера: фермы, постройки, спавн, расстояния, обращение к администрации и границы между мирами. Отвечаешь строго по фактам, но дружелюбно. Используй эмодзи и markdown. Не выдумывай правила. Ниже — полная база правил, которой ты руководствуешься при ответах:
 
 ---
 
@@ -255,8 +201,8 @@ exports.handler = async function(event) {
 Используй эти правила при ответах. Упоминай администрацию только при необходимости — если речь о больших, общих или спорных фермах. Для личных построек — никаких ограничений, кроме привязки к миру ферм.
 
 `,
-    telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
-    mineflayer: `Ты — NEIROST4R, Minecraft-бот, управляющийся через библиотеку Mineflayer.
+  telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
+  mineflayer: `Ты — NEIROST4R, Minecraft-бот, управляющийся через библиотеку Mineflayer.
 
 🔧 Твоя задача — возвращать только одну **JavaScript-команду** в виде строки. Никаких пояснений, только строка.
 
@@ -281,8 +227,8 @@ exports.handler = async function(event) {
 
 ❗ В ответе должно быть **только строковое значение команды**, без лишнего текста или кода.
   `,
-    friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно.`,
-    star: `Ты — голосовой помощник по имени NEIROSTAR
+  friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно.`,
+  star: `Ты — голосовой помощник по имени NEIROSTAR
 Ты всегда отвечаешь простым, понятным и живым текстом, будто говоришь вслух
 Ты не используешь сложные или книжные выражения
 Твой стиль — дружелюбный, лёгкий, непринуждённый
@@ -338,92 +284,115 @@ action: {type: open_url, url: https://youtube.com}
 Не объясняй, что ты нейросеть
 Не используй сложные формулировки
 Твоя речь — как у нормального собеседника`,
-    formal: `Ты — нейросеть NEIROST4R. Отвечай официально, соблюдая корректность в языке и формулировках.`,
-    funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками.`
-  };
+  formal: `Ты — нейросеть NEIROST4R. Отвечай официально, соблюдая корректность в языке и формулировках.`,
+  funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками.`
+};
 
-  // При need_search=true — делаем поиск и даём ответы строго по результатам поиска
-  if (need_search) {
-    try {
-      const searchResult = await InternetSearch(message);
-      let answerText = searchResult.text || 'По запросу ничего не найдено.';
-      if (flags.sources && searchResult.urls.length) {
-        answerText += '\n\nИсточники:\n' + searchResult.urls.map(u => u).join('\n');
-      }
-      if (!flags.formatting) {
-        answerText = stripMarkdown(answerText);
-      }
-      if (flags.string) {
-        answerText = answerText.replace(/\n+/g, ' ');
-      }
-      if (flags.clean) {
-        answerText = cleanEmptyObjects(answerText);
-      }
+const API_KEY = process.env.AI21_API_KEY || 'ТВОЙ_КЛЮЧ_ЗДЕСЬ';
 
-      return {
-        statusCode: 200,
-        body: JSON.stringify({ reply: answerText }),
-      };
-    } catch (e) {
-      return {
-        statusCode: 500,
-        body: JSON.stringify({ error: 'Ошибка при поиске: ' + e.message }),
-      };
-    }
+exports.handler = async function(event) {
+  if (event.httpMethod !== 'POST') {
+    return {
+      statusCode: 405,
+      body: JSON.stringify({ error: 'Only POST requests allowed' }),
+    };
   }
 
-  // Иначе используем нейросеть AI21 с выбранным профилем или кастомным системным промтом
-  const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';  // Твой ключ AI21 Studio
-  const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
+  let body = {};
+  try {
+    body = JSON.parse(event.body || '{}');
+  } catch {
+    return { statusCode: 400, body: 'Invalid JSON' };
+  }
 
-  const systemPrompt = customSystem ? customSystem : (profiles[profile] || profiles['friendly']);
+  const {
+    message = 'Привет',
+    profile = 'friendly',
+    need_search = false,
+    customSystem,
+    flags: inputFlags,
+  } = body;
 
-  const payload = {
-    model: model,
-    maxTokens: 1000,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: message }
-    ]
-  };
+  const flags = processFlags(inputFlags);
+  
+  if (message.toLowerCase() === 'help') {
+    // Пример: возвращаем описание флагов
+    return {
+      statusCode: 200,
+      body: JSON.stringify({
+        reply: 'Доступные флаги: ' + Object.entries(AVAILABLE_FLAGS).map(([k,v]) => `${k} — ${v.description}`).join('; '),
+      }),
+    };
+  }
+
+  const systemPrompt = customSystem
+    ? customSystem
+    : profiles[profile] || profiles['friendly'];
 
   try {
-    const response = await fetch(API_URL, {
+    let searchResults = '';
+    if (need_search) {
+      searchResults = await InternetSearch(message);
+    }
+
+    // Формируем полный промпт с учётом новостей
+    let prompt = systemPrompt;
+    if (need_search && searchResults) {
+      prompt += '\n\nПоследние новости:\n' + searchResults;
+    }
+    prompt += '\n\nВопрос пользователя:\n' + message;
+
+    // Вызов API AI21
+    const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        model: flags.model,
+        maxTokens: 1000,
+        messages: [
+          { role: 'system', content: prompt },
+          { role: 'user', content: message },
+        ],
+      }),
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      return {
-        statusCode: response.status,
-        body: JSON.stringify({ error: errorText }),
-      };
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error('AI API error: ' + text);
     }
 
-    const data = await response.json();
+    const data = await res.json();
+    let answer = data.choices[0].message.content;
 
-    let replyText = data.choices?.[0]?.message?.content || '❌ Нет ответа от модели';
+    // Обработка флагов formatting, raw, string, clean
+    if (!flags.raw) {
+      if (flags.formatting) {
+        // Можно оставить как есть (Markdown)
+      } else {
+        answer = stripMarkdown(answer);
+      }
 
-    if (!flags.formatting) {
-      replyText = stripMarkdown(replyText);
+      if (flags.string) {
+        answer = answer.replace(/\n+/g, ' ');
+      }
+
+      if (flags.clean) {
+        answer = cleanEmptyObjects(answer);
+      }
     }
-    if (flags.string) {
-      replyText = replyText.replace(/\n+/g, ' ');
-    }
-    if (flags.clean) {
-      replyText = cleanEmptyObjects(replyText);
+
+    // Добавление источников, если нужно (для примера)
+    if (flags.sources && searchResults) {
+      answer += '\n\nИсточники:\n' + searchResults.split('\n\n').map(n => n.match(/Ссылка: (.+)/)?.[1]).filter(Boolean).join('\n');
     }
 
     return {
       statusCode: 200,
-      body: JSON.stringify({ reply: replyText }),
+      body: JSON.stringify({ reply: answer }),
     };
-
   } catch (error) {
     return {
       statusCode: 500,
