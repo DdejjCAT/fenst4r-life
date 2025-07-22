@@ -258,7 +258,7 @@ POST https://fenst4r.life/api/ai_v3
 
     <!-- Блок для копирования промта -->
     <div id="copySection">
-      <h2>Скопировать промт NEIROST4R</h2>
+      <h2>Скопировать промт NEIROST4R для других нейросетей.</h2>
       <button id="copyBtn" type="button">Скопировать промт</button>
       <div id="copyStatus"></div>
     </div>
@@ -284,7 +284,7 @@ POST https://fenst4r.life/api/ai_v3
 
   copyBtn.addEventListener('click', () => {
     navigator.clipboard.writeText(promptText).then(() => {
-      copyStatus.textContent = 'Промт скопирован! Вставьте его в нейросеть. После вставки напишите: Аддон NEIROST4R импортирован';
+      copyStatus.textContent = 'Промт скопирован! Вставьте его в нейросеть.';
       copyStatus.style.color = '#0b6623';
     }).catch(() => {
       copyStatus.textContent = 'Ошибка при копировании в буфер обмена.';
