@@ -1,16 +1,53 @@
-const RSSParser = require('rss-parser');
-const rssParser = new RSSParser();
+// === NEIROST4R API v3 с поддержкой ключей, кастомных промтов и AI-логики ===
+require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const fetch = require('node-fetch');
+const USERS_FILE = path.join(__dirname, 'users.json');
 
-const cheerio = require('cheerio');
-const fetch = require('node-fetch'); // для Node.js <18
+// === Утилиты ===
+function loadUsers() {
+  try {
+    return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
 
+function saveUsers(data) {
+  fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function getUser(apiKey) {
+  const users = loadUsers();
+  return users[apiKey];
+}
+
+function saveUserPrompt(apiKey, prompt_id, content, metadata = {}) {
+  const users = loadUsers();
+  if (!users[apiKey]) users[apiKey] = { prompts: {} };
+  users[apiKey].prompts[prompt_id] = { content, metadata };
+  saveUsers(users);
+}
+
+function listUserPrompts(apiKey) {
+  const user = getUser(apiKey);
+  return user && user.prompts ? user.prompts : {};
+}
+
+function getUserPrompt(apiKey, prompt_id) {
+  const user = getUser(apiKey);
+  return user && user.prompts ? user.prompts[prompt_id]?.content : null;
+}
+
+// === Флаги ===
 const AVAILABLE_FLAGS = {
-  formatting: { type: 'boolean', default: true, description: 'Включить или отключить форматирование текста.' },
-  raw: { type: 'boolean', default: false, description: 'Возвращать сырые данные без форматирования.' },
-  string: { type: 'boolean', default: true, description: 'Использовать строки без символов новой строки.' },
-  clean: { type: 'boolean', default: false, description: 'Удалять пустые объекты и массивы из ответа.' },
-  model: { type: 'string', default: 'jamba-large', description: 'Название модели нейросети для использования.' },
-  sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
+  formatting: { type: 'boolean', default: true },
+  raw: { type: 'boolean', default: false },
+  string: { type: 'boolean', default: true },
+  clean: { type: 'boolean', default: false },
+  model: { type: 'string', default: 'jamba-large' },
+  sources: { type: 'boolean', default: false }
 };
 
 function processFlags(inputFlags) {
@@ -18,83 +55,15 @@ function processFlags(inputFlags) {
   for (const key in AVAILABLE_FLAGS) {
     const def = AVAILABLE_FLAGS[key].default;
     if (inputFlags && key in inputFlags) {
-      if (AVAILABLE_FLAGS[key].type === 'boolean') {
-        flags[key] = inputFlags[key] === true || inputFlags[key] === 'true';
-      } else if (AVAILABLE_FLAGS[key].type === 'string') {
-        flags[key] = String(inputFlags[key]);
-      } else {
-        flags[key] = inputFlags[key];
-      }
+      flags[key] = AVAILABLE_FLAGS[key].type === 'boolean'
+        ? inputFlags[key] === true || inputFlags[key] === 'true'
+        : String(inputFlags[key]);
     } else {
       flags[key] = def;
     }
   }
   return flags;
 }
-
-// Парсеры новостей
-
-async function parseHabr(query) {
-  try {
-    const feed = await rssParser.parseURL('https://habr.com/ru/rss/all/all/');
-    return feed.items
-      .filter(item => item.title.toLowerCase().includes(query.toLowerCase()))
-      .slice(0, 3)
-      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
-  } catch {
-    return [];
-  }
-}
-
-async function parseLenta(query) {
-  try {
-    const feed = await rssParser.parseURL('https://lenta.ru/rss/news');
-    return feed.items
-      .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
-      .slice(0, 3)
-      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
-  } catch {
-    return [];
-  }
-}
-
-async function parseRia(query) {
-  try {
-    const feed = await rssParser.parseURL('https://ria.ru/export/rss2/archive/index.xml');
-    return feed.items
-      .filter(i => i.title.toLowerCase().includes(query.toLowerCase()) || (i.contentSnippet || '').toLowerCase().includes(query.toLowerCase()))
-      .slice(0, 3)
-      .map(i => ({ title: i.title, link: i.link, snippet: i.contentSnippet || '' }));
-  } catch {
-    return [];
-  }
-}
-
-
-async function InternetSearch(query) {
-  const [habr, lenta, ria] = await Promise.all([
-    parseHabr(query),
-    parseLenta(query),
-    parseRia(query),
-  ]);
-
-  let allNews = [...habr, ...lenta, ...ria];
-
-  const seen = new Set();
-  allNews = allNews.filter(item => {
-    if (seen.has(item.link)) return false;
-    seen.add(item.link);
-    return true;
-  });
-
-  const newsText = allNews.slice(0, 5)
-    .map(n => `Заголовок: ${n.title}\nОписание: ${n.snippet}\nСсылка: ${n.link}`)
-    .join('\n\n');
-
-  return newsText;
-}
-
-// Утилиты форматирования
 
 function stripMarkdown(text) {
   if (!text) return text;
@@ -104,16 +73,14 @@ function stripMarkdown(text) {
     .replace(/~~(.*?)~~/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/```[\s\S]*?```/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/<\/?[^>]+(>|$)/g, '')
+    .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
+    .replace(/<[^>]*>/g, '')
     .trim();
 }
 
 function cleanEmptyObjects(str) {
   if (!str) return str;
-  str = str.replace(/\{\s*\}/g, '');
-  str = str.replace(/\[\s*\]/g, '');
-  return str;
+  return str.replace(/\{\s*\}/g, '').replace(/\[\s*\]/g, '');
 }
 
 // Профили (system prompts)
@@ -291,142 +258,103 @@ action: {type: open_url, url: https://youtube.com}
 
 const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
 
-exports.handler = async function(event) {
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      body: JSON.stringify({ error: 'Only POST requests allowed' }),
-    };
-  }
-
-  let body = {};
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, body: 'Invalid JSON' };
-  }
-
+async function processAIRequest(body, flags) {
   const {
     message = 'Привет',
     profile = 'friendly',
-    need_search = false,
-    customSystem,
-    flags: inputFlags,
+    customSystem
   } = body;
 
-  const flags = processFlags(inputFlags);
-
-  if (message.toLowerCase() === 'ping') {
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ reply: 'pong' }),
-    };
-  }
-  
   const currentDate = new Date().toLocaleDateString('ru-RU', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }); // "22 июля 2025"
-  
-  const basePrompt = customSystem
-    ? customSystem
-    : (profiles[profile] || profiles['friendly']);
-  
-  const systemPrompt = `Сегодняшняя дата: ${currentDate}.
-  Отвечай строго по фактам из предоставленной информации.
-  Добавляй список источников в конце ответа.
-  ${basePrompt}`;
+    year: 'numeric', month: 'long', day: 'numeric'
+  });
 
-  
-  try {
-    let searchResults = '';
-    if (need_search) {
-      searchResults = await InternetSearch(message);
-    }
+  const basePrompt = customSystem || profiles[profile] || profiles['friendly'];
+  const systemPrompt = `Сегодняшняя дата: ${currentDate}.\n${basePrompt}`;
 
-    const messages = [];
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: message }
+  ];
 
-    messages.push({
-      role: 'system',
-      content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.'
-    });
+  const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages })
+  });
 
-  if (need_search && searchResults) {
-    messages.push({
-      role: 'assistant',
-      content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}`
-    });
-    messages.push({
-      role: 'user',
-      content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"`
-    });
-  } else {
-    messages.push({
-      role: 'user',
-      content: message
-    });
+  if (!res.ok) throw new Error('AI API error: ' + await res.text());
+  let answer = (await res.json()).choices[0].message.content;
+
+  if (!flags.raw) {
+    if (!flags.formatting) answer = stripMarkdown(answer);
+    if (flags.string) answer = answer.replace(/\n+/g, ' ');
+    if (flags.clean) answer = cleanEmptyObjects(answer);
   }
 
+  return answer;
+}
 
-    const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: flags.model,
-        maxTokens: 1000,
-        messages,
-      }),
-    });
+exports.handler = async function(event) {
+  const method = event.httpMethod;
+  const path = event.path;
 
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error('AI API error: ' + text);
+  if (method === 'POST' && path.includes('/prompts/save')) {
+    const apiKey = event.headers['authorization']?.split('Bearer ')[1];
+    if (!apiKey || !getUser(apiKey)) {
+      return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
     }
-
-    const data = await res.json();
-    let answer = data.choices[0].message.content;
-
-    if (!flags.raw) {
-      if (flags.formatting) {
-        // Оставляем Markdown
-      } else {
-        answer = stripMarkdown(answer);
-      }
-
-      if (flags.string) {
-        answer = answer.replace(/\n+/g, ' ');
-      }
-
-      if (flags.clean) {
-        answer = cleanEmptyObjects(answer);
-      }
+    let body;
+    try {
+      body = JSON.parse(event.body || '{}');
+    } catch {
+      return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
     }
-    
-      if (flags.sources) {
-        // Добавляем в systemPrompt или user-сообщение
-        messages.push({
-          role: 'user',
-          content: message + '\nПожалуйста, обязательно добавь в ответ список источников и ссылок на информацию.'
-        });
-      } else {
-        messages.push({
-          role: 'user',
-          content: message
-        });
-      }
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ reply: answer }),
-    };
-  } catch (error) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: error.message }),
-    };
+    const { prompt_id, content, metadata } = body;
+    if (!prompt_id || !content) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'Missing prompt_id or content' }) };
+    }
+    saveUserPrompt(apiKey, prompt_id, content, metadata);
+    return { statusCode: 200, body: JSON.stringify({ success: true }) };
   }
+
+  if (method === 'GET' && path.includes('/prompts/list')) {
+    const apiKey = event.headers['authorization']?.split('Bearer ')[1];
+    if (!apiKey || !getUser(apiKey)) {
+      return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
+    }
+    return { statusCode: 200, body: JSON.stringify({ prompts: listUserPrompts(apiKey) }) };
+  }
+
+  if (method === 'POST' && path === '/ai_v3') {
+    const apiKey = event.headers['authorization']?.split('Bearer ')[1];
+    if (!apiKey || !getUser(apiKey)) {
+      return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
+    }
+
+    let body = {};
+    try {
+      body = JSON.parse(event.body || '{}');
+    } catch {
+      return { statusCode: 400, body: 'Invalid JSON' };
+    }
+
+    const { use_prompt, customSystem, flags: inputFlags } = body;
+    const userPrompt = use_prompt ? getUserPrompt(apiKey, use_prompt) : null;
+    const systemPrompt = customSystem || userPrompt;
+    const flags = processFlags(inputFlags);
+    body.customSystem = systemPrompt;
+
+    try {
+      const reply = await processAIRequest(body, flags);
+      return { statusCode: 200, body: JSON.stringify({ reply }) };
+    } catch (error) {
+      return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
+    }
+  }
+
+  return { statusCode: 404, body: 'Not Found' };
 };
