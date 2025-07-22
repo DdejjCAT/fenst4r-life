@@ -288,7 +288,7 @@ action: {type: open_url, url: https://youtube.com}
   funny: `Ты — нейросеть NEIROST4R. Отвечай весело, с эмодзи, мемами и шутками.`
 };
 
-const API_KEY = process.env.AI21_API_KEY || 'ТВОЙ_КЛЮЧ_ЗДЕСЬ';
+const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
 
 exports.handler = async function(event) {
   if (event.httpMethod !== 'POST') {
