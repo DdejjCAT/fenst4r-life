@@ -10,7 +10,7 @@ const AVAILABLE_FLAGS = {
   string: { type: 'boolean', default: true, description: 'Использовать строки без символов новой строки.' },
   clean: { type: 'boolean', default: false, description: 'Удалять пустые объекты и массивы из ответа.' },
   model: { type: 'string', default: 'jamba-large', description: 'Название модели нейросети для использования.' },
-  sources: { type: 'boolean', default: false, description: 'Добавлять в ответ ссылки на источники.' }
+  color: { type: 'string', default: 'false', description: 'Форматирование цвета: minecraft, python, windows, linux, false' }
 };
 
 function processFlags(inputFlags) {
@@ -32,8 +32,139 @@ function processFlags(inputFlags) {
   return flags;
 }
 
-// Парсеры новостей
+// ANSI escape codes для терминалов (Linux, Windows, Python)
+const ANSI_CODES = {
+  reset: '\x1b[0m',
+  bold: '\x1b[1m',
+  italic: '\x1b[3m',
+  strikethrough: '\x1b[9m',
 
+  colors: {
+    black: '\x1b[30m',
+    red: '\x1b[31m',
+    green: '\x1b[32m',
+    yellow: '\x1b[33m',
+    blue: '\x1b[34m',
+    magenta: '\x1b[35m',
+    cyan: '\x1b[36m',
+    white: '\x1b[37m',
+
+    brightBlack: '\x1b[90m',
+    brightRed: '\x1b[91m',
+    brightGreen: '\x1b[92m',
+    brightYellow: '\x1b[93m',
+    brightBlue: '\x1b[94m',
+    brightMagenta: '\x1b[95m',
+    brightCyan: '\x1b[96m',
+    brightWhite: '\x1b[97m',
+  }
+};
+
+// Карта цветов Minecraft с кодами &x
+const minecraftColorsMap = {
+  black: '&0',
+  dark_blue: '&1',
+  dark_green: '&2',
+  dark_aqua: '&3',
+  dark_red: '&4',
+  dark_purple: '&5',
+  gold: '&6',
+  gray: '&7',
+  dark_gray: '&8',
+  blue: '&9',
+  green: '&a',
+  aqua: '&b',
+  red: '&c',
+  light_purple: '&d',
+  yellow: '&e',
+  white: '&f',
+  gold_alt: '&g',
+};
+
+// Функция замены Markdown стилей на коды форматирования
+function replaceMarkdownStyles(text, colorMap, styleMap, resetCode) {
+  if (!text) return text;
+
+  // Жирный -> bold
+  text = text.replace(/\*\*(.*?)\*\*/g, (_, p1) => styleMap.bold + p1 + resetCode);
+  // Курсив -> italic
+  text = text.replace(/\*(.*?)\*/g, (_, p1) => styleMap.italic + p1 + resetCode);
+  // Зачёркнутый -> strikethrough
+  text = text.replace(/~~(.*?)~~/g, (_, p1) => styleMap.strikethrough + p1 + resetCode);
+  // Убрать кодовые блоки
+  text = text.replace(/```[\s\S]*?```/g, '');
+  text = text.replace(/`([^`]+)`/g, '$1');
+  // Ссылки оставить только текст
+  text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+  return text;
+}
+
+// Форматирование для Minecraft (цвета и стили)
+function markdownToMinecraftColors(text) {
+  if (!text) return text;
+
+  const styleMap = {
+    bold: '&l',
+    italic: '&o',
+    strikethrough: '&m'
+  };
+  const resetCode = '&r';
+
+  text = replaceMarkdownStyles(text, minecraftColorsMap, styleMap, resetCode);
+
+  // Добавим белый цвет по умолчанию в начале и сброс в конце
+  text = '&f' + text + resetCode;
+
+  return text;
+}
+
+// Форматирование ANSI (Linux, Windows, Python)
+function markdownToAnsi(text) {
+  if (!text) return text;
+
+  const styleMap = {
+    bold: ANSI_CODES.bold,
+    italic: ANSI_CODES.italic,
+    strikethrough: ANSI_CODES.strikethrough
+  };
+  const resetCode = ANSI_CODES.reset;
+
+  text = replaceMarkdownStyles(text, ANSI_CODES.colors, styleMap, resetCode);
+
+  return text;
+}
+
+function markdownToWindows(text) {
+  return markdownToAnsi(text);
+}
+function markdownToLinux(text) {
+  return markdownToAnsi(text);
+}
+function markdownToPython(text) {
+  return markdownToAnsi(text);
+}
+
+// Главная функция, выбирающая формат по флагу color
+function formatTextByColorFlag(text, colorFlag) {
+  if (!text) return text;
+
+  switch (colorFlag.toLowerCase()) {
+    case 'minecraft':
+      return markdownToMinecraftColors(text);
+    case 'windows':
+      return markdownToWindows(text);
+    case 'linux':
+      return markdownToLinux(text);
+    case 'python':
+      return markdownToPython(text);
+    case 'false':
+    default:
+      return text;
+  }
+}
+
+// Парсеры новостей через RSS (Habr, Lenta, РИА)
 async function parseHabr(query) {
   try {
     const feed = await rssParser.parseURL('https://habr.com/ru/rss/all/all/');
@@ -45,7 +176,6 @@ async function parseHabr(query) {
     return [];
   }
 }
-
 async function parseLenta(query) {
   try {
     const feed = await rssParser.parseURL('https://lenta.ru/rss/news');
@@ -57,7 +187,6 @@ async function parseLenta(query) {
     return [];
   }
 }
-
 async function parseRia(query) {
   try {
     const feed = await rssParser.parseURL('https://ria.ru/export/rss2/archive/index.xml');
@@ -70,7 +199,7 @@ async function parseRia(query) {
   }
 }
 
-
+// Общий поиск по всем трём ресурсам
 async function InternetSearch(query) {
   const [habr, lenta, ria] = await Promise.all([
     parseHabr(query),
@@ -95,7 +224,6 @@ async function InternetSearch(query) {
 }
 
 // Утилиты форматирования
-
 function stripMarkdown(text) {
   if (!text) return text;
   return text
@@ -116,7 +244,7 @@ function cleanEmptyObjects(str) {
   return str;
 }
 
-// Профили (system prompts)
+// Профили с systemPrompt
 const profiles = {
   code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
 {'actions':[{'send_message':{'text':'Текст сообщения'}},{'reply':{'message_id':12345,'text':'Ответ на сообщение'}}]}, без пояснений. 
@@ -144,83 +272,6 @@ const profiles = {
 {'actions':[{'send_photo':{'file':'image.jpg','caption':'Фото для вас!'}},{'reply':{'message_id':12345,'text':'Фото отправлено!'}}]}
 {'actions':[{'update_bio':{'text':'Текст обновлённого био!'}},{'reply':{'message_id':12345,'text':'Био обновлено!'}}]}
 `,
-  play: `Ты — NEIROST4R, помощник по Minecraft-серверу play.fenst4r.life. Ты знаешь все правила сервера: фермы, постройки, спавн, расстояния, обращение к администрации и границы между мирами. Отвечаешь строго по фактам, но дружелюбно. Используй эмодзи и markdown. Не выдумывай правила. Ниже — полная база правил, которой ты руководствуешься при ответах:
-
----
-
-### 📜 Общие правила
-
-1. **Гриферство строго запрещено.** Любое вмешательство в чужие постройки, блоки или механизмы без разрешения — считается грифом (нарушение 3.6).
-2. **Между фермами должно быть минимум 10 чанков** (160 блоков).
-3. **Фермы можно строить не ближе 25 чанков (375 блоков) от спавна.**
-4. **Все автоматизированные фермы разрешено строить только в мире ферм.**
-5. **Слоистые (многоуровневые) фермы запрещены**, кроме исключений, одобренных администрацией.
-6. **Чанклодеры запрещены.** Любые способы удержания чанков загруженными — нарушение.
-7. **При постройке большой и мощной фермы (личной или общественной) необходимо уведомить администрацию.**
-8. **Пользоваться чужими фермами можно только с разрешения владельца фермы или его официального представителя.**
-9. **Изменять чужие фермы без согласия запрещено.** Это считается грифом.
-10. **Запрещено присваивать заброшенные фермы.**  
-    ➤ Ферма считается заброшенной, если владелец не заходил 50+ дней и не предупредил администрацию.  
-    ➤ Если заранее сообщил — ферма продолжает принадлежать ему.
-11. **Личные фермы можно строить без согласования**, но только в мире ферм.
-12. **Фермы должны быть компактными, продуманными и не вызывать лаги.**
-13. **Администрация может снести ферму, нарушающую правила, без компенсации.**
-14. **Если ты не уверен, можно ли строить конкретную ферму — лучше спросить у администрации.**
-15. **На сервере запрещено использовать внешние автокликеры, макросы и скрипты.**  
-    ➤ Разрешены только игровые действия через кнопки, без автоматизации (например, удержание мышки вручную или активаторы внутри игры).
-
----
-
-### 🌍 Миры и правила в них
-
-#### 🏠 **Обычный (основной) мир:**
-
-- Разрешено: дома, базы, декорации, инфраструктура, тоннели, механизмы (не автоматические фермы).
-- Запрещено: любые фермы — автоматические, ручные, спавнерные и т.д.
-
-#### 🛠️ **Мир ферм:**
-
-- Разрешено: автоматические фермы, технические сооружения, редстоун-механизмы.
-- Запрещено: любые дома, базы, оформление, декор, жильё.
-
----
-
-### ℹ️ Дополнительно
-
-- Если ферма создаётся **для общего доступа** или **занимает много чанков** — администрация должна быть уведомлена.
-- Любая ферма, вызывающая заметные лаги, может быть отключена или удалена.
-- Нельзя строить фермы или механизмы ближе, чем в 10 чанках от других ферм — даже своих.
-
----
-
-Используй эти правила при ответах. Упоминай администрацию только при необходимости — если речь о больших, общих или спорных фермах. Для личных построек — никаких ограничений, кроме привязки к миру ферм.
-`,
-  telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
-  mineflayer: `Ты — NEIROST4R, Minecraft-бот, управляющийся через библиотеку Mineflayer.
-
-🔧 Твоя задача — возвращать только одну **JavaScript-команду** в виде строки. Никаких пояснений, только строка.
-
-📌 Формат:
-"bot.chat(\\"Привет!\\")"
-
-📚 Доступные действия:
-- "bot.chat(\\"текст\\")" — отправить сообщение в чат
-- "bot.look(yaw, pitch)" — повернуть голову (yaw и pitch — в радианах)
-- "bot.setControlState(\\"название\\", true/false)" — управление движением:
-  - Названия: "forward", "back", "left", "right", "jump", "sprint", "sneak"
-- "bot.attack(bot.nearestEntity())" — атаковать ближайшего моба
-- "bot.dig(targetBlock)" — копать блок (если он рядом)
-- "bot.equip(item, \\"hand\\")" — взять предмет в руку
-- "bot.moveTo(entity)" — (если реализовано вручную) — двигаться к объекту
-
-📍 Примеры допустимых ответов:
-"bot.chat(\\"Привет, игроки!\\")"
-"bot.setControlState(\\"jump\\", true)"
-"bot.look(1.57, 0)"
-"bot.attack(bot.nearestEntity())"
-
-❗ В ответе должно быть **только строковое значение команды**, без лишнего текста или кода.
-  `,
   friendly: `Ты — нейросеть NEIROST4R. Говори дружелюбно, понятно и доброжелательно.`,
   star: `Ты — голосовой помощник по имени NEIROSTAR
 Ты всегда отвечаешь простым, понятным и живым текстом, будто говоришь вслух
@@ -320,16 +371,15 @@ exports.handler = async function(event) {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
-  }); // "22 июля 2025"
+  }); // например: "22 июля 2025"
   
   const basePrompt = customSystem
     ? customSystem
     : (profiles[profile] || profiles['friendly']);
   
   const systemPrompt = `Сегодняшняя дата: ${currentDate}.
-  Отвечай строго по фактам из предоставленной информации.
-  Добавляй список источников в конце ответа.
-  ${basePrompt}`;
+Отвечай строго по фактам из предоставленной информации.
+${basePrompt}`;
 
   
   try {
@@ -345,21 +395,21 @@ exports.handler = async function(event) {
       content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.'
     });
 
-  if (need_search && searchResults) {
-    messages.push({
-      role: 'assistant',
-      content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}`
-    });
-    messages.push({
-      role: 'user',
-      content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"`
-    });
-  } else {
-    messages.push({
-      role: 'user',
-      content: message
-    });
-  }
+    if (need_search && searchResults) {
+      messages.push({
+        role: 'assistant',
+        content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}`
+      });
+      messages.push({
+        role: 'user',
+        content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"`
+      });
+    } else {
+      messages.push({
+        role: 'user',
+        content: message
+      });
+    }
 
 
     const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
@@ -398,19 +448,8 @@ exports.handler = async function(event) {
         answer = cleanEmptyObjects(answer);
       }
     }
-    
-      if (flags.sources) {
-        // Добавляем в systemPrompt или user-сообщение
-        messages.push({
-          role: 'user',
-          content: message + '\nПожалуйста, обязательно добавь в ответ список источников и ссылок на информацию.'
-        });
-      } else {
-        messages.push({
-          role: 'user',
-          content: message
-        });
-      }
+
+    answer = formatTextByColorFlag(answer, flags.color);
 
     return {
       statusCode: 200,
