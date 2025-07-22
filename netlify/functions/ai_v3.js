@@ -397,9 +397,19 @@ exports.handler = async function(event) {
       }
     }
 
-    if (flags.sources && searchResults) {
-      answer += '\n\nИсточники:\n' + searchResults.split('\n\n').map(n => n.match(/Ссылка: (.+)/)?.[1]).filter(Boolean).join('\n');
-    }
+      if (flags.sources && searchResults) {
+        // Ищем все ссылки в searchResults
+        const links = [];
+        const regex = /https?:\/\/[^\s]+/g;
+        let match;
+        while ((match = regex.exec(searchResults)) !== null) {
+          links.push(match[0]);
+        }
+        if (links.length) {
+          answer += '\n\nИсточники:\n' + [...new Set(links)].join('\n');
+        }
+      }
+
 
     return {
       statusCode: 200,
