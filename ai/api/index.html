@@ -152,7 +152,6 @@ POST https://fenst4r.life/api/ai_v3
     "string": true,
     "clean": false,
     "raw": false,
-    "sources": true,
     "model": "jamba-large"
   }
 }
@@ -161,7 +160,7 @@ POST https://fenst4r.life/api/ai_v3
     <ul>
       <li>Автоматический поиск информации в интернете (DuckDuckGo).</li>
       <li>Поддержка загрузки кастомных системных промптов и профилей.</li>
-      <li>Новые флаги, включая <code>sources</code> — для добавления ссылок на источники.</li>
+      <li>Новые флаги, включая <code>need_search</code> — поиск по интернету.</li>
     </ul>
 
     <h2 id="profiles">Профили</h2>
@@ -185,7 +184,6 @@ POST https://fenst4r.life/api/ai_v3
       <li><strong>clean</strong>: <code>true/false</code> — удалять пустые объекты и массивы (<code>false</code>).</li>
       <li><strong>model</strong>: <code>название</code> — модель нейросети (по умолчанию <code>jamba-large</code>).</li>
       <li><strong>need_search</strong>: <code>true/false</code> — активировать интернет-поиск (только v3) (АЛЬФА).</li>
-      <li><strong>sources</strong>: <code>true/false</code> — добавить в ответ ссылки на источники из поиска (только v3) (АЛЬФА).</li>
     </ul>
 
     <h2 id="examples">Примеры</h2>
@@ -224,7 +222,6 @@ POST https://fenst4r.life/api/ai_v3
   "message": "Что нового в мире технологий?",
   "need_search": true,
   "flags": {
-    "sources": true,
     "formatting": true
   }
 }
