@@ -37,9 +37,9 @@ passport.deserializeUser((id, done) => {
 });
 
 passport.use(new YandexStrategy({
-  clientID: 'YANDEX_CLIENT_ID',     // Вставь сюда свой clientID
-  clientSecret: 'YANDEX_CLIENT_SECRET', // Вставь сюда свой clientSecret
-  callbackURL: 'http://localhost:3000/auth/yandex/callback'
+  clientID: 'e0a303c60f964fa58b26c1b3aa3a1f56',     // Вставь сюда свой clientID
+  clientSecret: 'a3f2c85edb8443c286ef5f050a43ff3b', // Вставь сюда свой clientSecret
+  callbackURL: 'https://fenst4r.life/auth/yandex/callback'
 }, (accessToken, refreshToken, profile, done) => {
   loadUsers();
   if (!users[profile.id]) {
