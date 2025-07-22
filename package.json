@@ -2,12 +2,14 @@
   "name": "fenst4r-site",
   "version": "1.0.0",
   "dependencies": {
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "passport": "^0.6.0",
+    "passport-yandex": "git+https://github.com/v1rtl/passport-yandex.git",
+    "body-parser": "^1.20.2",
     "pg": "^8.11.1",
     "rss-parser": "^3.12.0",
     "cheerio": "^1.0.0-rc.12",
-    "node-fetch": "^2.6.7",
-    "express-session": "^1.17.3",
-    "express": "^4.18.2",
-    "body-parser": "^1.20.2"
+    "node-fetch": "^2.6.7"
   }
 }
