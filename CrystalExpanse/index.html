@@ -461,7 +461,6 @@
           modalDesc.textContent = data.description;
           modalQuote.textContent = data.quote;
 
-          // Очистить и добавить иконки
           modalIcons.innerHTML = '';
           data.icons.forEach(icon => {
             const img = document.createElement('img');
@@ -497,7 +496,6 @@
       }
     });
 
-
     // Чат NEIROST4R
     const chatForm = document.getElementById('chatForm');
     const chatInput = document.getElementById('chatInput');
@@ -530,6 +528,8 @@
             }
           })
         });
+
+        if (!res.ok) throw new Error(`Ошибка HTTP: ${res.status}`);
 
         const data = await res.json();
         chatMessages.lastChild.textContent = data.reply || '❌ Нет ответа';
