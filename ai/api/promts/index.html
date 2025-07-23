@@ -203,7 +203,6 @@
 
     if (!content) return alert("Не удалось получить содержимое");
 
-    // Сохраняем под новым ID
     await fetch(`${BASE_URL}/prompts/save`, {
       method: "POST",
       headers: {
@@ -213,7 +212,6 @@
       body: JSON.stringify({ prompt_id: newId, content })
     });
 
-    // "Удалить" старый (перезаписать пустым)
     await fetch(`${BASE_URL}/prompts/save`, {
       method: "POST",
       headers: {
@@ -251,15 +249,14 @@
     const top = (screen.height - height) / 2;
     const authWindow = window.open(authUrl, 'FENST4R Auth', `width=${width},height=${height},top=${top},left=${left}`);
 
-    window.addEventListener('message', (event) => {
-      // Можно добавить проверку event.origin, например:
-      // if(event.origin !== 'https://9acaae75-833d-48ef-8a55-13d7750fd072-00-2ywqncwmg8wom.sisko.replit.dev') return;
-
-      if(event.data?.apiKey) {
+    // Навешиваем одноразовый слушатель
+    window.addEventListener('message', function onMessage(event) {
+      if (event.data?.apiKey) {
         setApiKey(event.data.apiKey);
-        authWindow.close();
+        authWindow?.close();
+        window.removeEventListener('message', onMessage);
       }
-    }, { once: true });
+    });
   }
 </script>
 
