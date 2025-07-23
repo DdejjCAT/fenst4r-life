@@ -34,19 +34,17 @@ passport.deserializeUser((id, done) => {
   done(null, user || null);
 });
 
-// Настройка OAuth2 стратегии для Яндекса
 passport.use('yandex', new OAuth2Strategy({
   authorizationURL: 'https://oauth.yandex.ru/authorize',
   tokenURL: 'https://oauth.yandex.ru/token',
-  clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72', // Заменить на свой ID
-  clientSecret: '7ebf39a1a10f407ca908df8197bed56b', // Заменить на свой секрет
-  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // Твой публичный URL
+  clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72', // твой clientID
+  clientSecret: '7ebf39a1a10f407ca908df8197bed56b', // твой clientSecret
+  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // точь-в-точь этот URL в настройках OAuth
 }, async (accessToken, refreshToken, profile, done) => {
   try {
     const response = await fetch('https://login.yandex.ru/info?format=json', {
       headers: { Authorization: `OAuth ${accessToken}` }
     });
-
     const data = await response.json();
 
     const userId = data.id;
@@ -73,23 +71,13 @@ app.use(passport.initialize());
 app.use(passport.session());
 app.use(bodyParser.json());
 
-function apiKeyAuth(req, res, next) {
-  const auth = req.headers.authorization || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
-  loadUsers();
-  const user = Object.values(users).find(u => u.apiKey === token);
-  if (!user) return res.status(401).json({ error: 'Invalid API key' });
-  req.user = user;
-  next();
-}
+// Важно: маршруты — без /api/auth, т.к. /api/auth/* уже перенаправляется редиректом
 
-// Маршруты авторизации
 app.get('/auth/yandex', passport.authenticate('yandex'));
 
 app.get('/auth/yandex/callback',
   passport.authenticate('yandex', { failureRedirect: '/' }),
   (req, res) => {
-    // Успешный вход
     res.redirect('/profile');
   });
 
@@ -98,7 +86,7 @@ app.get('/profile', (req, res) => {
   res.send(`
     <h1>Привет, ${req.user.displayName}</h1>
     <p>Твой API ключ: <code>${req.user.apiKey}</code></p>
-    <button onclick="fetch('/regenerate').then(()=>location.reload())">Сгенерировать новый ключ</button>
+    <button onclick="fetch('/regenerate').then(() => location.reload())">Сгенерировать новый ключ</button>
     <br><br>
     <a href="/logout">Выйти</a>
   `);
@@ -118,25 +106,4 @@ app.get('/logout', (req, res) => {
   });
 });
 
-app.post('/ai_v3', apiKeyAuth, async (req, res) => {
-  res.json({ reply: 'Здесь будет ответ нейросети', user: req.user.displayName });
-});
-
-app.post('/prompts/save', apiKeyAuth, (req, res) => {
-  const { prompt_id, content, metadata } = req.body;
-  if (!prompt_id || !content) return res.status(400).json({ error: 'prompt_id и content обязательны' });
-  req.user.prompts[prompt_id] = { content, metadata: metadata || {} };
-  users[req.user.id] = req.user;
-  saveUsers();
-  res.json({ success: true });
-});
-
-app.get('/prompts/list', apiKeyAuth, (req, res) => {
-  res.json(req.user.prompts || {});
-});
-
-// Загрузка пользователей один раз при инициализации функции
-loadUsers();
-
-// Экспорт для Netlify
 module.exports.handler = serverless(app);
