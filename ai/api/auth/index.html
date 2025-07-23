@@ -1,87 +1,74 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<title>NEIROST4R API</title>
-<style>
-  body { max-width: 600px; margin: 2em auto; font-family: Arial; }
-  button, input, textarea { font-size: 1rem; padding: 0.5em; }
-  textarea { width: 100%; height: 100px; }
-  pre { background: #eee; padding: 1em; white-space: pre-wrap; }
-</style>
+  <meta charset="UTF-8" />
+  <title>NEIROST4R – Авторизация</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #eee;
+      text-align: center;
+      padding: 2em;
+    }
+    .card {
+      background: #1f1f1f;
+      padding: 2em;
+      border-radius: 12px;
+      max-width: 400px;
+      margin: auto;
+      box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    }
+    button {
+      background: #ffcc00;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 1em;
+    }
+    #apiKey {
+      margin-top: 1em;
+      background: #222;
+      padding: 10px;
+      border-radius: 8px;
+      word-break: break-all;
+      color: #0f0;
+    }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <div class="card">
+    <h1>Добро пожаловать в NEIROST4R</h1>
+    <p>Войдите через Яндекс, чтобы получить API-ключ</p>
+    <button onclick="login()">Войти через Яндекс</button>
+    <div id="apiKey" style="display:none;"></div>
+  </div>
 
   <script>
-    const API_BASE = 'https://fenst4r.life/api'; // твой API базовый путь
-
-    const app = document.getElementById('app');
-
-    // Состояние
-    let apiKey = localStorage.getItem('apiKey');
-
-    function showLogin() {
-      app.innerHTML = `
-        <h1>Вход в NEIROST4R API</h1>
-        <p>Авторизуйтесь через Яндекс, чтобы получить API ключ.</p>
-        <button id="loginBtn">Войти через Яндекс</button>
-      `;
-      document.getElementById('loginBtn').onclick = () => {
-        // Если OAuth, переадресуем
-        window.location.href = API_BASE + '/auth/yandex';
-      };
+    function login() {
+      window.location.href = 'https://your-replit-project.replit.dev/auth/yandex'; // ЗАМЕНИ на свой URL
     }
 
-    async function fetchProfile() {
-      // Пример запроса, где API ключ передаётся в заголовке
+    async function checkProfile() {
       try {
-        const res = await fetch(API_BASE + '/profile', {
-          headers: { 'Authorization': 'Bearer ' + apiKey }
-        });
-        if (!res.ok) throw new Error('Unauthorized');
-        const text = await res.text();
-        app.innerHTML = text;
-        setupProfileButtons();
-      } catch {
-        apiKey = null;
-        localStorage.removeItem('apiKey');
-        showLogin();
+        const res = await fetch('https://your-replit-project.replit.dev/api/profile', { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.apiKey) {
+            document.getElementById('apiKey').style.display = 'block';
+            document.getElementById('apiKey').innerText = 'Ваш API-ключ:\n' + data.apiKey;
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка при получении профиля', e);
       }
     }
 
-    function setupProfileButtons() {
-      const regenBtn = app.querySelector('button[onclick*="fetch(\'/regenerate\'"]');
-      if (regenBtn) {
-        regenBtn.onclick = async () => {
-          await fetch(API_BASE + '/regenerate', {
-            method: 'GET',
-            headers: { 'Authorization': 'Bearer ' + apiKey }
-          });
-          fetchProfile();
-        };
-      }
-      // Выход — просто очистить ключ
-      const logoutLink = app.querySelector('a[href="/logout"]');
-      if (logoutLink) {
-        logoutLink.onclick = (e) => {
-          e.preventDefault();
-          apiKey = null;
-          localStorage.removeItem('apiKey');
-          showLogin();
-        };
-      }
-    }
-
-    // При загрузке страницы — если есть ключ, пытаемся загрузить профиль
-    if (apiKey) {
-      fetchProfile();
-    } else {
-      showLogin();
-    }
-
-    // Если ты используешь OAuth редирект, можно перехватывать код из URL и обменивать на API ключ.
-    // Это зависит от API fenst4r.life, уточни как там происходит аутентификация.
+    window.onload = checkProfile;
   </script>
 </body>
 </html>
