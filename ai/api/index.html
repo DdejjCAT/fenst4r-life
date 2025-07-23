@@ -81,6 +81,22 @@
       text-decoration: underline;
     }
 
+    #addPromptBtn {
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #28a745;
+      border: none;
+      border-radius: 4px;
+      color: white;
+      user-select: none;
+      font-weight: bold;
+      transition: background-color 0.2s ease;
+    }
+    #addPromptBtn:hover {
+      background-color: #218838;
+    }
+
     /* Кнопка сворачивания */
     #toggleSidebarBtn {
       position: fixed;
@@ -354,6 +370,18 @@ POST https://fenst4r.life/api/ai_v3
       copyStatus.style.color = 'red';
     });
   });
+  
+  <div id="customPromptSection" style="margin-top: 40px;">
+    <h2>Добавить свой промт (Бета)</h2>
+    <p>Хотите создать собственный системный промт для NEIROST4R? Нажмите кнопку ниже.</p>
+    <button id="addPromptBtn" type="button">➕ Добавить свой промт</button>
+  </div>
+
+  const addPromptBtn = document.getElementById('addPromptBtn');
+  addPromptBtn.addEventListener('click', () => {
+    window.open('https://fenst4r.life/ai/api/promts', '_blank');
+  });
+
 </script>
 </body>
 </html>
