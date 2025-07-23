@@ -2,70 +2,93 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Управление промптами</title>
+  <title>NEIROST4R Prompt Manager</title>
   <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 50px auto; }
-    input, textarea { width: 100%; padding: 10px; margin: 10px 0; }
-    button { padding: 10px 20px; margin: 10px 5px; }
+    body { font-family: sans-serif; max-width: 800px; margin: auto; padding: 1rem; }
+    input, textarea, button { width: 100%; margin: 8px 0; padding: 10px; font-size: 1rem; }
+    .section { border: 1px solid #ccc; padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
+    pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
   </style>
 </head>
 <body>
-  <h1>🧠 Управление промптами</h1>
-  <form id="form">
-    <label>Текущий ключ:<br><input name="key" required></label><br>
-    <label>Новый ключ (если нужно переименовать):<br><input name="newKey"></label><br>
-    <label>Текст промпта:<br><textarea name="prompt" rows="6"></textarea></label><br>
-    <label>Текущий пароль:<br><input name="password" type="password" required></label><br>
-    <label>Новый пароль (если нужно):<br><input name="newPassword" type="password"></label><br>
-    <button type="submit">💾 Сохранить / Изменить</button>
-    <button type="button" id="delete">🗑️ Удалить</button>
-  </form>
-  <p id="status"></p>
-  <hr>
-  <h2>📄 Все промпты</h2>
-  <ul id="list"></ul>
+  <h1>🧠 NEIROST4R Prompt Manager</h1>
+
+  <div class="section">
+    <h2>🔑 Ваш API-ключ</h2>
+    <input type="text" id="apiKey" placeholder="Вставьте ваш API ключ (Bearer)" />
+  </div>
+
+  <div class="section">
+    <h2>💾 Сохранить новый промт</h2>
+    <input type="text" id="promptId" placeholder="prompt_id (например: my_bot)" />
+    <textarea id="promptContent" rows="6" placeholder="Содержимое промта (system prompt)"></textarea>
+    <button onclick="savePrompt()">Сохранить</button>
+    <div id="saveResult"></div>
+  </div>
+
+  <div class="section">
+    <h2>📥 Импорт промта и отправка запроса</h2>
+    <input type="text" id="usePromptId" placeholder="prompt_id (например: my_bot)" />
+    <textarea id="userMessage" rows="4" placeholder="Сообщение для NEIROST4R"></textarea>
+    <button onclick="sendPrompt()">Отправить через AI</button>
+    <pre id="aiReply"></pre>
+  </div>
+
+  <div class="section">
+    <h2>📃 Список ваших промтов</h2>
+    <button onclick="loadPrompts()">Показать список</button>
+    <pre id="promptsList"></pre>
+  </div>
 
   <script>
-    const form = document.getElementById('form');
-    const status = document.getElementById('status');
-    const del = document.getElementById('delete');
-    const list = document.getElementById('list');
+    const BASE_URL = "https://fenst4r.life";
+
+    async function savePrompt() {
+      const key = document.getElementById("apiKey").value.trim();
+      const prompt_id = document.getElementById("promptId").value.trim();
+      const content = document.getElementById("promptContent").value.trim();
+
+      const res = await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id, content })
+      });
+
+      const result = await res.json();
+      document.getElementById("saveResult").innerText = JSON.stringify(result, null, 2);
+    }
+
+    async function sendPrompt() {
+      const key = document.getElementById("apiKey").value.trim();
+      const use_prompt = document.getElementById("usePromptId").value.trim();
+      const message = document.getElementById("userMessage").value.trim();
+
+      const res = await fetch(`${BASE_URL}/ai_v3`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ use_prompt, message })
+      });
+
+      const data = await res.json();
+      document.getElementById("aiReply").innerText = JSON.stringify(data, null, 2);
+    }
 
     async function loadPrompts() {
-      list.innerHTML = '<li>⏳ Загрузка...</li>';
-      const res = await fetch('/.netlify/functions/prompts');
+      const key = document.getElementById("apiKey").value.trim();
+
+      const res = await fetch(`${BASE_URL}/prompts/list`, {
+        headers: { "Authorization": "Bearer " + key }
+      });
+
       const data = await res.json();
-      list.innerHTML = Object.entries(data).map(([k, v]) => `<li><b>${k}</b>: ${v.prompt.slice(0, 100)}...</li>`).join('') || '<li>📭 Нет промптов</li>';
+      document.getElementById("promptsList").innerText = JSON.stringify(data.prompts || {}, null, 2);
     }
-
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(form));
-      const res = await fetch('/.netlify/functions/prompts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      const out = await res.json();
-      status.textContent = out.success ? '✅ Сохранено!' : '❌ Ошибка: ' + (out.error || 'неизвестно');
-      loadPrompts();
-    };
-
-    del.onclick = async () => {
-      const key = form.key.value;
-      const password = form.password.value;
-      if (!key || !password) return status.textContent = '❌ Укажите ключ и пароль';
-      const res = await fetch('/.netlify/functions/prompts', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, password })
-      });
-      const out = await res.json();
-      status.textContent = out.success ? '🗑️ Удалено!' : '❌ Ошибка: ' + (out.error || 'неизвестно');
-      loadPrompts();
-    }
-
-    loadPrompts();
   </script>
 </body>
 </html>
