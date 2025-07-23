@@ -1,15 +1,15 @@
 const express = require('express');
 const session = require('express-session');
 const passport = require('passport');
-const YandexStrategy = require('passport-yandex').Strategy;
+const OAuth2Strategy = require('passport-oauth2');
 const fs = require('fs');
 const crypto = require('crypto');
 const bodyParser = require('body-parser');
+const fetch = require('node-fetch');
 
 const USERS_FILE = './users.json';
 let users = {};
 
-// Загружаем пользователей из файла
 function loadUsers() {
   if (fs.existsSync(USERS_FILE)) {
     users = JSON.parse(fs.readFileSync(USERS_FILE));
@@ -18,17 +18,14 @@ function loadUsers() {
   }
 }
 
-// Сохраняем пользователей в файл
 function saveUsers() {
   fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
 }
 
-// Генерация API ключа
 function generateApiKey() {
   return crypto.randomBytes(24).toString('hex');
 }
 
-// Passport настройка
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser((id, done) => {
   loadUsers();
@@ -36,23 +33,36 @@ passport.deserializeUser((id, done) => {
   done(null, user || null);
 });
 
-passport.use(new YandexStrategy({
-  clientID: 'e0a303c60f964fa58b26c1b3aa3a1f56',     // Вставь сюда свой clientID
-  clientSecret: 'a3f2c85edb8443c286ef5f050a43ff3b', // Вставь сюда свой clientSecret
-  callbackURL: 'https://fenst4r.life/auth/yandex/callback'
-}, (accessToken, refreshToken, profile, done) => {
-  loadUsers();
-  if (!users[profile.id]) {
-    // Новый пользователь — создаём
-    users[profile.id] = {
-      id: profile.id,
-      displayName: profile.displayName,
-      apiKey: generateApiKey(),
-      prompts: {}
-    };
-    saveUsers();
+// Настройка OAuth2 стратегии для Яндекса
+passport.use('yandex', new OAuth2Strategy({
+  authorizationURL: 'https://oauth.yandex.ru/authorize',
+  tokenURL: 'https://oauth.yandex.ru/token',
+  clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72', // Заменить на свой ID
+  clientSecret: '7ebf39a1a10f407ca908df8197bed56b', // Заменить на свой секрет
+  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // Заменить на твой реальный URL
+}, async (accessToken, refreshToken, profile, done) => {
+  try {
+    const response = await fetch('https://login.yandex.ru/info?format=json', {
+      headers: { Authorization: `OAuth ${accessToken}` }
+    });
+
+    const data = await response.json();
+
+    const userId = data.id;
+    loadUsers();
+    if (!users[userId]) {
+      users[userId] = {
+        id: userId,
+        displayName: data.real_name || data.display_name || data.login,
+        apiKey: generateApiKey(),
+        prompts: {}
+      };
+      saveUsers();
+    }
+    done(null, users[userId]);
+  } catch (err) {
+    done(err);
   }
-  done(null, users[profile.id]);
 }));
 
 const app = express();
@@ -62,7 +72,6 @@ app.use(passport.initialize());
 app.use(passport.session());
 app.use(bodyParser.json());
 
-// Защита API по ключу в заголовке Authorization: Bearer <API_KEY>
 function apiKeyAuth(req, res, next) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
@@ -73,18 +82,15 @@ function apiKeyAuth(req, res, next) {
   next();
 }
 
-// Роуты авторизации
-app.get('/auth/yandex',
-  passport.authenticate('yandex'));
+// Маршруты авторизации
+app.get('/auth/yandex', passport.authenticate('yandex'));
 
-app.get('/auth/yandex/callback', 
+app.get('/auth/yandex/callback',
   passport.authenticate('yandex', { failureRedirect: '/' }),
   (req, res) => {
-    // Успешный вход
     res.redirect('/profile');
   });
 
-// Профиль пользователя (показать ключ)
 app.get('/profile', (req, res) => {
   if (!req.isAuthenticated()) return res.redirect('/');
   res.send(`
@@ -96,7 +102,6 @@ app.get('/profile', (req, res) => {
   `);
 });
 
-// Обновить ключ
 app.get('/regenerate', (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).send('Unauthorized');
   req.user.apiKey = generateApiKey();
@@ -105,19 +110,16 @@ app.get('/regenerate', (req, res) => {
   res.send('OK');
 });
 
-// Выход
 app.get('/logout', (req, res) => {
-  req.logout();
-  res.redirect('/');
+  req.logout(() => {
+    res.redirect('/');
+  });
 });
 
-// Пример защищённого API с использованием AI-логики
 app.post('/ai_v3', apiKeyAuth, async (req, res) => {
-  // Тут можно вставить твой AI handler, используя req.user.prompts
   res.json({ reply: 'Здесь будет ответ нейросети', user: req.user.displayName });
 });
 
-// Промты - сохранение
 app.post('/prompts/save', apiKeyAuth, (req, res) => {
   const { prompt_id, content, metadata } = req.body;
   if (!prompt_id || !content) return res.status(400).json({ error: 'prompt_id и content обязательны' });
@@ -127,7 +129,6 @@ app.post('/prompts/save', apiKeyAuth, (req, res) => {
   res.json({ success: true });
 });
 
-// Промты - список
 app.get('/prompts/list', apiKeyAuth, (req, res) => {
   res.json(req.user.prompts || {});
 });
