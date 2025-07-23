@@ -6,6 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const bodyParser = require('body-parser');
 const fetch = require('node-fetch');
+const serverless = require('serverless-http');
 
 const USERS_FILE = './users.json';
 let users = {};
@@ -39,7 +40,7 @@ passport.use('yandex', new OAuth2Strategy({
   tokenURL: 'https://oauth.yandex.ru/token',
   clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72', // Заменить на свой ID
   clientSecret: '7ebf39a1a10f407ca908df8197bed56b', // Заменить на свой секрет
-  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // Заменить на твой реальный URL
+  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // Твой публичный URL
 }, async (accessToken, refreshToken, profile, done) => {
   try {
     const response = await fetch('https://login.yandex.ru/info?format=json', {
@@ -88,6 +89,7 @@ app.get('/auth/yandex', passport.authenticate('yandex'));
 app.get('/auth/yandex/callback',
   passport.authenticate('yandex', { failureRedirect: '/' }),
   (req, res) => {
+    // Успешный вход
     res.redirect('/profile');
   });
 
@@ -133,7 +135,8 @@ app.get('/prompts/list', apiKeyAuth, (req, res) => {
   res.json(req.user.prompts || {});
 });
 
-app.listen(3000, () => {
-  console.log('Server started on http://localhost:3000');
-  loadUsers();
-});
+// Загрузка пользователей один раз при инициализации функции
+loadUsers();
+
+// Экспорт для Netlify
+module.exports.handler = serverless(app);
