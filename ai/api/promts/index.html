@@ -2,103 +2,288 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>FENST4R — Промты для NEIROST4R</title>
+  <title>NEIROST4R Prompt Manager & Auth</title>
   <style>
-    body {
-      font-family: sans-serif;
-      margin: 20px;
-      background: #f4f4f4;
-      color: #333;
-    }
-    .section {
-      background: white;
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-    input, textarea, button {
-      width: 100%;
-      padding: 10px;
-      margin: 6px 0;
-      font-size: 1em;
-    }
-    button {
-      background: #097;
-      color: white;
-      border: none;
-      border-radius: 6px;
+    body { font-family: sans-serif; max-width: 900px; margin: auto; padding: 1rem; }
+    input, textarea, button { width: 100%; margin: 8px 0; padding: 10px; font-size: 1rem; }
+    .section { border: 1px solid #ccc; padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
+    .prompt { background: #f9f9f9; border: 1px solid #ddd; padding: 10px; margin-top: 10px; border-radius: 6px; }
+    pre { background: #f0f0f0; padding: 10px; overflow-x: auto; white-space: pre-wrap; }
+    small { color: #555; }
+    nav { margin-bottom: 20px; }
+    nav button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      margin-right: 10px;
       cursor: pointer;
-    }
-    pre {
-      background: #eee;
-      padding: 10px;
-      white-space: pre-wrap;
-      word-wrap: break-word;
+      border: 1px solid #ccc;
       border-radius: 6px;
+      background: #eee;
+    }
+    nav button.active {
+      background: #ccc;
+      font-weight: bold;
     }
   </style>
 </head>
 <body>
 
-  <h1>🔧 Управление промтами — FENST4R API</h1>
+  <h1>🧠 NEIROST4R Prompt Manager & Auth</h1>
 
-  <div class="section">
-    <h3>🔐 Введите API ключ</h3>
-    <input type="text" id="apiKeyInput" placeholder="Ваш API ключ (без Bearer)" />
-    <button onclick="setApiKey()">Ок</button>
-    <pre id="keyStatus"></pre>
+  <nav>
+    <button id="tabPrompts" class="active" onclick="showTab('prompts')">Промты</button>
+    <button id="tabAuth" onclick="showTab('auth')">Войти через FENST4R AUTH API</button>
+  </nav>
+
+  <div id="contentPrompts">
+    <!-- Сюда вставь весь твой текущий код интерфейса управления промтами -->
+    <div class="section">
+      <h2>🔑 Ваш API-ключ</h2>
+      <input type="text" id="apiKey" placeholder="Вставьте ваш API ключ (Bearer)" />
+      <button onclick="saveApiKey()">OK</button>
+      <div id="apiKeyStatus" style="color:green;"></div>
+    </div>
+
+    <div class="section">
+      <h2>💾 Сохранить / изменить промт</h2>
+      <input type="text" id="promptName" placeholder="Название (например: mybot)" />
+      <button onclick="generatePromptId()">Сгенерировать ID</button>
+      <input type="text" id="promptId" placeholder="prompt_id (обязателен)" readonly />
+      <textarea id="promptContent" rows="6" placeholder="Содержимое промта (system prompt)"></textarea>
+      <button onclick="savePrompt()">💾 Сохранить / Обновить</button>
+      <div id="saveResult"></div>
+    </div>
+
+    <div class="section">
+      <h2>📥 Отправка через промт</h2>
+      <input type="text" id="usePromptId" placeholder="prompt_id (например: userid-mybot)" />
+      <textarea id="userMessage" rows="4" placeholder="Сообщение для NEIROST4R"></textarea>
+      <button onclick="sendPrompt()">📤 Отправить</button>
+      <pre id="aiReply"></pre>
+    </div>
+
+    <div class="section">
+      <h2>📃 Список ваших промтов</h2>
+      <button onclick="loadPrompts()">🔄 Показать список</button>
+      <div id="promptsList"></div>
+    </div>
   </div>
 
-  <div class="section">
-    <h3>💾 Сохранить промт</h3>
-    <input type="text" id="promptId" />
-    <textarea id="promptContent" rows="5" placeholder="Текст промта"></textarea>
-    <button onclick="savePrompt()">Сохранить</button>
-    <pre id="saveResult"></pre>
+  <div id="contentAuth" style="display:none;">
+    <div class="section">
+      <h2>Документация FENST4R AUTH API</h2>
+      <p>Добро пожаловать в техническую документацию FENST4R AUTH API — сервиса аутентификации и управления API-ключами с авторизацией через Яндекс OAuth2.</p>
+      <p><strong>Базовый URL</strong></p>
+      <pre>https://fenst4r.life/auth/api</pre>
+
+      <h3>Основные возможности</h3>
+      <ul>
+        <li>Авторизация пользователей через Яндекс OAuth2</li>
+        <li>Генерация и хранение уникальных API-ключей (UUID) для каждого пользователя</li>
+        <li>Просмотр профиля пользователя с API-ключом</li>
+        <li>Проверка валидности API-ключа</li>
+      </ul>
+
+      <h3>Как войти</h3>
+      <p>Перейдите по ссылке ниже, чтобы пройти авторизацию через Яндекс OAuth2 и получить API-ключ:</p>
+      <a href="https://9acaae75-833d-48ef-8a55-13d7750fd072-00-2ywqncwmg8wom.sisko.replit.dev/auth/yandex" target="_blank" rel="noopener noreferrer">
+        Войти через FENST4R AUTH API (Яндекс OAuth2)
+      </a>
+
+      <h3>Проверка API-ключа</h3>
+      <p>Используйте запрос:</p>
+      <pre>GET /check?key=&lt;API_KEY&gt;</pre>
+      <p>Чтобы проверить валидность вашего ключа.</p>
+    </div>
   </div>
 
   <script>
-    const BASE_URL = "https://fenst4r.life/api";
-    let apiToken = "";
-
-    function setApiKey() {
-      const rawKey = document.getElementById("apiKeyInput").value.trim();
-      if (rawKey.length < 10) {
-        document.getElementById("keyStatus").innerText = "❌ Слишком короткий ключ.";
-        return;
-      }
-      apiToken = rawKey;
-      document.getElementById("keyStatus").innerText = `✅ Ключ установлен. Используем Bearer ${apiToken}`;
-      generateRandomPromptId();
+    // Переключение вкладок
+    function showTab(tab) {
+      document.getElementById('contentPrompts').style.display = tab === 'prompts' ? 'block' : 'none';
+      document.getElementById('contentAuth').style.display = tab === 'auth' ? 'block' : 'none';
+      document.getElementById('tabPrompts').classList.toggle('active', tab === 'prompts');
+      document.getElementById('tabAuth').classList.toggle('active', tab === 'auth');
     }
 
-    function generateRandomPromptId() {
-      const randomId = 'prompt_' + Math.random().toString(16).slice(2, 8);
-      document.getElementById("promptId").value = randomId;
+    // API-ключ в переменную и статус
+    let currentApiKey = '';
+
+    function saveApiKey() {
+      const input = document.getElementById('apiKey');
+      const status = document.getElementById('apiKeyStatus');
+      if (!input.value.trim()) {
+        status.style.color = 'red';
+        status.textContent = 'Введите API ключ';
+        return;
+      }
+      currentApiKey = input.value.trim();
+      status.style.color = 'green';
+      status.textContent = `✅ Ключ установлен. Используем Bearer ${currentApiKey}`;
+    }
+
+    // Ниже вставь функции управления промтами и AI, например:
+    const BASE_URL = "https://fenst4r.life/api";
+
+    function generatePromptId() {
+      const name = document.getElementById("promptName").value.trim();
+      if (!name) return alert("Введите название промта!");
+      const randomId = Math.random().toString(36).substring(2, 8);
+      document.getElementById("promptId").value = `${randomId}-${name}`;
     }
 
     async function savePrompt() {
-      if (!apiToken) return alert("Сначала установите API ключ");
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
       const prompt_id = document.getElementById("promptId").value.trim();
       const content = document.getElementById("promptContent").value.trim();
+
+      if (!prompt_id || !content) {
+        return alert("ID и содержимое промта обязательны");
+      }
 
       const res = await fetch(`${BASE_URL}/prompts/save`, {
         method: "POST",
         headers: {
-          "Authorization": "Bearer " + apiToken,
+          "Authorization": "Bearer " + currentApiKey,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({ prompt_id, content })
       });
 
+      const text = await res.text();
       try {
-        const result = await res.json();
-        document.getElementById("saveResult").innerText = JSON.stringify(result, null, 2);
-      } catch (err) {
-        document.getElementById("saveResult").innerText = "❌ Ошибка при отправке запроса.";
+        document.getElementById("saveResult").innerText = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        document.getElementById("saveResult").innerText = "Ошибка: " + text;
       }
     }
+
+    async function sendPrompt() {
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
+      const use_prompt = document.getElementById("usePromptId").value.trim();
+      const message = document.getElementById("userMessage").value.trim();
+
+      const res = await fetch(`${BASE_URL}/ai_v3`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + currentApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ use_prompt, message })
+      });
+
+      const text = await res.text();
+      try {
+        document.getElementById("aiReply").innerText = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        document.getElementById("aiReply").innerText = "Ошибка: " + text;
+      }
+    }
+
+    async function loadPrompts() {
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
+      const res = await fetch(`${BASE_URL}/prompts/list`, {
+        headers: { "Authorization": "Bearer " + currentApiKey }
+      });
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return document.getElementById("promptsList").innerText = "Ошибка: " + text;
+      }
+
+      const container = document.getElementById("promptsList");
+      container.innerHTML = '';
+
+      for (const [id, prompt] of Object.entries(data.prompts || {})) {
+        const div = document.createElement("div");
+        div.className = "prompt";
+        div.innerHTML = `
+          <strong>ID:</strong> <code>${id}</code><br>
+          <textarea rows="3" style="width:100%">${prompt.content}</textarea>
+          <button onclick="updatePrompt('${id}', this)">💾 Обновить</button>
+          <button onclick="renamePrompt('${id}')">✏️ Переименовать</button>
+          <button onclick="deletePrompt('${id}')">🗑️ Удалить</button>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    async function updatePrompt(id, btn) {
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
+      const content = btn.previousElementSibling.value;
+
+      const res = await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + currentApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: id, content })
+      });
+
+      alert("Промт обновлён!");
+    }
+
+    async function renamePrompt(oldId) {
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
+      const newName = prompt("Введите новое название:");
+
+      if (!newName) return;
+
+      const newId = oldId.split('-')[0] + '-' + newName;
+      const promptsRes = await fetch(`${BASE_URL}/prompts/list`, {
+        headers: { "Authorization": "Bearer " + currentApiKey }
+      });
+
+      const data = await promptsRes.json();
+      const content = data.prompts?.[oldId]?.content;
+
+      if (!content) return alert("Не удалось получить содержимое");
+
+      // Сохраняем под новым ID
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + currentApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: newId, content })
+      });
+
+      // "Удалить" старый (перезаписать пустым)
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + currentApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: oldId, content: "[удалён]" })
+      });
+
+      alert(`Промт переименован в ${newId}`);
+      loadPrompts();
+    }
+
+    async function deletePrompt(id) {
+      if (!currentApiKey) return alert("Сначала введите и сохраните API ключ");
+      if (!confirm("Удалить промт " + id + "?")) return;
+
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + currentApiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: id, content: "[удалён]" })
+      });
+
+      alert("Удалено (по факту — очищено)");
+      loadPrompts();
+    }
   </script>
+
 </body>
 </html>
