@@ -334,6 +334,12 @@ POST https://fenst4r.life/api/ai_v3
     </div>
   </div>
 
+    <div id="customPromptSection" style="margin-top: 40px;">
+      <h2>Добавить свой промт (Бета)</h2>
+      <p>Хотите создать собственный системный промт для NEIROST4R? Нажмите кнопку ниже.</p>
+      <button id="addPromptBtn" type="button">➕ Добавить свой промт</button>
+    </div>
+  
 <script>
   const sidebar = document.getElementById('sidebar');
   const content = document.getElementById('content');
@@ -370,12 +376,6 @@ POST https://fenst4r.life/api/ai_v3
       copyStatus.style.color = 'red';
     });
   });
-  
-  <div id="customPromptSection" style="margin-top: 40px;">
-    <h2>Добавить свой промт (Бета)</h2>
-    <p>Хотите создать собственный системный промт для NEIROST4R? Нажмите кнопку ниже.</p>
-    <button id="addPromptBtn" type="button">➕ Добавить свой промт</button>
-  </div>
 
   const addPromptBtn = document.getElementById('addPromptBtn');
   addPromptBtn.addEventListener('click', () => {
