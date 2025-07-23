@@ -37,9 +37,9 @@ passport.deserializeUser((id, done) => {
 passport.use('yandex', new OAuth2Strategy({
   authorizationURL: 'https://oauth.yandex.ru/authorize',
   tokenURL: 'https://oauth.yandex.ru/token',
-  clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72', // твой clientID
-  clientSecret: '7ebf39a1a10f407ca908df8197bed56b', // твой clientSecret
-  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback' // точь-в-точь этот URL в настройках OAuth
+  clientID: 'b05c5b6d31d7446aaefbe30d4a7c3e72',          // <-- Замените на свой
+  clientSecret: '7ebf39a1a10f407ca908df8197bed56b',  // <-- Замените на свой
+  callbackURL: 'https://fenst4r.life/api/auth/yandex/callback'
 }, async (accessToken, refreshToken, profile, done) => {
   try {
     const response = await fetch('https://login.yandex.ru/info?format=json', {
@@ -66,32 +66,43 @@ passport.use('yandex', new OAuth2Strategy({
 
 const app = express();
 
-app.use(session({ secret: 'change_this_secret', resave: false, saveUninitialized: true }));
+app.use(session({
+  secret: 'change_this_secret',
+  resave: false,
+  saveUninitialized: true,
+  cookie: { secure: false } // для Netlify функций https, но если не https - false
+}));
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(bodyParser.json());
 
-// Важно: маршруты — без /api/auth, т.к. /api/auth/* уже перенаправляется редиректом
+// Роут для корня функции
+app.get('/', (req, res) => {
+  res.send('Добро пожаловать в auth функцию. Используйте /yandex для входа через Яндекс.');
+});
 
-app.get('/auth/yandex', passport.authenticate('yandex'));
+// Запуск OAuth Яндекс
+app.get('/yandex', passport.authenticate('yandex'));
 
-app.get('/auth/yandex/callback',
+// Обработка колбэка OAuth
+app.get('/yandex/callback',
   passport.authenticate('yandex', { failureRedirect: '/' }),
   (req, res) => {
     res.redirect('/profile');
   });
 
+// Профиль пользователя с показом API ключа
 app.get('/profile', (req, res) => {
   if (!req.isAuthenticated()) return res.redirect('/');
   res.send(`
     <h1>Привет, ${req.user.displayName}</h1>
     <p>Твой API ключ: <code>${req.user.apiKey}</code></p>
-    <button onclick="fetch('/regenerate').then(() => location.reload())">Сгенерировать новый ключ</button>
-    <br><br>
+    <button onclick="fetch('/regenerate').then(() => location.reload())">Сгенерировать новый ключ</button><br><br>
     <a href="/logout">Выйти</a>
   `);
 });
 
+// Перегенерация API ключа
 app.get('/regenerate', (req, res) => {
   if (!req.isAuthenticated()) return res.status(401).send('Unauthorized');
   req.user.apiKey = generateApiKey();
@@ -100,6 +111,7 @@ app.get('/regenerate', (req, res) => {
   res.send('OK');
 });
 
+// Выход из сессии
 app.get('/logout', (req, res) => {
   req.logout(() => {
     res.redirect('/');
