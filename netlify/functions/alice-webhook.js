@@ -83,7 +83,7 @@ exports.handler = async function(event, context) {
     }
 
     const data = await aiResponse.json();
-    const aiAnswer = data.result || 'Извините, я не смогла ответить.';
+    const aiAnswer = data.reply || 'Извините, я не смогла ответить.';
 
     return {
       statusCode: 200,
