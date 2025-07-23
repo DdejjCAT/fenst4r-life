@@ -19,15 +19,61 @@ exports.handler = async function(event, context) {
     };
   }
 
-  const userMessage = body.request?.original_utterance || '';
+  const userMessageRaw = body.request?.original_utterance || '';
+  const userMessage = userMessageRaw.trim().toLowerCase();
 
+  // Обработаем специальные команды "помощь" и "что ты умеешь?"
+  if (userMessage === 'помощь' || userMessage === 'что ты умеешь?') {
+    const helpText = 
+      "Этот навык подключен к нейросети NEIROST4R. " +
+      "Вы можете задавать любые вопросы, вести диалог и получать ответы в режиме реального времени. " +
+      "Просто говорите или пишите свои запросы, и я постараюсь помочь. " +
+      "Для начала скажите, например, 'Привет' или задайте любой вопрос.";
+
+    return {
+      statusCode: 200,
+      body: JSON.stringify({
+        response: {
+          text: helpText,
+          end_session: false,
+        },
+        version: body.version,
+      }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    };
+  }
+
+  // Приветственное сообщение при пустом запросе или "привет"
+  if (userMessage === '' || userMessage === 'привет') {
+    const welcomeText = 
+      "Привет! Это навык с нейросетью NEIROST4R. " +
+      "Задавайте любые вопросы или скажите 'Помощь', чтобы узнать, что я умею.";
+
+    return {
+      statusCode: 200,
+      body: JSON.stringify({
+        response: {
+          text: welcomeText,
+          end_session: false,
+        },
+        version: body.version,
+      }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    };
+  }
+
+  // Для всех остальных сообщений отправляем запрос к NEIROST4R
   try {
     const aiResponse = await fetch('https://fenst4r.life/api/ai_v2', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         profile: "Alice",
-        message: userMessage,
+        message: userMessageRaw,
         model: "jamba-large"
       }),
     });
