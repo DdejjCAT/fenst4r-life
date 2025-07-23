@@ -4,10 +4,12 @@
   <meta charset="UTF-8">
   <title>NEIROST4R Prompt Manager</title>
   <style>
-    body { font-family: sans-serif; max-width: 800px; margin: auto; padding: 1rem; }
+    body { font-family: sans-serif; max-width: 900px; margin: auto; padding: 1rem; }
     input, textarea, button { width: 100%; margin: 8px 0; padding: 10px; font-size: 1rem; }
     .section { border: 1px solid #ccc; padding: 1rem; border-radius: 10px; margin-bottom: 1rem; }
-    pre { background: #f0f0f0; padding: 10px; overflow-x: auto; }
+    .prompt { background: #f9f9f9; border: 1px solid #ddd; padding: 10px; margin-top: 10px; border-radius: 6px; }
+    pre { background: #f0f0f0; padding: 10px; overflow-x: auto; white-space: pre-wrap; }
+    small { color: #555; }
   </style>
 </head>
 <body>
@@ -19,34 +21,47 @@
   </div>
 
   <div class="section">
-    <h2>💾 Сохранить новый промт</h2>
-    <input type="text" id="promptId" placeholder="prompt_id (например: my_bot)" />
+    <h2>💾 Сохранить / изменить промт</h2>
+    <input type="text" id="promptName" placeholder="Название (например: mybot)" />
+    <button onclick="generatePromptId()">Сгенерировать ID</button>
+    <input type="text" id="promptId" placeholder="prompt_id (обязателен)" readonly />
     <textarea id="promptContent" rows="6" placeholder="Содержимое промта (system prompt)"></textarea>
-    <button onclick="savePrompt()">Сохранить</button>
+    <button onclick="savePrompt()">💾 Сохранить / Обновить</button>
     <div id="saveResult"></div>
   </div>
 
   <div class="section">
-    <h2>📥 Импорт промта и отправка запроса</h2>
-    <input type="text" id="usePromptId" placeholder="prompt_id (например: my_bot)" />
+    <h2>📥 Отправка через промт</h2>
+    <input type="text" id="usePromptId" placeholder="prompt_id (например: userid-mybot)" />
     <textarea id="userMessage" rows="4" placeholder="Сообщение для NEIROST4R"></textarea>
-    <button onclick="sendPrompt()">Отправить через AI</button>
+    <button onclick="sendPrompt()">📤 Отправить</button>
     <pre id="aiReply"></pre>
   </div>
 
   <div class="section">
     <h2>📃 Список ваших промтов</h2>
-    <button onclick="loadPrompts()">Показать список</button>
-    <pre id="promptsList"></pre>
+    <button onclick="loadPrompts()">🔄 Показать список</button>
+    <div id="promptsList"></div>
   </div>
 
   <script>
     const BASE_URL = "https://fenst4r.life";
 
+    function generatePromptId() {
+      const name = document.getElementById("promptName").value.trim();
+      if (!name) return alert("Введите название промта!");
+      const randomId = Math.random().toString(36).substring(2, 8);
+      document.getElementById("promptId").value = `${randomId}-${name}`;
+    }
+
     async function savePrompt() {
       const key = document.getElementById("apiKey").value.trim();
       const prompt_id = document.getElementById("promptId").value.trim();
       const content = document.getElementById("promptContent").value.trim();
+
+      if (!prompt_id || !content) {
+        return alert("ID и содержимое промта обязательны");
+      }
 
       const res = await fetch(`${BASE_URL}/prompts/save`, {
         method: "POST",
@@ -57,8 +72,12 @@
         body: JSON.stringify({ prompt_id, content })
       });
 
-      const result = await res.json();
-      document.getElementById("saveResult").innerText = JSON.stringify(result, null, 2);
+      const text = await res.text();
+      try {
+        document.getElementById("saveResult").innerText = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        document.getElementById("saveResult").innerText = "Ошибка: " + text;
+      }
     }
 
     async function sendPrompt() {
@@ -75,8 +94,12 @@
         body: JSON.stringify({ use_prompt, message })
       });
 
-      const data = await res.json();
-      document.getElementById("aiReply").innerText = JSON.stringify(data, null, 2);
+      const text = await res.text();
+      try {
+        document.getElementById("aiReply").innerText = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        document.getElementById("aiReply").innerText = "Ошибка: " + text;
+      }
     }
 
     async function loadPrompts() {
@@ -86,8 +109,102 @@
         headers: { "Authorization": "Bearer " + key }
       });
 
-      const data = await res.json();
-      document.getElementById("promptsList").innerText = JSON.stringify(data.prompts || {}, null, 2);
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return document.getElementById("promptsList").innerText = "Ошибка: " + text;
+      }
+
+      const container = document.getElementById("promptsList");
+      container.innerHTML = '';
+
+      for (const [id, prompt] of Object.entries(data.prompts || {})) {
+        const div = document.createElement("div");
+        div.className = "prompt";
+        div.innerHTML = `
+          <strong>ID:</strong> <code>${id}</code><br>
+          <textarea rows="3" style="width:100%">${prompt.content}</textarea>
+          <button onclick="updatePrompt('${id}', this)">💾 Обновить</button>
+          <button onclick="renamePrompt('${id}')">✏️ Переименовать</button>
+          <button onclick="deletePrompt('${id}')">🗑️ Удалить</button>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    async function updatePrompt(id, btn) {
+      const key = document.getElementById("apiKey").value.trim();
+      const content = btn.previousElementSibling.value;
+
+      const res = await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: id, content })
+      });
+
+      alert("Промт обновлён!");
+    }
+
+    async function renamePrompt(oldId) {
+      const key = document.getElementById("apiKey").value.trim();
+      const newName = prompt("Введите новое название:");
+
+      if (!newName) return;
+
+      const newId = oldId.split('-')[0] + '-' + newName;
+      const promptsRes = await fetch(`${BASE_URL}/prompts/list`, {
+        headers: { "Authorization": "Bearer " + key }
+      });
+
+      const data = await promptsRes.json();
+      const content = data.prompts?.[oldId]?.content;
+
+      if (!content) return alert("Не удалось получить содержимое");
+
+      // Сохраняем под новым ID
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: newId, content })
+      });
+
+      // "Удалить" старый (перезаписать пустым)
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: oldId, content: "[удалён]" })
+      });
+
+      alert(`Промт переименован в ${newId}`);
+      loadPrompts();
+    }
+
+    async function deletePrompt(id) {
+      if (!confirm("Удалить промт " + id + "?")) return;
+      const key = document.getElementById("apiKey").value.trim();
+
+      await fetch(`${BASE_URL}/prompts/save`, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt_id: id, content: "[удалён]" })
+      });
+
+      alert("Удалено (по факту — очищено)");
+      loadPrompts();
     }
   </script>
 </body>
