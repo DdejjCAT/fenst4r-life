@@ -1,62 +1,81 @@
-// netlify/functions/prompts.js
 const fs = require("fs");
 const path = require("path");
+const https = require("https");
 
 const DATA_FILE = path.join(__dirname, "../../mnt/data/prompts_data.json");
 
-// Загружаем данные из файла, если файл отсутствует — создаём дефолт
 function loadData() {
   try {
     return JSON.parse(fs.readFileSync(DATA_FILE, "utf-8"));
-  } catch (e) {
-    console.log("Load data error or file not found:", e.message);
-    return { apiKeys: ["demo_key_123"], prompts: {} };
+  } catch {
+    return { prompts_by_key: {} };
   }
 }
 
-// Сохраняем данные в файл
 function saveData(data) {
-  try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
-  } catch (e) {
-    console.error("Save data error:", e.message);
-  }
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf-8");
 }
 
-// Проверка авторизации
 function checkAuth(event) {
   const auth = event.headers.authorization || event.headers.Authorization;
-  console.log("Authorization header:", auth);
-  if (!auth || !auth.startsWith("Bearer ")) return false;
+  if (!auth || !auth.startsWith("Bearer ")) return Promise.resolve(false);
   const key = auth.slice(7);
-  const data = loadData();
-  console.log("API keys:", data.apiKeys);
-  console.log("Provided key:", key);
-  return data.apiKeys.includes(key);
+
+  return new Promise((resolve) => {
+    const options = {
+      hostname: "9acaae75-833d-48ef-8a55-13d7750fd072-00-2ywqncwmg8wom.sisko.replit.dev",
+      path: `/check?key=${key}`,
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+      },
+    };
+
+    const req = https.request(options, (res) => {
+      let data = "";
+      res.on("data", (chunk) => (data += chunk));
+      res.on("end", () => {
+        if (res.statusCode === 200) {
+          try {
+            const json = JSON.parse(data);
+            resolve(json.valid === true);
+          } catch {
+            resolve(false);
+          }
+        } else {
+          resolve(false);
+        }
+      });
+    });
+
+    req.on("error", () => resolve(false));
+    req.end();
+  });
 }
 
 exports.handler = async function(event) {
-  if (!checkAuth(event)) {
+  if (!(await checkAuth(event))) {
     return {
       statusCode: 401,
       body: JSON.stringify({ error: "Unauthorized" }),
-      headers: { "Content-Type": "application/json" }
     };
   }
 
   const data = loadData();
   const url = new URL(event.rawUrl || `http://localhost${event.path}`);
   const pathname = url.pathname.replace(/^\/+/, "");
+  const auth = event.headers.authorization || event.headers.Authorization;
+  const key = auth.slice(7);
 
   if (event.httpMethod === "GET" && pathname === "prompts/list") {
-    const prompts = Object.entries(data.prompts).map(([id, content]) => ({
+    const promptsForKey = data.prompts_by_key[key] || {};
+    const prompts = Object.entries(promptsForKey).map(([id, content]) => ({
       id,
       preview: content.slice(0, 100) + (content.length > 100 ? "..." : ""),
     }));
     return {
       statusCode: 200,
       body: JSON.stringify({ prompts }),
-      headers: { "Content-Type": "application/json" }
     };
   }
 
@@ -64,11 +83,10 @@ exports.handler = async function(event) {
     let body;
     try {
       body = JSON.parse(event.body);
-    } catch (e) {
+    } catch {
       return {
         statusCode: 400,
         body: JSON.stringify({ error: "Invalid JSON" }),
-        headers: { "Content-Type": "application/json" }
       };
     }
 
@@ -77,17 +95,16 @@ exports.handler = async function(event) {
       return {
         statusCode: 400,
         body: JSON.stringify({ error: "prompt_id and content required" }),
-        headers: { "Content-Type": "application/json" }
       };
     }
 
-    data.prompts[prompt_id] = content;
-    saveData(data);
+    if (!data.prompts_by_key[key]) data.prompts_by_key[key] = {};
+    data.prompts_by_key[key][prompt_id] = content;
 
+    saveData(data);
     return {
       statusCode: 200,
       body: JSON.stringify({ success: true }),
-      headers: { "Content-Type": "application/json" }
     };
   }
 
@@ -95,11 +112,10 @@ exports.handler = async function(event) {
     let body;
     try {
       body = JSON.parse(event.body);
-    } catch (e) {
+    } catch {
       return {
         statusCode: 400,
         body: JSON.stringify({ error: "Invalid JSON" }),
-        headers: { "Content-Type": "application/json" }
       };
     }
 
@@ -108,31 +124,26 @@ exports.handler = async function(event) {
       return {
         statusCode: 400,
         body: JSON.stringify({ error: "prompt_id required" }),
-        headers: { "Content-Type": "application/json" }
       };
     }
 
-    if (!(prompt_id in data.prompts)) {
+    if (!data.prompts_by_key[key] || !(prompt_id in data.prompts_by_key[key])) {
       return {
         statusCode: 404,
         body: JSON.stringify({ error: "Prompt not found" }),
-        headers: { "Content-Type": "application/json" }
       };
     }
 
-    delete data.prompts[prompt_id];
+    delete data.prompts_by_key[key][prompt_id];
     saveData(data);
-
     return {
       statusCode: 200,
       body: JSON.stringify({ success: true }),
-      headers: { "Content-Type": "application/json" }
     };
   }
 
   return {
     statusCode: 404,
     body: JSON.stringify({ error: "Not Found" }),
-    headers: { "Content-Type": "application/json" }
   };
 };
