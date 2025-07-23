@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Документация FENST4R API</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.6;
+      background: #f9f9f9;
+      color: #222;
+    }
+    h1, h2, h3 {
+      color: #2c3e50;
+    }
+    code {
+      background: #eee;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    pre {
+      background: #eee;
+      padding: 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    a {
+      color: #2980b9;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    section {
+      margin-bottom: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Документация FENST4R API</h1>
+  <p>
+    Добро пожаловать в техническую документацию <strong>FENST4R API</strong> — сервиса аутентификации и управления API-ключами с авторизацией через Яндекс OAuth2.
+  </p>
+
+  <section>
+    <h2>Базовый URL</h2>
+    <p>
+      Документация и авторизация доступны по адресу:<br />
+      <a href="https://fenst4r.life/auth/api">https://fenst4r.life/auth/api</a>
+    </p>
+  </section>
+
+  <section>
+    <h2>Основные возможности</h2>
+    <ul>
+      <li>Авторизация пользователей через Яндекс OAuth2</li>
+      <li>Генерация и хранение уникальных API-ключей (UUID) для каждого пользователя</li>
+      <li>Просмотр профиля пользователя с API-ключом</li>
+      <li>Проверка валидности API-ключа</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Технические детали API</h2>
+
+    <h3>1. Авторизация через Яндекс OAuth2</h3>
+    <ul>
+      <li><code>GET /auth/yandex</code><br />
+          Перенаправляет пользователя на страницу авторизации Яндекса.</li>
+      <li><code>GET /auth/yandex/callback</code><br />
+          Обрабатывает ответ от Яндекса, получает accessToken и данные профиля, создает профиль пользователя и API-ключ (при первом входе).</li>
+    </ul>
+
+    <h3>2. Получение профиля пользователя</h3>
+    <p><code>GET /profile</code></p>
+    <p>Возвращает HTML-страницу с логином, именем и API-ключом текущего авторизованного пользователя. Требует активной сессии.</p>
+
+    <h3>3. Проверка API-ключа</h3>
+    <p><code>GET /check?key=&lt;API_KEY&gt;</code></p>
+    <p>Проверяет валидность API-ключа и возвращает данные пользователя, если ключ действителен.</p>
+
+    <p>Ответ при валидном ключе:</p>
+    <pre><code>{
+  "valid": true,
+  "user": {
+    "id": "user_id",
+    "login": "user_login",
+    "name": "user_name",
+    "key": "API_KEY"
+  }
+}</code></pre>
+
+    <p>Ответ при невалидном ключе (HTTP 403):</p>
+    <pre><code>{
+  "valid": false
+}</code></pre>
+  </section>
+
+  <section>
+    <h2>Пример использования</h2>
+    <ol>
+      <li>Пользователь переходит на <code>/auth/yandex</code> и проходит авторизацию через Яндекс.</li>
+      <li>После успешного входа пользователь получает уникальный API-ключ на странице <code>/profile</code>.</li>
+      <li>Клиентское приложение использует этот ключ для аутентификации запросов, проверяя ключ через <code>/check?key=...</code>.</li>
+    </ol>
+  </section>
+
+  <footer style="margin-top:3rem; font-size:0.9rem; color:#666;">
+    &copy; 2025 FENST4R API  
+  </footer>
+</body>
+</html>
