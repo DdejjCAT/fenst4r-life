@@ -1,795 +1,174 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>𝗡𝗘𝗜𝗥𝗢𝗦𝗧𝟒𝗥 /𝘁𝗲𝘅𝘁/</title>
-<style>
-  @font-face {
-    font-family: 'Flatiron';
-    src: url('./Flatiron Regular.otf') format('opentype');
-    font-weight: normal;
-    font-style: normal;
-  }
-  
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
-  
-  body, html {
-    margin: 0; padding: 0; height: 100%;
-    font-family: 'Inter', sans-serif;
-    background: #f9fafb;
-    color: #1e293b;
-    display: flex;
-    flex-direction: column;
-  }
-  header {
-    background: #334155;
-    color: #f1f5f9;
-    padding: 1rem 2rem;
-    font-weight: 600;
-    font-size: 1.5rem;
-    user-select: none;
-  }
-  main {
-    flex: 1;
-    display: flex;
-    max-width: 960px;
-    margin: 1rem auto 2rem;
-    width: 100%;
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 8px 20px rgb(0 0 0 / 0.1);
-    overflow: hidden;
-  }
-  #history {
-    width: 250px;
-    border-right: 1px solid #e2e8f0;
-    background: #f1f5f9;
-    padding: 1rem;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-  }
-  #history h2 {
-    margin-top: 0;
-    font-size: 1.1rem;
-    color: #334155;
-    margin-bottom: 0.5rem;
-  }
-  #history-list {
-    flex: 1;
-    overflow-y: auto;
-  }
-  .history-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #e2e8f0;
-    margin-bottom: 0.5rem;
-    padding: 0.4rem 0.5rem;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    color: #334155;
-    cursor: pointer;
-    user-select: none;
-  }
-  .history-item.active {
-    background: #334155;
-    color: #f1f5f9;
-  }
-  .history-item button {
-    background: transparent;
-    border: none;
-    color: inherit;
-    cursor: pointer;
-    font-size: 1rem;
-    margin-left: 0.5rem;
-  }
-  #new-chat-btn {
-    margin-top: 0.5rem;
-    padding: 0.5rem;
-    background: #334155;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    user-select: none;
-  }
-  #new-chat-btn:hover {
-    background: #1e293b;
-  }
-  #help:hover {
-    background: #1e293b;
-  }
-  #help {
-    margin-top: 0.5rem;
-    padding: 0.5rem;
-    background: #334155;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    user-select: none;
-  }
-  #chat-container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  #chat {
-    flex: 1;
-    width: 700px;           /* фиксированная ширина окна с сообщениями */
-    max-width: 700px;       /* можно поставить одинаковое max-width */
-    min-width: 700px;       /* чтобы не сжималось меньше */
-    
-    height: 500px;          /* фиксированная высота окна (подкорректируй под дизайн) */
-    max-height: 500px;      /* максимум такой же */
-    min-height: 500px;      /* минимум такой же */
-  
-    overflow-y: auto;       /* вертикальный скролл при переполнении */
-    overflow-x: hidden;     /* горизонтальный скролл отключён */
-    
-    padding: 1.5rem 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    background: #fff;
-    box-sizing: border-box;
-  }
-
-  .message {
-    max-width: 100%;       /* не шире контейнера */
-    word-wrap: break-word; /* перенос слов для длинных строк */
-    white-space: pre-wrap; /* перенос и сохранение переносов */
-    padding: 1rem 1.5rem;
-    border-radius: 15px;
-    font-size: 1rem;
-    line-height: 1.4;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.05);
-    position: relative;
-  }
-  .message.user {
-    background: #cbd5e1;
-    align-self: flex-end;
-    color: #1e293b;
-    font-weight: 600;
-    border-bottom-right-radius: 4px;
-  }
-  .message.bot {
-    background: #e2e8f0;
-    align-self: flex-start;
-    color: #334155;
-    border-bottom-left-radius: 4px;
-  }
-  pre {
-    margin: 0;
-    background: #1e293b;
-    color: #d1d5db;
-    padding: 0.8rem 1rem;
-    border-radius: 8px;
-    overflow-x: auto;
-    font-family: 'Source Code Pro', monospace;
-    font-size: 0.9rem;
-  }
-  .code-block {
-    position: relative;
-  }
-  .copy-code-btn, .download-code-btn {
-    position: absolute;
-    top: 8px;
-    background: #334155;
-    border: none;
-    color: white;
-    border-radius: 5px;
-    padding: 2px 8px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    user-select: none;
-  }
-  .copy-code-btn { right: 8px; }
-  .download-code-btn { right: 80px; }
-  .copy-code-btn:hover, .download-code-btn:hover {
-    background: #1e293b;
-  }
-  
-  #input-area {
-    padding: 1rem 1.5rem;
-    border-top: 1px solid #e2e8f0;
-    background: #f8fafc;
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  #model-select, #prompt-select {
-    font-family: 'Inter', sans-serif;
-    font-weight: 600;
-    padding: 0.5rem 1rem;
-    border-radius: 25px;
-    border: 1.5px solid #cbd5e1;
-    background: white;
-    color: #334155;
-    cursor: pointer;
-    transition: border-color 0.25s ease;
-    user-select: none;
-  }
-  #model-select:hover, #model-select:focus,
-  #prompt-select:hover, #prompt-select:focus {
-    border-color: #334155;
-    outline: none;
-  }
-  #custom-prompt {
-    flex-basis: 100%;
-    font-family: 'Inter', sans-serif;
-    font-weight: 400;
-    font-size: 0.95rem;
-    padding: 0.5rem 1rem;
-    border-radius: 15px;
-    border: 1.5px solid #cbd5e1;
-    resize: vertical;
-    min-height: 50px;
-    max-height: 100px;
-    display: none;
-    margin-top: 0.5rem;
-  }
-  #prompt {
-    flex: 1;
-    font-size: 1rem;
-    padding: 0.75rem 1rem;
-    border-radius: 25px;
-    border: 1.5px solid #cbd5e1;
-    outline-offset: 2px;
-    resize: none;
-    font-family: 'Inter', sans-serif;
-    transition: border-color 0.25s ease;
-    max-height: 100px;
-    height: 200px;     /* фиксированная высота */
-    min-height: 600px; /* чтобы не увеличивался */
-    resize: none;     /* запретить растягивание, если нужно */
-    overflow-y: auto;
-  }
-  #prompt:focus {
-    border-color: #334155;
-    box-shadow: 0 0 8px rgb(51 65 85 / 0.25);
-  }
-  #send-btn {
-    background: #334155;
-    color: white;
-    border: none;
-    border-radius: 25px;
-    font-weight: 600;
-    font-size: 1rem;
-    padding: 0.75rem 1.8rem;
-    cursor: pointer;
-    user-select: none;
-    transition: background-color 0.25s ease;
-    flex-shrink: 0;
-  }
-  #send-btn:hover:not(:disabled) {
-    background: #1e293b;
-  }
-  #send-btn:disabled {
-    background: #94a3b8;
-    cursor: default;
-  }
-  a.download-link {
-    color: #334155;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-  blockquote {
-    position: relative;
-    margin: 0 0 1rem 0;
-    padding: 12px 16px 12px 28px; /* Отступ слева для маркера */
-    border-left: 6px solid #6a5acd;
-    background-color: #eef0ff;
-    color: #334155;
-    font-style: italic;
-    border-radius: 8px;
-    box-shadow: 0 2px 6px rgb(106 90 205 / 0.2);
-    user-select: text;
-  }
-
-  blockquote::before {
-    content: "•"; /* Точка */
-    position: absolute;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 1.8rem;
-    color: #6a5acd;
-    line-height: 1;
-  }
-
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🧠 FENST4R Prompt Manager</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 2rem;
+      background: #f9f9f9;
+    }
+    h1 {
+      color: #333;
+    }
+    .prompt-item {
+      border: 1px solid #ccc;
+      background: #fff;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+    }
+    input, textarea, button {
+      margin-top: 0.5rem;
+      padding: 0.5rem;
+      font-size: 1rem;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      cursor: pointer;
+    }
+    #authStatus {
+      margin-bottom: 1rem;
+      font-weight: bold;
+    }
+  </style>
 </head>
 <body>
 
-<header style="font-family: 'Flatiron', sans-serif;">neirost4r /text/</header>
+  <h1>🧠 FENST4R Prompt Manager</h1>
+  <div id="authStatus">🔐 Ожидание авторизации...</div>
 
-<button
-  style="
-    font-family: 'Flatiron', sans-serif;
-    background-color: #6a5acd;
-    color: white;
-    border: none;
-    padding: 12px 28px;
-    border-radius: 8px;@font-face {
-  font-family: 'SanghaKali';
-  src: url('./SanghaKali-Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-}
+  <div>
+    <input type="hidden" id="promptId" />
+    <input type="text" id="promptName" placeholder="Название промта" />
+    <textarea id="promptInput" placeholder="Текст промта..."></textarea>
+    <button onclick="savePrompt()">💾 Сохранить / изменить</button>
+  </div>
 
-    font-size: 18px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    box-shadow: 0 4px 10px rgba(106, 90, 205, 0.5);
-  "
-  onclick="window.open('https://fenst4r.life/contact', '_blank')"
-  onmouseenter="this.style.backgroundColor='#7b68ee'"
-  onmouseleave="this.style.backgroundColor='#6a5acd'"
-  >
-    Сайт только появился, в случае проблем с ним обратитесь к администратору сайта (КЛИК)
-  </button>
+  <hr>
 
-<main style="display: flex; height: 100vh; font-family: 'Inter', sans-serif;">
+  <h2>📋 Мои промты</h2>
+  <div id="promptList">Загрузка...</div>
 
-  <!-- Левая панель: история чатов -->
-  <aside id="history" style="width: 280px; background: #f9f9f9; border-right: 1px solid #ccc; display: flex; flex-direction: column; padding: 1rem; box-sizing: border-box;">
-    <h2 style="margin: 0 0 1rem 0; font-weight: 600; font-size: 1.25rem;">История чатов</h2>
-    <div id="history-list" aria-live="polite" aria-label="История чатов" 
-         style="flex-grow: 1; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 0.5rem; background: white;">
-      <!-- Сюда динамически вставляются элементы истории -->
-    </div>
-    <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
-      <button id="new-chat-btn" aria-label="Новый чат" 
-              style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #3b82f6; color: white; cursor: pointer; font-weight: 600;">
-        Новый чат
-      </button>
-      <button id="help" aria-label="Справка" 
-              style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #6b7280; color: white; cursor: pointer; font-weight: 600;">
-        Справка
-      </button>
-      <button id="api" aria-label="API" 
-              style="flex: 1; padding: 0.5rem; border-radius: 6px; border: none; background-color: #2563eb; color: white; cursor: pointer; font-weight: 600;">
-        API
-      </button>
-    </div>
-    <div id="help-output" aria-live="polite" style="margin-top: 0.5rem; color: #374151; font-size: 0.9rem;"></div>
-  </aside>
+  <script>
+    let apiKey = localStorage.getItem("fenst4r_api_key");
 
-  <!-- Правая панель: чат и ввод -->
-  <section id="chat-container" style="flex: 1; display: flex; flex-direction: column; padding: 1rem; box-sizing: border-box;">
-
-    <!-- Основная область чата -->
-    <div id="chat" aria-live="polite" aria-label="Чат с нейросетью" 
-         style="flex-grow: 1; min-height: 300px; max-height: 100%; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; background: white; margin-bottom: 1rem;">
-      <!-- Сообщения чата -->
-    </div>
-
-    <!-- Форма ввода с моделями и кнопками -->
-    <form id="input-area" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 0.75rem;">
-
-      <!-- Верхняя строка: выбор модели и стиля -->
-      <div id="top-row" style="display: flex; gap: 0.75rem; flex-wrap: nowrap; align-items: center;">
-        <select id="model-select" title="Выберите модель" aria-label="Выбор модели"
-          style="flex: 1 1 0; min-width: 160px; height: 36px; font-size: 0.9rem; padding: 4px 10px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-weight: 600;">
-          <optgroup label="Основные модели">
-            <option value="j1-large">J1 Large</option>
-            <option value="j1-grande">J1 Grande</option>
-            <option value="j1-jumbo">J1 Jumbo</option>
-            <option value="j1-mini">J1 Mini</option>
-          </optgroup>
-          <optgroup label="Бета-версии">
-            <option value="j1-large:beta">J1 Large Beta</option>
-            <option value="j1-jumbo:beta">J1 Jumbo Beta</option>
-            <option value="j1-grande:beta">J1 Grande Beta</option>
-            <option value="j1-mini:beta">J1 Mini Beta</option>
-          </optgroup>
-        </select>
-
-        <select id="prompt-select" title="Выберите стиль ответа" aria-label="Выбор стиля ответа"
-          style="flex: 1 1 0; min-width: 160px; height: 36px; font-size: 0.9rem; padding: 4px 10px; border-radius: 8px; border: 1.5px solid #cbd5e1; font-weight: 600;">
-          <option value="friendly" selected>Дружелюбный и с эмодзи</option>
-          <option value="formal">Формальный и лаконичный</option>
-          <option value="funny">Шутливый и лёгкий</option>
-          <option value="custom">Свои настройки...</option>
-        </select>
-      </div>
-
-      <!-- Кастомный промт (по умолчанию скрыт) -->
-      <textarea id="custom-prompt" placeholder="Введите свой промт..." 
-        style="display: none; width: 100%; margin-bottom: 0.5rem; font-size: 0.9rem; padding: 8px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1; resize: vertical; min-height: 50px; max-height: 100px;"></textarea>
-
-      <!-- Основное поле ввода -->
-      <textarea id="prompt" rows="1" placeholder="Введите сообщение..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Поле ввода сообщения"
-        style="width: 100%; resize: none; min-height: 50px; max-height: 120px; font-size: 1rem; padding: 12px 16px; border-radius: 30px; border: 1.5px solid #cbd5e1; outline-offset: 2px;"></textarea>
-
-      <!-- Контейнер кнопок: Загрузить файл и Отправить, выровнены вправо -->
-      <div style="display: flex; gap: 1rem; justify-content: flex-end; width: 100%;">
-        <button id="upload-file-btn" type="button"
-          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #334155; color: white; border: none; cursor: pointer; min-width: 140px;">
-          Загрузить файл
-        </button>
-        <button id="send-btn" aria-label="Отправить сообщение" disabled
-          style="padding: 0.8rem 2rem; border-radius: 25px; font-weight: 600; font-size: 1rem; background-color: #6a5acd; color: white; border: none; cursor: pointer; min-width: 140px;">
-          Отправить
-        </button>
-      </div>
-
-      <input type="file" id="file-input" style="display: none;" />
-
-    </form>
-  </section>
-
-</main>
-
-<script>
-  // ======= Начало скрипта =======
-function formatMessageText(text) {
-  if (!text) return '';
-
-  // Экранируем HTML спецсимволы (кроме уже обработанных блоков)
-  const escapeHtml = (str) => str.replace(/[&<>"']/g, (m) => {
-    switch (m) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return m;
-    }
-  });
-
-  // --- Сначала экранируем всё, чтобы избежать XSS и конфликтов ---
-  text = escapeHtml(text);
-
-  // --- Кодовые блоки ```...```
-  // Нужно парсить до замены других элементов, чтобы внутри не ломать
-  text = text.replace(/```([\s\S]+?)```/g, (match, p1) => {
-    return `<pre><code>${p1}</code></pre>`;
-  });
-
-  // --- Заголовки: # ... до ######
-  // Заголовки в начале строки: #, ##, ### и т.д.
-  text = text.replace(/^###### (.*)$/gm, '<h6>$1</h6>');
-  text = text.replace(/^##### (.*)$/gm, '<h5>$1</h5>');
-  text = text.replace(/^#### (.*)$/gm, '<h4>$1</h4>');
-  text = text.replace(/^### (.*)$/gm, '<h3>$1</h3>');
-  text = text.replace(/^## (.*)$/gm, '<h2>$1</h2>');
-  text = text.replace(/^# (.*)$/gm, '<h1>$1</h1>');
-
-  // --- Списки: упорядоченные и неупорядоченные ---
-  // Неупорядоченные списки (-, *, +)
-  text = text.replace(/(^|\n)([\*\-\+]) (.+)/g, '$1<ul><li>$3</li></ul>');
-  // Упорядоченные списки (1. 2. 3.)
-  text = text.replace(/(^|\n)(\d+)\. (.+)/g, '$1<ol><li>$3</li></ol>');
-
-  // --- Цитаты > ... ---
-  text = text.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
-
-  // --- Жирный **...**
-  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-
-  // --- Курсив *...*
-  text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-
-  // --- Зачёркнутый ~...~
-  text = text.replace(/~(.+?)~/g, '<del>$1</del>');
-
-  // --- Inline-код `...`
-  text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-
-  // --- Ссылки [text](url)
-  text = text.replace(/\[([^\]]+)]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-  // --- Автоматические ссылки (http(s)://...) ---
-  // Только если они не внутри тега <a> (для простоты, можно добавить)
-  // Здесь упрощённый вариант — ищем http/https ссылки и оборачиваем
-  text = text.replace(/(?<!href=")(https?:\/\/[^\s<>"']+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-
-  // Добавляем замену для ---
-  text = text.replace(/^---$/gm, '<hr>');
-  
-  // --- Объединение соседних ul и ol ---
-  // Этот момент сложен в регекс и может не понадобиться для простого чата
-
-  return text;
-}
-
-    
-  // Функция автоподгонки textarea под текст
-  function autoResize(textarea) {
-    textarea.style.height = 'auto';
-    textarea.style.height = textarea.scrollHeight + 'px';
-  }
-
-  // Функция парсинга и вставки код-блоков с кнопками копирования и скачивания
-  function parseCodeBlocks(el) {
-    const codeBlocks = el.querySelectorAll('pre');
-    codeBlocks.forEach((pre) => {
-      if (pre.querySelector('.copy-code-btn')) return; // не дублируем кнопки
-
-      pre.classList.add('code-block');
-
-      // Кнопка копирования
-      const copyBtn = document.createElement('button');
-      copyBtn.className = 'copy-code-btn';
-      copyBtn.type = 'button';
-      copyBtn.title = 'Копировать код';
-      copyBtn.textContent = 'Копировать';
-      copyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(pre.textContent).then(() => {
-          copyBtn.textContent = 'Скопировано!';
-          setTimeout(() => copyBtn.textContent = 'Копировать', 1500);
-        });
-      });
-      pre.appendChild(copyBtn);
-
-      // Кнопка скачивания
-      const downloadBtn = document.createElement('button');
-      downloadBtn.className = 'download-code-btn';
-      downloadBtn.type = 'button';
-      downloadBtn.title = 'Скачать код';
-      downloadBtn.textContent = 'Скачать';
-      downloadBtn.addEventListener('click', () => {
-        const blob = new Blob([pre.textContent], {type: 'text/plain'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'code.txt';
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-      pre.appendChild(downloadBtn);
-    });
-  }
-
-  // Добавление сообщения в чат
-  function appendMessage(text, sender) {
-    const div = document.createElement('div');
-    div.classList.add('message');
-    div.classList.add(sender);
-    div.innerHTML = formatMessageText(text);
-    chatEl.appendChild(div);
-    parseCodeBlocks(div);
-    chatEl.scrollTop = chatEl.scrollHeight;
-  }
-
-  // Сохранение истории в localStorage
-  function saveHistory() {
-    localStorage.setItem('neirost4r_history', JSON.stringify(chatHistory));
-  }
-
-  // Загрузка и отрисовка истории
-  function renderHistory() {
-    historyList.innerHTML = '';
-    chatHistory.forEach((chat, i) => {
-      const item = document.createElement('div');
-      item.className = 'history-item' + (i === activeChatIndex ? ' active' : '');
-      item.textContent = chat.title || 'Чат #' + (i + 1);
-
-      // Выбор чата
-      item.addEventListener('click', () => {
-        activeChatIndex = i;
-        conversation = chat.messages.slice();
-        chatEl.innerHTML = '';
-        conversation.forEach(msg => appendMessage(msg.content, msg.role));
-        renderHistory();
-      });
-
-      // Кнопка удаления чата
-      const delBtn = document.createElement('button');
-      delBtn.textContent = '✖';
-      delBtn.title = 'Удалить чат';
-      delBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        chatHistory.splice(i, 1);
-        if (activeChatIndex === i) {
-          activeChatIndex = -1;
-          conversation = [];
-          chatEl.innerHTML = '';
-        } else if (activeChatIndex > i) {
-          activeChatIndex--;
-        }
-        saveHistory();
-        renderHistory();
-      });
-      item.appendChild(delBtn);
-
-      historyList.appendChild(item);
-    });
-  }
-
-  // Загрузка текущего чата
-  function loadChat() {
-    if (activeChatIndex >= 0 && activeChatIndex < chatHistory.length) {
-      conversation = chatHistory[activeChatIndex].messages.slice();
-      chatEl.innerHTML = '';
-      conversation.forEach(msg => appendMessage(msg.content, msg.role));
-    } else {
-      conversation = [];
-      chatEl.innerHTML = '';
-    }
-  }
-
-  // Помощь
-  const helpBtn = document.getElementById('help');
-  const apiBtn = document.getElementById('api');
-  const helpOutput = document.getElementById('help-output');
-  let helpShown = false;
-  let apiShown = false;
-  helpBtn.addEventListener('click', () => {
-    if (!isShown) {
-      helpOutput.innerHTML = `Сайт полностью бесплатен, но не имеет исходного кода. Создан FENST4R с нихуя за 4 часа. Поддержать проект и ускорить импорт файлов! <a href="https://fenst4r.life/donate/" target="_blank" rel="noopener noreferrer" style="color:#6a5acd; text-decoration: underline; cursor: pointer;">(КЛИК)</a>`;
-      isShown = true;
-    } else {
-      helpOutput.textContent = '';
-      isShown = false;
-    }
-  });
-
-  let isShown = false;  // Переменная для отслеживания состояния отображения
-
-  apiBtn.addEventListener('click', () => {
-      window.location.href = "https://fenst4r.life/ai/api";  // Перенаправляем на страницу
-  });
-
-  const chatEl = document.getElementById('chat');
-  const promptInput = document.getElementById('prompt');
-  const sendBtn = document.getElementById('send-btn');
-  const modelSelect = document.getElementById('model-select');
-  const historyList = document.getElementById('history-list');
-  const newChatBtn = document.getElementById('new-chat-btn');
-  const promptSelect = document.getElementById('prompt-select');
-  const customPromptInput = document.getElementById('custom-prompt');
-  const fileInput = document.getElementById('file-input');
-  const uploadBtn = document.getElementById('upload-file-btn');
-
-  let conversation = [];
-  let chatHistory = JSON.parse(localStorage.getItem('neirost4r_history') || '[]');
-  let activeChatIndex = -1;
-  let uploadedFile = null;
-
-  // Отрисовать историю при загрузке страницы
-  renderHistory();
-  loadChat();
-
-  promptInput.addEventListener('input', () => {
-    sendBtn.disabled = !promptInput.value.trim();
-    autoResize(promptInput);
-  });
-
-  promptInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !sendBtn.disabled) {
-      e.preventDefault();
-      sendMessage();
-    }
-  });
-
-  sendBtn.addEventListener('click', () => sendMessage());
-
-  newChatBtn.addEventListener('click', () => {
-    conversation = [];
-    activeChatIndex = -1;
-    chatEl.innerHTML = '';
-    promptInput.value = '';
-    sendBtn.disabled = true;
-    uploadedFile = null;
-    promptInput.focus();
-  });
-
-  promptSelect.addEventListener('change', () => {
-    customPromptInput.style.display = promptSelect.value === 'custom' ? 'block' : 'none';
-  });
-
-  uploadBtn.addEventListener('click', () => fileInput.click());
-
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    const text = await file.text();
-    const preview = text.length > 3000 ? text.slice(0, 3000) + '\n... (обрезано)' : text;
-
-    const message = `Пользователь скинул файл "${file.name}" с содержимым:\n\`\`\`\n${preview}\n\`\`\``;
-    appendMessage(message, 'user');
-    uploadedFile = { name: file.name, text: preview };
-    promptInput.focus();
-    sendBtn.disabled = false;
-    fileInput.value = '';
-  });
-
-  // Формируем системное сообщение для подсказки модели
-  function buildSystemMessage(modelName, styleKey, customPrompt) {
-    const base = `Ты — нейросеть NEIROST4R. Твоё имя ровно «NEIROST4R». Всегда называй себя именно так в ответах, ни в коем случае не придумывай других имён, прозвищ или выражений, включая «friendly neighborhood». Отвечай дружелюбно, с эмодзи, без английских выражений. Модель: ${modelName}.`;
-    const styles = {
-      friendly: 'Отвечай дружелюбно, используй эмодзи, юмор и лёгкость.',
-      formal: 'Отвечай официально и кратко, без эмодзи и шуток.',
-      funny: 'Отвечай весело, с шутками, сленгом и множеством эмодзи.',
-    };
-
-    let styleText = styles[styleKey] || '';
-    if (styleKey === 'custom' && customPrompt.trim()) {
-      styleText = customPrompt.trim();
-    }
-
-    return base + (styleText ? '\n' + styleText : '');
-  }
-
-  // Функция отправки сообщения и получения ответ с потоковой обработкой
-  async function sendMessage() {
-    let userText = promptInput.value.trim();
-    if (!userText && !uploadedFile) return;
-
-    const fullModelName = modelSelect.value;
-    const modelNameShort = fullModelName.split('/').pop();
-
-    const styleKey = promptSelect.value;
-    const customPrompt = customPromptInput.value;
-
-    if (conversation.length === 0) {
-      const systemMsg = buildSystemMessage(modelNameShort, styleKey, customPrompt);
-      conversation.push({ role: 'system', content: systemMsg });
-    } else {
-      const systemMsgNew = buildSystemMessage(modelNameShort, styleKey, customPrompt);
-      if (conversation[0]?.role === 'system' && conversation[0].content !== systemMsgNew) {
-        conversation[0].content = systemMsgNew;
+    // Показать статус
+    function updateAuthStatus() {
+      const status = document.getElementById("authStatus");
+      if (apiKey) {
+        status.textContent = `✅ Ключ установлен. Используем Bearer ${apiKey}`;
+        status.style.color = "green";
+      } else {
+        status.innerHTML = `❌ Нет API ключа. <a href="https://fenst4r.life/auth">Войти через Яндекс</a>`;
+        status.style.color = "red";
       }
     }
 
-    let fullUserText = '';
-    if (uploadedFile) {
-      fullUserText += `Пользователь скинул файл "${uploadedFile.name}" с содержимым:\n\`\`\`\n${uploadedFile.text}\n\`\`\`\n\n`;
-    }
-    fullUserText += userText;
+    // Получение ключа из postMessage
+    window.addEventListener("message", (event) => {
+      if (event.data.apiKey) {
+        localStorage.setItem("fenst4r_api_key", event.data.apiKey);
+        apiKey = event.data.apiKey;
+        updateAuthStatus();
+        loadPrompts();
+      }
+    });
 
-    appendMessage(userText, 'user');
-    conversation.push({ role: 'user', content: fullUserText });
-    uploadedFile = null;
+    // Загрузка списка промтов
+    async function loadPrompts() {
+      const container = document.getElementById("promptList");
+      if (!apiKey) {
+        container.innerHTML = "⛔ Авторизуйтесь, чтобы просмотреть промты.";
+        return;
+      }
 
-    promptInput.value = '';
-    sendBtn.disabled = true;
-
-    appendMessage('', 'bot'); // пустое место для будущего ответа
-    const lastBotMsg = chatEl.querySelector('.bot:last-child');
-    
-    try {
-      const response = await fetch('https://fenst4r.life/api/ai_v2', {
-        method: 'POST',
+      const res = await fetch("https://fenst4r.life/api/prompts/list", {
         headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          profile: "friendly",  // Профиль
-          message: userText,    // Сообщение
-          formatting: false,    // Без форматирования
-          raw: true,            // Ожидаем чистый ответ
-          string: true,         // Строковое представление
-          clean: false,         // Без чистки
-          model: "jamba-large"  // Модель
-        })
+          "Authorization": `Bearer ${apiKey}`
+        }
       });
 
-      if (!response.ok) {
-        throw new Error('Ошибка при запросе');
+      if (!res.ok) {
+        container.innerHTML = "⚠️ Ошибка при загрузке. Проверьте ключ.";
+        return;
       }
 
-      const data = await response.json();
-      const botText = data.reply; // Чистый ответ
+      const data = await res.json();
+      container.innerHTML = "";
 
-      // Добавляем сообщение от бота в чат
-      appendMessage(botText, 'bot');
-
-    } catch (error) {
-      appendMessage('Ошибка: ' + error.message, 'bot');
+      data.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "prompt-item";
+        div.innerHTML = `
+          <h3>${p.name}</h3>
+          <pre>${p.prompt}</pre>
+          <small>Обновлён: ${new Date(p.updated).toLocaleString()}</small><br>
+          <button onclick="editPrompt('${p.id}', '${p.name}', \`${p.prompt.replace(/`/g, "\\`")}\`)">✏️ Изменить</button>
+          <button onclick="deletePrompt('${p.id}')">🗑️ Удалить</button>
+        `;
+        container.appendChild(div);
+      });
     }
-  } // исправлено
-</script>
 
+    function editPrompt(id, name, prompt) {
+      document.getElementById("promptId").value = id;
+      document.getElementById("promptName").value = name;
+      document.getElementById("promptInput").value = prompt;
+    }
 
+    async function deletePrompt(id) {
+      if (!confirm("Удалить этот промт?")) return;
+      const res = await fetch(`https://fenst4r.life/api/prompts/delete?id=${id}`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`
+        }
+      });
+
+      const result = await res.json();
+      if (result.ok) {
+        alert("✅ Удалено");
+        loadPrompts();
+      } else {
+        alert("❌ Ошибка при удалении");
+      }
+    }
+
+    async function savePrompt() {
+      const id = document.getElementById("promptId").value;
+      const name = document.getElementById("promptName").value.trim();
+      const prompt = document.getElementById("promptInput").value.trim();
+
+      const res = await fetch("https://fenst4r.life/api/prompts/save", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ id, name, prompt })
+      });
+
+      const result = await res.json();
+      if (result.ok) {
+        alert("✅ Сохранено!");
+        document.getElementById("promptId").value = "";
+        loadPrompts();
+      } else {
+        alert("❌ Ошибка при сохранении");
+      }
+    }
+
+    // Инициализация
+    updateAuthStatus();
+    if (apiKey) loadPrompts();
+  </script>
 </body>
 </html>
