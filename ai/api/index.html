@@ -28,25 +28,24 @@
       border-bottom: 2px solid #f1f1f1;
       padding-bottom: 5px;
     }
-    /* Сайдбар */
     .sidebar {
       position: fixed;
       top: 0;
-      left: 40px; /* сдвинули правее на 40px */
+      left: 0;
       bottom: 0;
       width: 220px;
       background-color: #f6f8fa;
       border-right: 1px solid #e1e4e8;
       padding: 20px;
       overflow-y: auto;
-      transition: left 0.3s ease, width 0.3s ease, padding 0.3s ease, border 0.3s ease;
+      transition: width 0.3s ease, padding 0.3s ease, border 0.3s ease;
+      z-index: 1001;
     }
     .sidebar.collapsed {
       width: 0;
       padding: 20px 0;
       overflow: hidden;
       border: none;
-      left: 40px; /* фиксируем left, чтобы кнопка не сдвигалась слишком */
     }
     .sidebar h2 {
       font-size: 16px;
@@ -87,7 +86,7 @@
     #toggleSidebarBtn {
       position: fixed;
       top: 15px;
-      left: 260px; /* сдвинули на 40px правее */
+      left: 220px;
       width: 30px;
       height: 30px;
       background-color: #0366d6;
@@ -101,21 +100,21 @@
       justify-content: center;
       font-weight: bold;
       user-select: none;
-      z-index: 1000;
+      z-index: 1002;
     }
     .sidebar.collapsed + #toggleSidebarBtn {
-      left: 40px; /* смещаем кнопку при свернутом меню */
+      left: 0;
     }
 
-    /* Основной контент */
+    /* Основной контент — сдвинут вправо на 40px */
     .content {
-      margin-left: 280px; /* увеличили отступ на 40px */
+      margin-left: 280px; /* было 240px */
       padding: 20px;
       max-width: 1100px;
       transition: margin-left 0.3s ease;
     }
     .content.collapsed {
-      margin-left: 60px; /* 40 + 20, чтобы контент тоже смещался */
+      margin-left: 60px; /* было 20px */
     }
     .content h2 {
       font-size: 24px;
@@ -132,8 +131,6 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
-
-    /* Блок копирования промта */
     #copySection {
       margin: 30px 0;
       padding: 15px;
@@ -158,13 +155,6 @@
     }
 
     /* Кнопка "Добавить свой промт" */
-    #customPromptSection {
-      margin-top: 40px;
-      background: #f0fff4;
-      border: 1px solid #b2f5ea;
-      padding: 15px;
-      border-radius: 6px;
-    }
     #addPromptBtn {
       padding: 10px 18px;
       font-size: 16px;
@@ -176,6 +166,7 @@
       user-select: none;
       font-weight: bold;
       transition: background-color 0.2s ease;
+      margin-top: 20px;
     }
     #addPromptBtn:hover {
       background-color: #218838;
@@ -276,7 +267,7 @@ POST https://fenst4r.life/api/ai_v3
       <li><strong>custom</strong> — точное следование указаниям пользователя.</li>
       <li><strong>telethon</strong> — форматы для работы с Telethon (edit_message, send_message и т.д.).</li>
       <li><strong>code</strong> — генерация и переписывание кода.</li>
-      <li><strong>star</strong> — генерация команд для ST4R
+      <li><strong>star</strong> — генерация команд для ST4R</li>
     </ul>
 
     <h2 id="flags">Флаги</h2>
@@ -346,8 +337,8 @@ POST https://fenst4r.life/api/ai_v3
       <div id="copyStatus"></div>
     </div>
 
-    <!-- Блок с кнопкой добавления промта -->
-    <div id="customPromptSection">
+    <!-- Блок с кнопкой "Добавить свой промт (бета)" -->
+    <div id="customPromptSection" style="margin-top: 40px;">
       <h2>Добавить свой промт (Бета)</h2>
       <p>Хотите создать собственный системный промт для NEIROST4R? Нажмите кнопку ниже.</p>
       <button id="addPromptBtn" type="button">➕ Добавить свой промт</button>
