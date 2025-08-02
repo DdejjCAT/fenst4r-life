@@ -226,9 +226,11 @@ action: {type: open_url, url: https://youtube.com}
 
   const systemPrompt = profiles[profile] || profiles['friendly'];
 
+  const maxTokens = profile === 'Alice' ? 300 : 1000;
+  
   const payload = {
     model: model,
-    maxTokens: 1000,
+    maxTokens: maxTokens,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userMessage }
