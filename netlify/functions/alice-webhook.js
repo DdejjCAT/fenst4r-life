@@ -69,14 +69,15 @@ export async function handler(event) {
     }
 
     const data = await aiRes.json();
-    const aiAnswer = data.reply;
+    const aiAnswerRaw = data.reply;
 
-    if (!aiAnswer) {
+    if (!aiAnswerRaw) {
       console.error("Нет поля reply в ответе AI");
       return respond("Извините, нейросеть не ответила.", true, body.version);
     }
 
-    return respond(aiAnswer, false, body.version);
+    const cleanedAnswer = stripFormatting(aiAnswerRaw);
+    return respond(cleanedAnswer, false, body.version);
   } catch (e) {
     console.error("Ошибка обращения к нейросети:", e);
     return respond("Произошла ошибка при обращении к нейросети.", true, body.version);
@@ -93,4 +94,13 @@ function respond(text, endSession, version = "1.0") {
       version,
     }),
   };
+}
+
+// Удаляет форматирование: Markdown, HTML, символы
+function stripFormatting(text) {
+  return text
+    .replace(/[*_~`#>\[\]()\-+=>|]/g, '') // Markdown спецсимволы
+    .replace(/<\/?[^>]+(>|$)/g, '')       // HTML теги
+    .replace(/&[a-z]+;/gi, '')            // HTML сущности (&nbsp; и т.п.)
+    .trim();
 }
