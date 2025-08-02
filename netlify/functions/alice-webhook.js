@@ -1,118 +1,90 @@
-const fetch = require('node-fetch');
+export async function handler(event) {
+  if (event.httpMethod === "GET") {
+    return {
+      statusCode: 200,
+      body: "NEIROST4R webhook alive",
+    };
+  }
 
-exports.handler = async function(event, context) {
-  if (event.httpMethod !== 'POST') {
+  if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      body: 'Method Not Allowed',
+      body: "Method Not Allowed",
     };
   }
-
-  let body;
 
   try {
-    body = JSON.parse(event.body);
-  } catch {
-    return {
-      statusCode: 400,
-      body: 'Bad Request',
-    };
-  }
+    const body = JSON.parse(event.body);
+    const userMessageRaw = body.request?.original_utterance || "";
+    const userMessage = userMessageRaw.trim().toLowerCase();
 
-  const userMessageRaw = body.request?.original_utterance || '';
-  const userMessage = userMessageRaw.trim().toLowerCase();
+    // Команды для завершения диалога
+    const exitWords = ["стоп", "выход", "пока", "закрыть", "закончить", "до свидания"];
+    if (exitWords.includes(userMessage)) {
+      return respond("До свидания! Если захотите, всегда можете вернуться.", true, body.version);
+    }
 
-  // Обработаем специальные команды "помощь" и "что ты умеешь?"
-  if (userMessage === 'помощь' || userMessage === 'что ты умеешь?') {
-    const helpText = 
-      "Этот навык подключен к нейросети NEIROST4R. " +
-      "Вы можете задавать любые вопросы, вести диалог и получать ответы в режиме реального времени. " +
-      "Просто говорите или пишите свои запросы, и я постараюсь помочь. " +
-      "Для начала скажите, например, 'Привет' или задайте любой вопрос.";
+    // Команды помощи
+    if (userMessage === "помощь" || userMessage === "что ты умеешь?") {
+      return respond(
+        "Навык использует нейросеть NEIROST4R. Просто задайте вопрос или начните диалог. Скажите 'Привет' или 'Помощь', чтобы начать.",
+        false,
+        body.version
+      );
+    }
 
-    return {
-      statusCode: 200,
-      body: JSON.stringify({
-        response: {
-          text: helpText,
-          end_session: false,
-        },
-        version: body.version,
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    };
-  }
+    // Приветствие
+    if (userMessage === "" || userMessage === "привет") {
+      return respond(
+        "Привет! Это навык с NEIROST4R. Задай вопрос или скажи 'Помощь', чтобы узнать, что я умею.",
+        false,
+        body.version
+      );
+    }
 
-  // Приветственное сообщение при пустом запросе или "привет"
-  if (userMessage === '' || userMessage === 'привет') {
-    const welcomeText = 
-      "Привет! Это навык с нейросетью NEIROST4R. " +
-      "Задавайте любые вопросы или скажите 'Помощь', чтобы узнать, что я умею.";
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({
-        response: {
-          text: welcomeText,
-          end_session: false,
-        },
-        version: body.version,
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    };
-  }
-
-  // Для всех остальных сообщений отправляем запрос к NEIROST4R
-  try {
-    const aiResponse = await fetch('https://fenst4r.life/api/ai_v2', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    // Запрос к NEIROST4R API
+    const aiRes = await fetch("https://fenst4r.life/api/ai_v2", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         profile: "Alice",
         message: userMessageRaw,
-        model: "jamba-large"
+        model: "jamba-large",
       }),
     });
 
-    if (!aiResponse.ok) {
-      throw new Error(`NEIROST4R API error: ${aiResponse.statusText}`);
+    if (!aiRes.ok) {
+      console.error("Ошибка ответа от API нейросети:", aiRes.status, aiRes.statusText);
+      return respond("Извините, сейчас нейросеть не отвечает.", true, body.version);
     }
 
-    const data = await aiResponse.json();
-    const aiAnswer = data.reply || 'Извините, я не смогла ответить.';
+    const data = await aiRes.json();
+    const aiAnswer = data.reply;
 
-    return {
-      statusCode: 200,
-      body: JSON.stringify({
-        response: {
-          text: aiAnswer,
-          end_session: false,
-        },
-        version: body.version,
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    };
+    if (!aiAnswer) {
+      console.error("Ответ нейросети не содержит поле reply");
+      return respond("Извините, сейчас нейросеть не отвечает.", true, body.version);
+    }
 
-  } catch (error) {
-    console.error(error);
-    return {
-      statusCode: 500,
-      body: JSON.stringify({
-        response: {
-          text: 'Произошла ошибка при обработке запроса.',
-          end_session: true,
-        },
-        version: body.version,
-      }),
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    };
+    return respond(aiAnswer, false, body.version);
+  } catch (e) {
+    console.error("Ошибка при обработке запроса:", e);
+    return respond("Произошла ошибка при обращении к нейросети.", true, "1.0");
   }
-};
+}
+
+function respond(text, endSession, version) {
+  return {
+    statusCode: 200,
+    body: JSON.stringify({
+      response: {
+        text,
+        end_session: endSession,
+      },
+      version: version || "1.0",
+    }),
+    headers: {
+      "Content-Type": "application/json",
+    },
+  };
+}
