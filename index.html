@@ -102,6 +102,61 @@
     .btn:hover   { transform: scale(1.05); box-shadow: 0 0 25px var(--glow); background-color: rgba(255,79,216,0.2);} 
     .btn:active  { transform: scale(0.97); box-shadow: 0 0 15px var(--glow);} 
 
+    .btn_neblora {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid #bb33ff; /* яркий фиолетовый */
+      padding: 1.2rem 2.5rem;
+      font-family: 'Hasklig', sans-serif;
+      font-size: 1.4rem;
+      border-radius: 18px;
+      cursor: pointer;
+      color: #fff;
+      position: relative;
+      z-index: 1;
+      user-select: none;
+      transition: all 0.35s ease;
+      box-shadow:
+        0 0 12px #bb33ff,
+        0 0 25px #eeaaff,
+        0 0 40px #bb33ffcc;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Частицы вокруг кнопки */
+    .btn_neblora::before,
+    .btn_neblora::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0.85;
+      mix-blend-mode: screen;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+      z-index: 0;
+    }
+    
+    .btn_neblora::before {
+      width: 10px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      top: -12px;
+      left: 25%;
+      animation-name: particleMove1;
+      animation-duration: 3.2s;
+    }
+    
+    .btn_neblora::after {
+      width: 7px;
+      height: 7px;
+      background: #bb33ffcc;
+      bottom: -10px;
+      right: 20%;
+      animation-name: particleMove2;
+      animation-duration: 2.8s;
+    }
+
     @media (max-width:600px){
       h1{font-size:2rem;} .letter{font-size:2rem;} .btn{font-size:1.1rem;padding:1rem;}
     }
@@ -112,12 +167,19 @@
       font-weight: normal;
       font-style: normal;
     }
+
+    @font-face {
+      font-family: 'Hasklig';
+      src: url('./ai/Hasklig-ExtraLight.ttf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+    }
     
     body, h1, button {
       font-family: 'Inter', sans-serif;
     }
     
-    .btn_new {
+    .btn_ai {
       background: rgba(255, 255, 255, 0.1);
       border: 2px solid #bb33ff; /* яркий фиолетовый */
       padding: 1.2rem 2.5rem;
@@ -136,10 +198,10 @@
         0 0 40px #bb33ffcc;
       backdrop-filter: blur(6px);
     }
-    
+
     /* Частицы вокруг кнопки */
-    .btn_new::before,
-    .btn_new::after {
+    .btn_ai::before,
+    .btn_ai::after {
       content: "";
       position: absolute;
       border-radius: 50%;
@@ -152,7 +214,7 @@
       z-index: 0;
     }
     
-    .btn_new::before {
+    .btn_ai::before {
       width: 10px;
       height: 10px;
       background: rgba(255, 255, 255, 0.9);
@@ -162,7 +224,7 @@
       animation-duration: 3.2s;
     }
     
-    .btn_new::after {
+    .btn_ai::after {
       width: 7px;
       height: 7px;
       background: #bb33ffcc;
@@ -194,7 +256,7 @@
       }
     }
     
-    .btn_new:hover {
+    .btn_ai:hover {
       transform: scale(1.08);
       box-shadow:
         0 0 35px #bb33ff,
@@ -203,7 +265,7 @@
       background-color: rgba(187, 51, 255, 0.25);
     }
     
-    .btn_new:active {
+    .btn_ai:active {
       transform: scale(0.95);
       box-shadow:
         0 0 20px #bb33ff,
@@ -278,8 +340,8 @@
     <button class="btn" onclick="location.href='/contact'">Связь</button>
     <button class="btn" onclick="location.href='/donate/'">Поддержка</button>
     <button class="btn" onclick="location.href='https://t.me/error_kill_bio'">Telegram-канал</button>
-    <button class="btn_new" onclick="location.href='/ai'">NEIROST4R /text/</button>
-    <button class="btn_new" onclick="location.href='/'">neblora</button>
+    <button class="btn_ai" onclick="location.href='/ai'">NEIROST4R /text/</button>
+    <button class="btn_neblora" onclick="location.href='/'">neblora</button>
   </div>
   </div>
 
