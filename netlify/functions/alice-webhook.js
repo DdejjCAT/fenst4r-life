@@ -1,4 +1,6 @@
 export async function handler(event) {
+  console.log("Webhook received", event.httpMethod, event.body);
+
   if (event.httpMethod === "GET") {
     return {
       statusCode: 200,
@@ -13,36 +15,44 @@ export async function handler(event) {
     };
   }
 
+  let body;
   try {
-    const body = JSON.parse(event.body);
-    const userMessageRaw = body.request?.original_utterance || "";
-    const userMessage = userMessageRaw.trim().toLowerCase();
+    body = JSON.parse(event.body || "{}");
+  } catch (e) {
+    console.error("Ошибка парсинга тела:", e);
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: "Неверный JSON" }),
+    };
+  }
 
-    // Команды для завершения диалога
-    const exitWords = ["стоп", "выход", "пока", "закрыть", "закончить", "до свидания"];
-    if (exitWords.includes(userMessage)) {
-      return respond("До свидания! Если захотите, всегда можете вернуться.", true, body.version);
-    }
+  const userMessageRaw = body.request?.original_utterance || "";
+  const userMessage = userMessageRaw.trim().toLowerCase();
 
-    // Команды помощи
-    if (userMessage === "помощь" || userMessage === "что ты умеешь?") {
-      return respond(
-        "Навык использует нейросеть NEIROST4R. Просто задайте вопрос или начните диалог. Скажите 'Привет' или 'Помощь', чтобы начать.",
-        false,
-        body.version
-      );
-    }
+  console.log("User message:", userMessageRaw);
 
-    // Приветствие
-    if (userMessage === "" || userMessage === "привет") {
-      return respond(
-        "Привет! Это навык с NEIROST4R. Задай вопрос или скажи 'Помощь', чтобы узнать, что я умею.",
-        false,
-        body.version
-      );
-    }
+  if (["стоп", "выход", "пока", "закрыть", "закончить", "до свидания"].includes(userMessage)) {
+    return respond("До свидания! Если захотите, всегда можете вернуться.", true, body.version);
+  }
 
-    // Запрос к NEIROST4R API
+  if (userMessage === "помощь" || userMessage === "что ты умеешь?") {
+    return respond(
+      "Навык использует нейросеть NEIROST4R. Просто задайте вопрос или начните диалог.",
+      false,
+      body.version
+    );
+  }
+
+  if (userMessage === "" || userMessage === "привет") {
+    return respond(
+      "Привет! Это навык с NEIROST4R. Задай вопрос или скажи 'Помощь', чтобы узнать, что я умею.",
+      false,
+      body.version
+    );
+  }
+
+  // NEIROST4R API
+  try {
     const aiRes = await fetch("https://fenst4r.life/api/ai_v2", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -54,37 +64,33 @@ export async function handler(event) {
     });
 
     if (!aiRes.ok) {
-      console.error("Ошибка ответа от API нейросети:", aiRes.status, aiRes.statusText);
-      return respond("Извините, сейчас нейросеть не отвечает.", true, body.version);
+      console.error("Ошибка от нейросети:", aiRes.status);
+      return respond("Извините, нейросеть сейчас недоступна.", true, body.version);
     }
 
     const data = await aiRes.json();
     const aiAnswer = data.reply;
 
     if (!aiAnswer) {
-      console.error("Ответ нейросети не содержит поле reply");
-      return respond("Извините, сейчас нейросеть не отвечает.", true, body.version);
+      console.error("Нет поля reply в ответе AI");
+      return respond("Извините, нейросеть не ответила.", true, body.version);
     }
 
     return respond(aiAnswer, false, body.version);
   } catch (e) {
-    console.error("Ошибка при обработке запроса:", e);
-    return respond("Произошла ошибка при обращении к нейросети.", true, "1.0");
+    console.error("Ошибка обращения к нейросети:", e);
+    return respond("Произошла ошибка при обращении к нейросети.", true, body.version);
   }
 }
 
-function respond(text, endSession, version) {
+function respond(text, endSession, version = "1.0") {
+  console.log("Отправка ответа:", text);
   return {
     statusCode: 200,
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      response: {
-        text,
-        end_session: endSession,
-      },
-      version: version || "1.0",
+      response: { text, end_session: endSession },
+      version,
     }),
-    headers: {
-      "Content-Type": "application/json",
-    },
   };
 }
