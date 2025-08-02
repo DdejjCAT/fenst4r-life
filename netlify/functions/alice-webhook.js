@@ -1,6 +1,13 @@
 export async function handler(event) {
   console.log("Webhook received", event.httpMethod, event.body);
 
+  function normalize(text) {
+    return text
+      .toLowerCase()                     // к нижнему регистру
+      .replace(/[.,!?—–-]/g, '')         // убираем пунктуацию
+      .trim();                           // убираем пробелы в начале и конце
+  }
+
   if (event.httpMethod === "GET") {
     return {
       statusCode: 200,
@@ -28,14 +35,18 @@ export async function handler(event) {
 
   const userMessageRaw = body.request?.original_utterance || "";
   const userMessage = userMessageRaw.trim().toLowerCase();
-
+  const normalizedMessage = normalize(userMessage);
+  
   console.log("User message:", userMessageRaw);
 
   if (["стоп", "выход", "пока", "закрыть", "закончить", "до свидания"].includes(userMessage)) {
     return respond("До свидания! Если захотите, всегда можете вернуться.", true, body.version);
   }
 
-  if (userMessage === "помощь" || userMessage === "что ты умеешь?") {
+  if (
+    normalizedMessage === "помощь" ||
+    normalizedMessage === "что ты умеешь"
+  ) {
     return respond(
       "Навык использует нейросеть NEIROST4R. Просто задайте вопрос или начните диалог.",
       false,
