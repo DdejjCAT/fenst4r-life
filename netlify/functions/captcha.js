@@ -85,7 +85,16 @@ exports.handler = async function(event) {
 
     const prompt = useClassic
       ? `{"question":"Сколько будет 2 + 3?","options":["4","5","6"],"correct":"5"}`
-      : `Ты — генератор капч. Придумай вопрос, сложный для ИИ, но простой человеку.\n{"question":"...","options":[...],"correct":"..."}`;
+      : `Ты — генератор капч. Ответь строго JSON-объектом без пояснений.
+    
+    Пример:
+    {
+      "question": "Какой из этих объектов является живым?",
+      "options": ["Камень", "Дерево", "Стул", "Часы"],
+      "correct": "Дерево"
+    }
+
+    Ответ:`;
 
     let replyObj;
     if (useClassic) {
