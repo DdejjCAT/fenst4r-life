@@ -1,59 +1,40 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <title>fenst4r.life CAPTCHA DEMO</title>
+  <meta charset="UTF-8">
+  <title>fenst4r.life CAPTCHA</title>
   <style>
     body { background: #111; color: #fff; font-family: sans-serif; text-align: center; margin-top: 40px; }
+    canvas { margin: 10px auto; display: block; }
     button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
   </style>
 </head>
 <body>
-  <h1>🤖 fenst4r.life CAPTCHA</h1>
-  <div id="captcha-box">
-    <p>Загрузка капчи...</p>
-  </div>
+  <h1>🧠 Подтверждение CAPTCHA</h1>
+  <img src="/api/captcha/image/__ID__/question.png" alt="Вопрос" /><br/>
+  <select id="answer">__OPTIONS__</select><br>
+  <button onclick="submitCaptcha()">Подтвердить</button>
+  <div id="status"></div>
+
   <script>
-    let captchaData = null;
-
-    async function loadCaptcha() {
-      const res = await fetch("https://fenst4r.life/api/captcha");
-      if (!res.ok) {
-        document.getElementById("captcha-box").innerHTML = "<p style='color:red'>Ошибка загрузки капчи</p>";
-        return;
-      }
-      captchaData = await res.json();
-
-      const box = document.getElementById("captcha-box");
-      box.innerHTML = `
-        <p><b>${captchaData.question}</b></p>
-        <select id="answer">${captchaData.options.map(opt => `<option>${opt}</option>`).join("")}</select><br>
-        <button onclick="submitCaptcha()">Подтвердить</button>
-        <div id="status"></div>
-      `;
-    }
-
     async function submitCaptcha() {
-      const answer = document.getElementById("answer").value;
-      const res = await fetch("https://fenst4r.life/api/captcha", {
+      const res = await fetch("/api/captcha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: captchaData.id,
-          token: captchaData.token,
-          timestamp: captchaData.timestamp,
-          correct_hash: captchaData.correct_hash,
-          answer
+          id: "__ID__",
+          token: "__TOKEN__",
+          timestamp: __TIMESTAMP__,
+          correct_hash: "__CORRECT_HASH__",
+          answer: document.getElementById("answer").value
         })
       });
 
-      const result = await res.json();
-      document.getElementById("status").innerHTML = result.success
+      const json = await res.json();
+      document.getElementById("status").innerHTML = json.success
         ? "<span style='color:lime'>✅ Успешно</span>"
         : "<span style='color:red'>❌ Неверно</span>";
     }
-
-    loadCaptcha();
   </script>
 </body>
 </html>
