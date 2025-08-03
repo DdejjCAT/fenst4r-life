@@ -320,7 +320,7 @@ GET ${baseUrl}/api/captcha
     );
 
   const textLinesSvg = encodedLines.map((line, i) =>
-    `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none">${line}</text>`
+    `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none" text-anchor="start">${line}</text>`
   ).join("\n");
 
     const svg = `
