@@ -82,10 +82,10 @@ exports.handler = async function(event) {
     const callback = params.get("callback") || null;
     const useLink = params.get("link") === "true";
     const useClassic = params.get("mode") === "classic";
-
+    
     const prompt = useClassic
       ? `{"question":"Сколько будет 2 + 3?","options":["4","5","6"],"correct":"5"}`
-      : `Ты — генератор капч. Ответь строго JSON-объектом без пояснений.
+      : `Ты — генератор капч. Ответь **строго JSON-объектом**, без пояснений, markdown, текста, заголовков или источников.
     
     Пример:
     {
@@ -93,7 +93,7 @@ exports.handler = async function(event) {
       "options": ["Камень", "Дерево", "Стул", "Часы"],
       "correct": "Дерево"
     }
-
+    
     Ответ:`;
 
     let replyObj;
