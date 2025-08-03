@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -18,7 +17,11 @@
     let captchaData = null;
 
     async function loadCaptcha() {
-      const res = await fetch("/.netlify/functions/captcha");
+      const res = await fetch("https://fenst4r.life/api/captcha");
+      if (!res.ok) {
+        document.getElementById("captcha-box").innerHTML = "<p style='color:red'>Ошибка загрузки капчи</p>";
+        return;
+      }
       captchaData = await res.json();
 
       const box = document.getElementById("captcha-box");
@@ -32,7 +35,7 @@
 
     async function submitCaptcha() {
       const answer = document.getElementById("answer").value;
-      const res = await fetch("/.netlify/functions/captcha", {
+      const res = await fetch("https://fenst4r.life/api/captcha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
