@@ -246,7 +246,12 @@ GET ${baseUrl}/api/captcha
 <style>
   body { background: #111; color: #fff; font-family: monospace, monospace; text-align: center; margin-top: 40px; }
   button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
-  img { max-width: 90%; height: auto; }
+  img {
+    max-width: 90%;
+    height: auto;
+    float: right;
+    margin-left: 20px; /* чтобы отступ был слева от картинки */
+  }
 </style>
 </head>
 <body>
