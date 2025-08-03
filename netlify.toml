@@ -14,3 +14,7 @@
   from = "/api/auth/*"
   to = "/.netlify/functions/auth/:splat"
   status = 200
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["canvas", "node-fetch"]
