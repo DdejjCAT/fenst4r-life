@@ -242,12 +242,30 @@ GET ${baseUrl}/api/captcha
 <meta charset="UTF-8" />
 <title>fenst4r.life CAPTCHA</title>
 <style>
-  body { background: #111; color: #fff; font-family: monospace, monospace; text-align: center; margin-top: 40px; }
-  button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
+  body {
+    background: #111;
+    color: #fff;
+    font-family: monospace, monospace;
+    text-align: center;
+    margin-top: 40px;
+  }
   img {
     max-width: 90%;
     height: auto;
-    float: right;
+    display: block;       /* блок, чтобы занять всю строку */
+    margin: 0 auto 20px;  /* центрировать и отступ снизу */
+    float: none;          /* убрать float */
+  }
+  select, button {
+    font-size: 16px;
+    padding: 8px 12px;
+    margin: 8px auto;     /* центрирование по горизонтали */
+    display: block;       /* чтобы занимали строку */
+    min-width: 150px;
+  }
+  #status {
+    margin-top: 10px;
+    min-height: 24px;
   }
 </style>
 </head>
