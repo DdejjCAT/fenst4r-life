@@ -319,9 +319,9 @@ GET ${baseUrl}/api/captcha
       }[c]))
     );
 
-    const textLinesSvg = encodedLines.map((line, i) =>
-      `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none">${line}</text>`
-    ).join("\n");
+  const textLinesSvg = encodedLines.map((line, i) =>
+    `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none">${line}</text>`
+  ).join("\n");
 
     const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="${svgHeight}" viewBox="0 0 800 ${svgHeight}">
