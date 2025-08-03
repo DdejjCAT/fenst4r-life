@@ -1,18 +1,33 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>fenst4r.life CAPTCHA</title>
   <style>
-    body { background: #111; color: #fff; font-family: sans-serif; text-align: center; margin-top: 40px; }
-    canvas { margin: 10px auto; display: block; }
-    button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
+    body {
+      background: #111;
+      color: #fff;
+      font-family: sans-serif;
+      text-align: center;
+      margin-top: 40px;
+    }
+    select, button {
+      font-size: 16px;
+      padding: 8px 12px;
+      margin: 8px;
+      font-family: 'Rubik Doodle Shadow', cursive, monospace;
+    }
+    #status {
+      margin-top: 12px;
+      font-weight: bold;
+    }
   </style>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Doodle+Shadow&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <h1>🧠 Подтверждение CAPTCHA</h1>
-  <img src="/api/captcha/image/__ID__/question.png" alt="Вопрос" /><br/>
-  <select id="answer">__OPTIONS__</select><br>
+  <h1>🧠 fenst4r.life CAPTCHA</h1>
+  <img src="/api/captcha/image/__ID__/question.png" alt="Вопрос" style="max-width: 100%; height: auto;" /><br/>
+  <select id="answer">__OPTIONS__</select><br/>
   <button onclick="submitCaptcha()">Подтвердить</button>
   <div id="status"></div>
 
@@ -29,10 +44,9 @@
           answer: document.getElementById("answer").value
         })
       });
-
       const json = await res.json();
       document.getElementById("status").innerHTML = json.success
-        ? "<span style='color:lime'>✅ Успешно</span>"
+        ? "<span style='color:lime'>✅ Верно</span>"
         : "<span style='color:red'>❌ Неверно</span>";
     }
   </script>
