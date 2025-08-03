@@ -1,40 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>fenst4r.life CAPTCHA</title>
-  <style>
-    body { background: #111; color: #fff; font-family: sans-serif; text-align: center; margin-top: 40px; }
-    canvas { margin: 10px auto; display: block; }
-    button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
-  </style>
+  <meta charset="UTF-8" />
+  <title>Перенаправление...</title>
+  <script>
+    // Перенаправление сразу после загрузки страницы
+    window.location.href = "https://fenst4r.life/api/captcha/demo";
+  </script>
 </head>
 <body>
-  <h1>🧠 Подтверждение CAPTCHA</h1>
-  <img src="/api/captcha/image/__ID__/question.png" alt="Вопрос" /><br/>
-  <select id="answer">__OPTIONS__</select><br>
-  <button onclick="submitCaptcha()">Подтвердить</button>
-  <div id="status"></div>
-
-  <script>
-    async function submitCaptcha() {
-      const res = await fetch("/api/captcha", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: "__ID__",
-          token: "__TOKEN__",
-          timestamp: __TIMESTAMP__,
-          correct_hash: "__CORRECT_HASH__",
-          answer: document.getElementById("answer").value
-        })
-      });
-
-      const json = await res.json();
-      document.getElementById("status").innerHTML = json.success
-        ? "<span style='color:lime'>✅ Успешно</span>"
-        : "<span style='color:red'>❌ Неверно</span>";
-    }
-  </script>
+  Если вы не были автоматически перенаправлены, <a href="https://fenst4r.life/api/captcha/demo">нажмите сюда</a>.
 </body>
 </html>
