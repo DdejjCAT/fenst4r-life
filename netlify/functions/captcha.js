@@ -229,8 +229,6 @@ GET ${baseUrl}/api/captcha
       body: js.trim()
     };
   }
-
-  // --- Остальной твой код как есть (captcha link, image, result, GET/POST /api/captcha) ---
   
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
     const id = pathname.split("/").pop();
@@ -250,7 +248,6 @@ GET ${baseUrl}/api/captcha
     max-width: 90%;
     height: auto;
     float: right;
-    margin-left: 20px; /* чтобы отступ был слева от картинки */
   }
 </style>
 </head>
