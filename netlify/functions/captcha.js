@@ -1,4 +1,3 @@
-
 const crypto = require("crypto");
 const fetch = require("node-fetch");
 
@@ -7,6 +6,7 @@ exports.handler = async function(event) {
   const isPost = event.httpMethod === "POST";
 
   if (!isPost) {
+    // Формируем запрос к AI для генерации капчи
     const prompt = `
 Ты — генератор нестандартных капч. Придумай вопрос, который сложно понять нейросети, но просто человеку. Без изображений. Формат:
 {
@@ -32,8 +32,22 @@ exports.handler = async function(event) {
     });
 
     const json = await res.json();
-    if (!json.reply || !json.reply.question || !json.reply.options || !json.reply.correct) {
-      return { statusCode: 500, body: JSON.stringify({ error: "bad AI response", data: json }) };
+
+    let replyObj;
+    try {
+      replyObj = JSON.parse(json.reply);
+    } catch (e) {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: "bad AI response parse error", data: json }),
+      };
+    }
+
+    if (!replyObj.question || !replyObj.options || !replyObj.correct) {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: "bad AI response", data: json }),
+      };
     }
 
     const id = crypto.randomUUID();
@@ -46,28 +60,53 @@ exports.handler = async function(event) {
         id,
         timestamp,
         token,
-        question: json.reply.question,
-        options: json.reply.options,
-        correct_hash: crypto.createHash("sha1").update(json.reply.correct.toLowerCase()).digest("hex")
-      })
+        question: replyObj.question,
+        options: replyObj.options,
+        correct_hash: crypto.createHash("sha1").update(replyObj.correct.toLowerCase()).digest("hex"),
+      }),
     };
   } else {
-    const { id, token, timestamp, answer, correct_hash } = JSON.parse(event.body || "{}");
+    // Обработка POST-запроса — проверка ответа пользователя
+    let bodyData;
+    try {
+      bodyData = JSON.parse(event.body || "{}");
+    } catch {
+      return {
+        statusCode: 400,
+        body: JSON.stringify({ success: false, reason: "invalid JSON" }),
+      };
+    }
 
-    const expected = crypto.createHmac("sha256", secret).update(id + "." + timestamp).digest("hex");
+    const { id, token, timestamp, answer, correct_hash } = bodyData;
 
-    if (expected !== token) {
-      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "invalid token" }) };
+    if (!id || !token || !timestamp || !answer || !correct_hash) {
+      return {
+        statusCode: 400,
+        body: JSON.stringify({ success: false, reason: "missing parameters" }),
+      };
+    }
+
+    const expectedToken = crypto.createHmac("sha256", secret).update(id + "." + timestamp).digest("hex");
+
+    if (expectedToken !== token) {
+      return {
+        statusCode: 400,
+        body: JSON.stringify({ success: false, reason: "invalid token" }),
+      };
     }
 
     if (Date.now() - parseInt(timestamp) > 2 * 60 * 1000) {
-      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "expired" }) };
+      return {
+        statusCode: 400,
+        body: JSON.stringify({ success: false, reason: "expired" }),
+      };
     }
 
-    const provided = crypto.createHash("sha1").update(answer.toLowerCase()).digest("hex");
+    const providedHash = crypto.createHash("sha1").update(answer.toLowerCase()).digest("hex");
+
     return {
       statusCode: 200,
-      body: JSON.stringify({ success: provided === correct_hash })
+      body: JSON.stringify({ success: providedHash === correct_hash }),
     };
   }
 };
