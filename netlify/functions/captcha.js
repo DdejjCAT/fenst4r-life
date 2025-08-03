@@ -99,7 +99,7 @@ GET ${baseUrl}/api/captcha
 &lt;div id="captcha-container"&gt;&lt;/div&gt;
 
 &lt;!-- Подключение виджета --&gt;
-&lt;script src="${baseUrl}/api/captcha/widget.js"&gt;&lt;/script&gt;
+&lt;script src="${baseUrl}/api/captcha/widget"&gt;&lt;/script&gt;
 
 &lt;script&gt;
   const container = document.getElementById("captcha-container");
@@ -113,7 +113,7 @@ GET ${baseUrl}/api/captcha
   <h2>3. Внешний вид виджета</h2>
   <div id="captcha-container"></div>
 
-  <script src="${baseUrl}/api/captcha/widget.js"></script>
+  <script src="${baseUrl}/api/captcha/widget"></script>
   <script>
     const container = document.getElementById("captcha-container");
     const widget = new Fenst4rCaptcha(container, function(captchaId) {
@@ -135,7 +135,7 @@ GET ${baseUrl}/api/captcha
   }
 
   // --------------- JS-виджет капчи --------------------
-  if (method === "GET" && pathname === "/api/captcha/widget.js") {
+  if (method === "GET" && pathname === "/api/captcha/widget") {
     const origin = event.headers?.origin || `https://${event.headers.host || "fenst4r.life"}`;
     const baseUrl = origin.endsWith("/") ? origin.slice(0, -1) : origin;
 
