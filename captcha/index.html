@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>NEIROST4R CAPTCHA DEMO</title>
+  <style>
+    body { background: #111; color: #fff; font-family: sans-serif; text-align: center; margin-top: 40px; }
+    button, select { font-size: 16px; padding: 8px 12px; margin: 8px; }
+  </style>
+</head>
+<body>
+  <h1>🤖 NEIROST4R CAPTCHA</h1>
+  <div id="captcha-box">
+    <p>Загрузка капчи...</p>
+  </div>
+  <script>
+    let captchaData = null;
+
+    async function loadCaptcha() {
+      const res = await fetch("/.netlify/functions/captcha");
+      captchaData = await res.json();
+
+      const box = document.getElementById("captcha-box");
+      box.innerHTML = `
+        <p><b>${captchaData.question}</b></p>
+        <select id="answer">${captchaData.options.map(opt => `<option>${opt}</option>`).join("")}</select><br>
+        <button onclick="submitCaptcha()">Подтвердить</button>
+        <div id="status"></div>
+      `;
+    }
+
+    async function submitCaptcha() {
+      const answer = document.getElementById("answer").value;
+      const res = await fetch("/.netlify/functions/captcha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: captchaData.id,
+          token: captchaData.token,
+          timestamp: captchaData.timestamp,
+          correct_hash: captchaData.correct_hash,
+          answer
+        })
+      });
+
+      const result = await res.json();
+      document.getElementById("status").innerHTML = result.success
+        ? "<span style='color:lime'>✅ Успешно</span>"
+        : "<span style='color:red'>❌ Неверно</span>";
+    }
+
+    loadCaptcha();
+  </script>
+</body>
+</html>
