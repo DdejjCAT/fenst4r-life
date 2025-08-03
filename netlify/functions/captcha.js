@@ -1,26 +1,27 @@
-// ✅ Netlify-style handler for full fenst4r.life CAPTCHA API (SVG + fonts, no canvas)
 const crypto = require("crypto");
 const fetch = require("node-fetch");
 const fs = require("fs");
 const path = require("path");
 
-// In-memory store (use DB or Redis in prod)
+// Примитивное in-memory хранилище капч (для продакшена — БД или Redis)
 const store = {};
 
 exports.handler = async function(event) {
   const secret = "hmac_dummy_secret";
   const method = event.httpMethod;
-  const url = new URL(event.rawUrl || "http://dummy" + event.path);
+  const url = new URL(event.rawUrl || ("http://dummy" + event.path));
   const pathname = url.pathname;
   const params = url.searchParams;
 
-  // Route: GET /api/captcha/link/:id → HTML page
+  // ==== Страница с капчей (html) по ссылке /api/captcha/link/:id
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
     const id = pathname.split("/").pop();
     const data = store[id];
     if (!data) return { statusCode: 404, body: "Not found" };
 
-    const html = fs.readFileSync(path.join(__dirname, "public/captcha_page.html"), "utf8")
+    // Загрузка HTML-шаблона из /netlify/functions/public/captcha_page.html
+    let html = fs.readFileSync(path.join(__dirname, "public/captcha_page.html"), "utf8");
+    html = html
       .replace(/__QUESTION__/g, data.question)
       .replace(/__OPTIONS__/g, data.options.map(opt => `<option>${opt}</option>`).join(""))
       .replace(/__ID__/g, id)
@@ -35,40 +36,70 @@ exports.handler = async function(event) {
     };
   }
 
-  // Route: GET /api/captcha/result/:id
+  // ==== Статус результата проверки капчи
   if (method === "GET" && pathname.startsWith("/api/captcha/result/")) {
     const id = pathname.split("/").pop();
     if (!store[id]) return { statusCode: 404, body: JSON.stringify({ error: "not found" }) };
     return {
       statusCode: 200,
-      body: JSON.stringify({ id, status: store[id].status })
+      body: JSON.stringify({ id, status: store[id].status || "pending" })
     };
   }
 
-  // Route: GET /api/captcha/image/:id/question.png (SVG version without canvas)
+  // ==== SVG с вопросом капчи с глитчами и странным текстом
   if (method === "GET" && pathname.match(/\/api\/captcha\/image\/(.+?)\/question\.png/)) {
     const id = pathname.split("/")[4];
     const data = store[id];
     if (!data) return { statusCode: 404, body: "Not found" };
 
-    const fontFamily = Math.random() < 0.5 ? "Courier New" : "Rubik Doodle Shadow";
-    const encodedText = data.question.replace(/[&<>\"]/g, c => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    const encodedText = data.question.replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
 
+    // Вариативный поворот для "странности"
+    const rotateDeg = (Math.random() * 40 - 20).toFixed(2);
+
+    // SVG с глитчами и онлайн-шрифтами
     const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="800" height="100">
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Rubik+Doodle+Shadow&display=swap');
-        text {
-          font-family: '${fontFamily}', monospace;
-          font-size: 28px;
-          fill: #fff;
-        }
-      </style>
-      <rect width="100%" height="100%" fill="#111" />
-      <text x="20" y="60">${encodedText}</text>
-    </svg>`.trim();
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="120">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rubik+Doodle+Shadow&family=Orbitron:wght@900&display=swap');
+    .glitched {
+      font-family: 'Rubik Doodle Shadow', cursive;
+      font-size: 32px;
+      fill: #fff;
+      filter: url(#glitch);
+      transform-origin: center;
+      transform-box: fill-box;
+      transform: rotate(${rotateDeg}deg);
+    }
+    .overlay {
+      fill: rgba(255, 0, 255, 0.15);
+      animation: pulse 2s infinite alternate;
+    }
+    .censored {
+      fill: black;
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+    }
+    @keyframes pulse {
+      0% { opacity: 0.1; }
+      100% { opacity: 0.3; }
+    }
+  </style>
+  <defs>
+    <filter id="glitch" x="0" y="0" width="200%" height="200%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" fill="#111" />
+  <rect x="50" y="20" width="700" height="45" class="overlay" />
+  <text x="400" y="60" text-anchor="middle" class="glitched">${encodedText}</text>
+  <!-- Цензурные полосы -->
+  <rect x="200" y="40" width="80" height="25" class="censored" />
+  <rect x="550" y="40" width="100" height="25" class="censored" />
+</svg>`.trim();
 
     return {
       statusCode: 200,
@@ -77,29 +108,27 @@ exports.handler = async function(event) {
     };
   }
 
-  // Route: GET /api/captcha — generate new captcha
+  // ==== Генерация новой капчи (GET /api/captcha?link=true)
   if (method === "GET") {
     const callback = params.get("callback") || null;
     const useLink = params.get("link") === "true";
     const useClassic = params.get("mode") === "classic";
-    
-    const prompt = useClassic
-      ? `{"question":"Сколько будет 2 + 3?","options":["4","5","6"],"correct":"5"}`
-      : `Ты — генератор капч. Ответь **строго JSON-объектом**, без пояснений, markdown, текста, заголовков или источников.
-    
-    Пример:
-    {
-      "question": "Какой из этих объектов является живым?",
-      "options": ["Камень", "Дерево", "Стул", "Часы"],
-      "correct": "Дерево"
-    }
-    
-    Ответ:`;
 
+    // Для классической капчи (пример) или запрос к ИИ
     let replyObj;
     if (useClassic) {
-      replyObj = JSON.parse(prompt);
+      replyObj = {
+        question: "Сколько будет 2 + 3?",
+        options: ["4", "5", "6", "7"],
+        correct: "5"
+      };
     } else {
+      // Реальный вызов ИИ, можно менять prompt на более подходящий
+      const prompt = `
+Ты — генератор капч. Придумай вопрос, который сложно понять нейросети, но просто человеку. Формат строго JSON:
+{"question":"...","options":["...","...","..."],"correct":"..."}
+Без лишних объяснений, только JSON!`;
+
       const res = await fetch("https://fenst4r.life/api/ai_v3", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -115,7 +144,10 @@ exports.handler = async function(event) {
       try {
         replyObj = JSON.parse(json.reply);
       } catch {
-        return { statusCode: 500, body: JSON.stringify({ error: "AI parse fail", raw: json.reply }) };
+        return {
+          statusCode: 500,
+          body: JSON.stringify({ error: "AI parse fail", raw: json.reply })
+        };
       }
     }
 
@@ -150,7 +182,7 @@ exports.handler = async function(event) {
     };
   }
 
-  // Route: POST /api/captcha — check answer
+  // ==== Проверка ответа капчи (POST /api/captcha)
   if (method === "POST") {
     let body;
     try {
@@ -168,7 +200,7 @@ exports.handler = async function(event) {
     if (token !== validToken) {
       return { statusCode: 400, body: JSON.stringify({ success: false, reason: "invalid token" }) };
     }
-    if (Date.now() - parseInt(timestamp) > 120000) {
+    if (Date.now() - parseInt(timestamp) > 2 * 60 * 1000) {
       return { statusCode: 400, body: JSON.stringify({ success: false, reason: "expired" }) };
     }
 
@@ -178,6 +210,7 @@ exports.handler = async function(event) {
     if (store[id]) {
       store[id].status = success ? "success" : "fail";
       if (store[id].callback) {
+        // Уведомляем внешний сервис о результате проверки
         fetch(store[id].callback, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
