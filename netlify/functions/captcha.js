@@ -26,6 +26,8 @@ exports.handler = async function(event) {
     return lines;
   }
 
+  // === Существующие маршруты капчи ===
+
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
     const id = pathname.split("/").pop();
     const data = store[id];
@@ -135,6 +137,166 @@ exports.handler = async function(event) {
   }
 
   if (method === "GET") {
+    // === Новый маршрут для демо страницы ===
+    if (pathname === "/api/captcha/demo") {
+      const origin = event.headers?.origin || `https://${event.headers.host || "fenst4r.life"}`;
+      const baseUrl = origin.endsWith("/") ? origin.slice(0, -1) : origin;
+
+      const html = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>fenst4r.life CAPTCHA Demo & API</title>
+  <style>
+    body { background: #111; color: #eee; font-family: monospace, monospace; padding: 20px; max-width: 900px; margin: auto; }
+    h1, h2 { color: #ff55cc; }
+    button { cursor: pointer; padding: 8px 16px; font-size: 16px; background: #222; color: #fff; border: none; border-radius: 4px; }
+    select, input[type=text] { font-size: 16px; padding: 6px; }
+    pre { background: #222; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    #captcha-block { border: 1px solid #444; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+    #status { margin-top: 10px; font-weight: bold; min-height: 24px; }
+    label { display: block; margin-top: 12px; }
+    img { max-width: 100%; }
+    a { color: #ff88cc; }
+  </style>
+</head>
+<body>
+  <h1>fenst4r.life CAPTCHA Demo & API</h1>
+
+  <section id="captcha-block">
+    <h2>1. Генерация новой CAPTCHA</h2>
+    <button id="btn-gen">Сгенерировать капчу</button>
+    <div id="captcha-info" style="margin-top: 16px;"></div>
+    <div id="captcha-visual" style="margin-top: 12px;"></div>
+  </section>
+
+  <section id="answer-block" style="display:none;">
+    <h2>2. Проверка ответа</h2>
+    <label>Выберите ответ:
+      <select id="answer-select"></select>
+    </label>
+    <button id="btn-check">Проверить</button>
+    <div id="status"></div>
+  </section>
+
+  <section id="api-info" style="margin-top:40px;">
+    <h2>API капчи</h2>
+    <h3>Генерация капчи (GET /api/captcha)</h3>
+    <pre>{
+  "id": "...",
+  "timestamp": 1689999999999,
+  "token": "...",
+  "question": "...",
+  "options": ["...", "...", "..."],
+  "correct_hash": "...",
+  "link": "https://fenst4r.life/api/captcha/link/...",
+  "image_question": "https://fenst4r.life/api/captcha/image/.../question.png"
+}</pre>
+
+    <h3>Проверка ответа (POST /api/captcha)</h3>
+    <pre>{
+  "id": "...",
+  "token": "...",
+  "timestamp": 1689999999999,
+  "correct_hash": "...",
+  "answer": "выбранный вариант"
+}</pre>
+
+    <h3>Получение статуса (GET /api/captcha/result/{id})</h3>
+    <pre>{
+  "id": "...",
+  "status": "pending|success|fail"
+}</pre>
+  </section>
+
+<script>
+  const baseUrl = "${baseUrl}";
+
+  let currentCaptcha = null;
+
+  async function generateCaptcha() {
+    document.getElementById("captcha-info").textContent = "Загрузка...";
+    document.getElementById("captcha-visual").innerHTML = "";
+    document.getElementById("status").textContent = "";
+    document.getElementById("answer-block").style.display = "none";
+
+    try {
+      const res = await fetch(baseUrl + "/api/captcha?link=false");
+      const json = await res.json();
+
+      currentCaptcha = json;
+
+      let infoHtml = "<b>Вопрос:</b> " + json.question + "<br>";
+      infoHtml += "<b>Варианты ответа:</b> " + json.options.join(", ") + "<br>";
+      infoHtml += \`<b>SVG вопрос:</b> <a href="\${json.image_question}" target="_blank">\${json.image_question}</a><br>\`;
+      infoHtml += \`<b>Ссылка с формой:</b> <a href="\${json.link || json.iframe_url}" target="_blank">\${json.link || json.iframe_url}</a>\`;
+      document.getElementById("captcha-info").innerHTML = infoHtml;
+
+      document.getElementById("captcha-visual").innerHTML = '<img src="' + json.image_question + '" alt="Вопрос капчи" />';
+
+      const select = document.getElementById("answer-select");
+      select.innerHTML = "";
+      json.options.forEach(opt => {
+        const option = document.createElement("option");
+        option.value = opt;
+        option.textContent = opt;
+        select.appendChild(option);
+      });
+
+      document.getElementById("answer-block").style.display = "block";
+    } catch (e) {
+      document.getElementById("captcha-info").textContent = "Ошибка при загрузке капчи: " + e.message;
+    }
+  }
+
+  async function checkAnswer() {
+    if (!currentCaptcha) return alert("Сначала сгенерируйте капчу");
+
+    const answer = document.getElementById("answer-select").value;
+
+    document.getElementById("status").textContent = "Проверка...";
+    try {
+      const res = await fetch(baseUrl + "/api/captcha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: currentCaptcha.id,
+          token: currentCaptcha.token,
+          timestamp: currentCaptcha.timestamp,
+          correct_hash: currentCaptcha.correct_hash,
+          answer: answer
+        })
+      });
+      const json = await res.json();
+      if(json.success) {
+        document.getElementById("status").innerHTML = json.correct
+          ? "<span style='color:lime'>✅ Ответ верный!</span>"
+          : "<span style='color:red'>❌ Ответ неверный.</span>";
+      } else {
+        document.getElementById("status").innerHTML = "<span style='color:orange'>Ошибка: " + (json.reason || "unknown") + "</span>";
+      }
+    } catch (e) {
+      document.getElementById("status").textContent = "Ошибка сети: " + e.message;
+    }
+  }
+
+  document.getElementById("btn-gen").addEventListener("click", generateCaptcha);
+  document.getElementById("btn-check").addEventListener("click", checkAnswer);
+</script>
+
+</body>
+</html>`;
+
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "text/html" },
+        body: html
+      };
+    }
+
+    // === обычная генерация капчи GET /api/captcha ===
+
     const callback = params.get("callback") || null;
     const useLink = params.get("link") === "true";
     const useClassic = params.get("mode") === "classic";
