@@ -13,7 +13,8 @@ exports.handler = async function(event) {
   "question": "вопрос",
   "options": ["вариант1", "вариант2", "вариант3", "вариант4"],
   "correct": "правильный вариант"
-}`;
+}
+Не добавляй никаких источников, пояснений или дополнительного текста — только строго этот JSON.`;
 
     const res = await fetch("https://fenst4r.life/api/ai_v3", {
       method: "POST",
