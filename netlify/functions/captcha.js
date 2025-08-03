@@ -28,7 +28,7 @@ exports.handler = async function(event) {
 
 
   // --------------- Отдача страницы с инструкцией и примером ---------------
-  if (method === "GET" && pathname === "/captcha-demo") {
+  if (method === "GET" && pathname === "/api/captcha/demo") {
     const origin = event.headers?.origin || `https://${event.headers.host || "fenst4r.life"}`;
     const baseUrl = origin.endsWith("/") ? origin.slice(0, -1) : origin;
 
