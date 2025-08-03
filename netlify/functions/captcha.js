@@ -341,17 +341,32 @@ GET ${baseUrl}/api/captcha
     `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none" text-anchor="start">${line}</text>`
   ).join("\n");
 
-    const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${svgHeight}" viewBox="0 0 800 ${svgHeight}">
-  <defs>
-    <filter id="glitch" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise"/>
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs>
-  <rect width="100%" height="100%" fill="#111"/>
-  ${textLinesSvg}
-</svg>`.trim();
+  const watermark = `
+  <text
+    x="790" y="${svgHeight - 10}"
+    font-family="Arial, sans-serif"
+    font-size="14"
+    fill="rgba(255,255,255,0.15)"
+    text-anchor="end"
+    user-select="none"
+    pointer-events="none"
+  >
+    fenst4r.life/captcha
+  </text>
+  `;
+  
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="${svgHeight}" viewBox="0 0 800 ${svgHeight}">
+    <defs>
+      <filter id="glitch" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <rect width="100%" height="100%" fill="#111"/>
+    ${textLinesSvg}
+    ${watermark}
+  </svg>`.trim();
 
     return {
       statusCode: 200,
