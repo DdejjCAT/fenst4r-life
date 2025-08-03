@@ -1,13 +1,8 @@
-// ✅ Netlify-style handler for full fenst4r.life CAPTCHA API
+// ✅ Netlify-style handler for full fenst4r.life CAPTCHA API (SVG + fonts, no canvas)
 const crypto = require("crypto");
 const fetch = require("node-fetch");
-const { createCanvas, registerFont } = require("canvas");
 const fs = require("fs");
 const path = require("path");
-
-const FONT_DIR = path.join(__dirname, "fonts");
-registerFont(path.join(FONT_DIR, "1.ttf"), { family: "Font1" });
-registerFont(path.join(FONT_DIR, "2.ttf"), { family: "Font2" });
 
 // In-memory store (use DB or Redis in prod)
 const store = {};
@@ -50,26 +45,35 @@ exports.handler = async function(event) {
     };
   }
 
-  // Route: GET /api/captcha/image/:id/question.png
+  // Route: GET /api/captcha/image/:id/question.png (SVG version without canvas)
   if (method === "GET" && pathname.match(/\/api\/captcha\/image\/(.+?)\/question\.png/)) {
     const id = pathname.split("/")[4];
     const data = store[id];
     if (!data) return { statusCode: 404, body: "Not found" };
 
-    const canvas = createCanvas(800, 100);
-    const ctx = canvas.getContext("2d");
-    const font = Math.random() < 0.5 ? "Font1" : "Font2";
-    ctx.fillStyle = "#111";
-    ctx.fillRect(0, 0, 800, 100);
-    ctx.fillStyle = "#fff";
-    ctx.font = `30px ${font}`;
-    ctx.fillText(data.question, 20, 60);
+    const fontFamily = Math.random() < 0.5 ? "Courier New" : "Rubik Doodle Shadow";
+    const encodedText = data.question.replace(/[&<>\"]/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+    }[c]));
+
+    const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="800" height="100">
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik+Doodle+Shadow&display=swap');
+        text {
+          font-family: '${fontFamily}', monospace;
+          font-size: 28px;
+          fill: #fff;
+        }
+      </style>
+      <rect width="100%" height="100%" fill="#111" />
+      <text x="20" y="60">${encodedText}</text>
+    </svg>`.trim();
 
     return {
       statusCode: 200,
-      headers: { "Content-Type": "image/png" },
-      body: canvas.toBuffer("image/png").toString("base64"),
-      isBase64Encoded: true
+      headers: { "Content-Type": "image/svg+xml" },
+      body: svg
     };
   }
 
