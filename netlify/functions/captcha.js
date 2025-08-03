@@ -122,7 +122,7 @@ GET ${baseUrl}/api/captcha
   </script>
 
   <hr>
-  <p>Разработано fenst4r.life &mdash; интеллектуальная капча, устойчивая к ИИ.</p>
+  <p>Разработано fenst4r.life &mdash; frCAPTCHA.</p>
 </body>
 </html>
     `.trim();
