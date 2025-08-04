@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 exports.handler = async (event) => {
-  const vipPath = path.resolve(__dirname, "../../vip.json");
+  const vipPath = path.resolve(__dirname, "vip.json");
 
   let data = {};
   try {
