@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 exports.handler = async (event) => {
-  const licensePath = path.resolve(__dirname, "../../license.json");
+  const licensePath = path.resolve(__dirname, "license.json");
 
   let data = {};
   try {
