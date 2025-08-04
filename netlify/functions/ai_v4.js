@@ -61,7 +61,7 @@ const AVAILABLE_FLAGS = {
   raw: { type: 'boolean', default: false },
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
-  model: { type: 'string', default: 'jamba-large' },
+  model: { type: 'string', default: 'gpt-4' },
   sources: { type: 'boolean', default: false }
 };
 
