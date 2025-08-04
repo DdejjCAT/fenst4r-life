@@ -3,6 +3,63 @@ const rssParser = new RSSParser();
 const cheerio = require('cheerio');
 const fetch = require('node-fetch');
 
+json();
+  return data.choices[0].message.content.trim();
+}
+
+async function extractSearchQuery(userMessage) {
+  const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
+  return ai21ChatApi([{ role: 'system', content: prompt }]);
+}
+
+async function openLibrarySearch(query) {
+  try {
+    const encoded = encodeURIComponent(query);
+    const res = await fetch(`https://openlibrary.org/search/authors.json?q=${encoded}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data.docs) return [];
+    return data.docs.slice(0, 3).map(doc => ({
+      title: doc.name,
+      snippet: `Родился: ${doc.birth_date || 'неизвестно'}, Умер: ${doc.death_date || 'неизвестно'}`,
+      link: `https://openlibrary.org${doc.key}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function searchAllSources(query) {
+  const rssSources = [
+    parseRSS('https://habr.com/ru/rss/all/all/', query),
+    parseRSS('https://lenta.ru/rss/news', query),
+    parseRSS('https://ria.ru/export/rss2/archive/index.xml', query)
+  ];
+  const [habr, lenta, ria, openLib] = await Promise.all([
+    ...rssSources,
+    openLibrarySearch(query)
+  ]);
+  
+  const ddg = await duckDuckGoSearch(query);
+  const wiki = await wikipediaSummary(query);
+  
+  let combined = [...habr, ...lenta, ...ria, ...openLib];
+  if (ddg) combined.push({ title: 'DuckDuckGo', snippet: ddg, link: '' });
+  if (wiki) combined.push({ title: 'Wikipedia', snippet: wiki, link: '' });
+  
+  // Уникальные по ссылке + максимум 10
+  const unique = Array.from(new Map(combined.map(i => [i.link || i.title, i])).values()).slice(0, 10);
+  return unique;
+}
+
+async function generateFinalAnswer(query, searchResults) {
+  const summary = searchResults
+    .map(item => `Заголовок: ${item.title}\nОписание: ${item.snippet}\n${item.link ? 'Ссылка: ' + item.link : ''}`)
+    .join('\n\n');
+  const prompt = `Вот что найдено по запросу "${query}":\n${summary}\nСформируй краткий, понятный ответ пользователю без ссылок, дай только суть.`;
+  return ai21ChatApi([{ role: 'system', content: prompt }]);
+}
+
 const AVAILABLE_FLAGS = {
   formatting: { type: 'boolean', default: true },
   raw: { type: 'boolean', default: false },
@@ -455,24 +512,17 @@ exports.handler = async function(event) {
   const messages = [{ role: 'system', content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.' }];
 
   if (need_search) {
-    // Поиск по RSS
-    const rssResults = await InternetSearch(message);
-
-    // Поиск DuckDuckGo
-    const ddgResult = await duckDuckGoSearch(message);
-
-    // Поиск Wikipedia
-    const wikiResult = await wikipediaSummary(message);
-
-    // Собираем все результаты
-    let combinedResults = [rssResults];
-    if (ddgResult) combinedResults.push(ddgResult);
-    if (wikiResult) combinedResults.push(wikiResult);
-
-    const searchResults = combinedResults.filter(Boolean).join('\n\n');
-
-    messages.push({ role: 'assistant', content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}` });
-    messages.push({ role: 'user', content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"` });
+    // 1. Выделяем ключевой запрос из userMessage
+    const searchQuery = await extractSearchQuery(message);
+  
+    // 2. Ищем по всем источникам
+    const searchResults = await searchAllSources(searchQuery);
+  
+    // 3. Генерируем итоговый ответ AI по найденному
+    const answer = await generateFinalAnswer(searchQuery, searchResults);
+  
+    messages.push({ role: 'assistant', content: `Вот это самая актуальная информация:\n${answer}` });
+    messages.push({ role: 'user', content: message });
   } else {
     messages.push({ role: 'user', content: message });
   }
