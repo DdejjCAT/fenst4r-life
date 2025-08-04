@@ -3,14 +3,6 @@ const rssParser = new RSSParser();
 const cheerio = require('cheerio');
 const fetch = require('node-fetch');
 
-const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages })
-});
-const data = await response.json();
-return data.choices[0].message.content.trim();
-
 async function extractSearchQuery(userMessage) {
   const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
   return ai21ChatApi([{ role: 'system', content: prompt }]);
@@ -492,7 +484,25 @@ action: {type: open_url, url: https://youtube.com}
 
 };
 
-const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
+exports.handler = async function(event) {
+  const API_KEY = process.env.AI21_API_KEY || 'твой_ключ';
+
+  // example messages, flags
+  const messages = [{ role: 'user', content: 'Привет' }];
+  const flags = { model: 'jamba-large' };
+
+  const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages }),
+  });
+
+  const data = await res.json();
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ response: data.choices[0].message.content }),
+  };
+};
 
 exports.handler = async function(event) {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: JSON.stringify({ error: 'Only POST requests allowed' }) };
