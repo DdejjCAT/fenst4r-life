@@ -29,6 +29,36 @@ const parseRSS = (url, query) =>
     .map(({ title, link, contentSnippet }) => ({ title, link, snippet: contentSnippet || '' })))
     .catch(() => []);
 
+async function duckDuckGoSearch(query) {
+  const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&skip_disambig=1&kl=ru-ru`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    // Пример: вернуть абстракт и ссылку
+    if (data.AbstractText)
+      return `DuckDuckGo: ${data.AbstractText}\nПодробнее: ${data.AbstractURL}`;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function wikipediaSummary(query) {
+  // Пробуем получить краткую статью с Википедии на русском
+  const url = `https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.extract)
+      return `Википедия: ${data.extract}\nСсылка: https://ru.wikipedia.org/wiki/${encodeURIComponent(query)}`;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 const InternetSearch = async (query) => {
   const sources = [
     parseRSS('https://habr.com/ru/rss/all/all/', query),
@@ -425,9 +455,24 @@ exports.handler = async function(event) {
   const messages = [{ role: 'system', content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.' }];
 
   if (need_search) {
-    const searchResults = await InternetSearch(message);
-    messages.push({ role: 'assistant', content: `Вот актуальная информация, найденная по запросу \"${message}\":\n${searchResults}` });
-    messages.push({ role: 'user', content: `${message}\nНачни ответ с фразы \"Вот это самая актуальная информация:\"` });
+    // Поиск по RSS
+    const rssResults = await InternetSearch(message);
+
+    // Поиск DuckDuckGo
+    const ddgResult = await duckDuckGoSearch(message);
+
+    // Поиск Wikipedia
+    const wikiResult = await wikipediaSummary(message);
+
+    // Собираем все результаты
+    let combinedResults = [rssResults];
+    if (ddgResult) combinedResults.push(ddgResult);
+    if (wikiResult) combinedResults.push(wikiResult);
+
+    const searchResults = combinedResults.filter(Boolean).join('\n\n');
+
+    messages.push({ role: 'assistant', content: `Вот актуальная информация, найденная по запросу "${message}":\n${searchResults}` });
+    messages.push({ role: 'user', content: `${message}\nНачни ответ с фразы "Вот это самая актуальная информация:"` });
   } else {
     messages.push({ role: 'user', content: message });
   }
@@ -456,3 +501,4 @@ exports.handler = async function(event) {
     return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
   }
 };
+
