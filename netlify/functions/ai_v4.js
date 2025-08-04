@@ -484,8 +484,6 @@ action: {type: open_url, url: https://youtube.com}
 
 };
 
-const fetch = require('node-fetch');
-
 async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
   const API_KEY = process.env.AI21_API_KEY || 'твой_ключ_здесь';
 
