@@ -3,9 +3,13 @@ const rssParser = new RSSParser();
 const cheerio = require('cheerio');
 const fetch = require('node-fetch');
 
-json();
-  return data.choices[0].message.content.trim();
-}
+const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages })
+});
+const data = await response.json();
+return data.choices[0].message.content.trim();
 
 async function extractSearchQuery(userMessage) {
   const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
