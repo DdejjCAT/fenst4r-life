@@ -484,8 +484,33 @@ action: {type: open_url, url: https://youtube.com}
 
 };
 
+const fetch = require('node-fetch');
+
+async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
+  const API_KEY = process.env.AI21_API_KEY || 'твой_ключ_здесь';
+
+  const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: flags.model,
+      maxTokens: flags.maxTokens,
+      messages
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('AI21 API error: ' + await response.text());
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content.trim();
+}
+
 exports.handler = async function(event) {
-  const API_KEY = process.env.AI21_API_KEY || 'твой_ключ';
 
   // example messages, flags
   const messages = [{ role: 'user', content: 'Привет' }];
