@@ -509,7 +509,8 @@ async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 
 }
 
 exports.handler = async function(event) {
-
+  const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // ← ДОБАВЬ ЭТО
+  
   // example messages, flags
   const messages = [{ role: 'user', content: 'Привет' }];
   const flags = { model: 'jamba-large' };
