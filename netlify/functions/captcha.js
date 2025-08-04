@@ -170,14 +170,14 @@ GET ${baseUrl}/api/captcha
     async loadCaptcha() {
       this.status.textContent = "Загрузка капчи...";
       try {
-        const res = await fetch(baseUrl + "/api/captcha?link=false");
+        res = await fetch(baseUrl + "/api/captcha?link=false");
         if (!res.ok) throw new Error("Ошибка загрузки");
-        const json = await res.json();
+        json = await res.json();
         this.state = json;
         this.questionImg.src = json.image_question;
         this.select.innerHTML = "";
         json.options.forEach(opt => {
-          const option = document.createElement("option");
+          option = document.createElement("option");
           option.value = opt;
           option.textContent = opt;
           this.select.appendChild(option);
@@ -191,7 +191,7 @@ GET ${baseUrl}/api/captcha
       if (!this.state) return;
       this.status.textContent = "Проверка...";
       try {
-        const res = await fetch(baseUrl + "/api/captcha", {
+        res = await fetch(baseUrl + "/api/captcha", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
@@ -202,7 +202,7 @@ GET ${baseUrl}/api/captcha
             answer: this.select.value
           })
         });
-        const json = await res.json();
+        json = await res.json();
         if (json.success) {
           if (json.correct) {
             this.status.innerHTML = "<span style='color:lime'>✅ Ответ верный!</span>";
@@ -231,11 +231,11 @@ GET ${baseUrl}/api/captcha
   }
   
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
-    const id = pathname.split("/").pop();
-    const data = store[id];
+    id = pathname.split("/").pop();
+    data = store[id];
     if (!data) return { statusCode: 404, body: "Not found" };
 
-    const html = `
+    html = `
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -278,7 +278,7 @@ GET ${baseUrl}/api/captcha
 
   <script>
     async function submitCaptcha() {
-      const res = await fetch("/api/captcha", {
+      res = await fetch("/api/captcha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -289,7 +289,7 @@ GET ${baseUrl}/api/captcha
           answer: document.getElementById("answer").value
         })
       });
-      const json = await res.json();
+      json = await res.json();
       if(json.success) {
         if(json.correct) {
           document.getElementById("status").innerHTML = "<span style='color:lime'>✅ Верно!</span>";
@@ -376,6 +376,7 @@ GET ${baseUrl}/api/captcha
   }
 
   if (method === "GET") {
+    const topic = params.get("topic") || null;
     const callback = params.get("callback") || null;
     const useLink = params.get("link") === "true";
     const useClassic = params.get("mode") === "classic";
@@ -389,15 +390,15 @@ GET ${baseUrl}/api/captcha
       };
     } else {
       const prompt = `
-Ты — генератор капч. Придумай вопрос, который сложно понять ИИ, но просто человеку. Ни в коем случае не используй капчи с прочим фото (по типу "цвет того-то на фото") 
+Ты — генератор капч. Придумай вопрос на тему "${topic || "произвольную"}", который сложно понять ИИ, но просто человеку. Ни в коем случае не используй капчи с фото.
 Формат строго JSON:
 {
   "question": "текст вопроса",
   "options": ["вариант 1", "вариант 2", "вариант 3", "вариант 4"],
   "correct": "правильный вариант"
 }
-Без дополнительных комментариев и текста.
-`;
+`.trim();
+
       const res = await fetch("https://fenst4r.life/api/ai_v3", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
