@@ -490,7 +490,7 @@ async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 
   const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${API_KEY}`,
+      'Authorization': `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -517,7 +517,7 @@ exports.handler = async function(event) {
 
   const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages }),
   });
 
@@ -570,7 +570,7 @@ exports.handler = async function(event) {
   try {
     const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages })
     });
 
