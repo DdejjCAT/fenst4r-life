@@ -485,7 +485,7 @@ action: {type: open_url, url: https://youtube.com}
 };
 
 async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
-  const API_KEY = process.env.AI21_API_KEY || 'твой_ключ_здесь';
+  const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
 
   const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
