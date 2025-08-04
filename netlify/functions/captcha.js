@@ -59,7 +59,7 @@ exports.handler = async function(event) {
   <h2>1. Как использовать API капчи напрямую</h2>
   <p>Чтобы получить новую капчу, сделайте GET-запрос на <code>/api/captcha</code>:</p>
   <pre>
-GET ${baseUrl}/api/captcha/demo
+GET ${baseUrl}/api/captcha
   </pre>
   <p>Пример ответа (JSON):</p>
   <pre>
