@@ -6,32 +6,39 @@
 <title>TG Sender</title>
 <style>
   body {
-    font-family: Arial, sans-serif;
-    background: #eee;
-    margin: 5px;
-    padding: 0;
+    font-family: Arial,sans-serif;
+    background:#eee;
+    margin:5px;
+    padding:0;
+    font-size:14px;
   }
-  #login, #main { display: none; }
-  #login input, #main select, #main textarea, button {
+  #login, #main { display:none; }
+  input, select, textarea, button {
     width: 100%;
-    font-size: 16px;
-    margin: 5px 0;
-    padding: 6px;
+    font-size: 14px;
+    margin: 3px 0;
+    padding: 5px;
     box-sizing: border-box;
   }
   #messages {
-    background: #fff;
-    border: 1px solid #ccc;
-    height: 200px;
-    overflow-y: scroll;
-    padding: 5px;
-    margin-bottom: 5px;
+    background:#fff;
+    border:1px solid #ccc;
+    height:150px;
+    overflow-y:auto;
+    padding:5px;
+    margin-bottom:3px;
+    font-size:13px;
   }
   .msg {
-    margin-bottom: 5px;
+    margin-bottom:3px;
   }
   .from {
-    font-weight: bold;
+    font-weight:bold;
+  }
+  #status {
+    font-size:12px;
+    color:#555;
+    height:16px;
   }
 </style>
 </head>
@@ -49,6 +56,7 @@
     <option value="ZeroPoint">ZPV</option>
   </select>
   <div id="messages"></div>
+  <div id="status"></div>
   <textarea id="msgInput" placeholder="Сообщение"></textarea>
   <button onclick="sendMessage()">Отправить</button>
 </div>
@@ -56,83 +64,84 @@
 <script>
   var API_BASE = "https://fenst4r.life/api";
 
-  function show(id) {
+  function show(id){
     document.getElementById('login').style.display = (id==='login'?'block':'none');
     document.getElementById('main').style.display = (id==='main'?'block':'none');
   }
 
-  function checkPassword() {
+  function checkPassword(){
     var p = document.getElementById('password').value;
-    if(!p) { alert('Введите пароль'); return; }
+    if(!p){ alert('Введите пароль'); return; }
     var xhr = new XMLHttpRequest();
     xhr.open('POST', API_BASE+'/checkPassword', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Content-Type','application/json');
     xhr.onreadystatechange = function(){
-      if(xhr.readyState === 4) {
-        if(xhr.status === 200) {
-          try {
-            var res = JSON.parse(xhr.responseText);
-            if(res.ok) {
+      if(xhr.readyState===4){
+        if(xhr.status===200){
+          try{
+            var res=JSON.parse(xhr.responseText);
+            if(res.ok){
               show('main');
               loadMessages();
-            } else {
-              alert('Неверный пароль!');
-            }
-          } catch(e) {
-            alert('Ошибка сервера');
-          }
-        } else {
-          alert('Ошибка сети');
-        }
+            } else alert('Неверный пароль!');
+          }catch(e){ alert('Ошибка сервера'); }
+        }else alert('Ошибка сети');
       }
     };
     xhr.send(JSON.stringify({password:p}));
   }
 
-  function loadMessages() {
-    var chat = document.getElementById('chatSelect').value;
-    var xhr = new XMLHttpRequest();
+  function loadMessages(){
+    var chat=document.getElementById('chatSelect').value;
+    var xhr=new XMLHttpRequest();
+    var status=document.getElementById('status');
+    status.textContent = 'Загрузка...';
     xhr.open('GET', API_BASE+'/chat/'+chat+'.json', true);
-    xhr.onreadystatechange = function() {
-      if(xhr.readyState === 4 && xhr.status === 200) {
-        try {
-          var data = JSON.parse(xhr.responseText);
-          var box = document.getElementById('messages');
-          box.innerHTML = '';
-          for(var i=0; i<data.length; i++) {
-            var m = data[i];
-            var div = document.createElement('div');
-            div.className = 'msg';
-            div.innerHTML = '<span class="from">'+m.from+'</span>: '+m.text;
-            box.appendChild(div);
+    xhr.onreadystatechange=function(){
+      if(xhr.readyState===4){
+        if(xhr.status===200){
+          try{
+            var data=JSON.parse(xhr.responseText);
+            var box=document.getElementById('messages');
+            box.innerHTML='';
+            for(var i=0;i<data.length;i++){
+              var m=data[i];
+              var div=document.createElement('div');
+              div.className='msg';
+              div.textContent = m.from + ': ' + m.text;
+              box.appendChild(div);
+            }
+            box.scrollTop=box.scrollHeight;
+            status.textContent = '';
+          }catch(e){
+            status.textContent = 'Ошибка разбора данных';
+            console.log('JSON parse error', e);
           }
-          box.scrollTop = box.scrollHeight;
-        } catch(e) {
-          // ignore
+        } else {
+          status.textContent = 'Ошибка загрузки сообщений';
+          console.log('HTTP error', xhr.status);
         }
       }
     };
     xhr.send();
   }
 
-  function sendMessage() {
-    var text = document.getElementById('msgInput').value.trim();
+  function sendMessage(){
+    var text=document.getElementById('msgInput').value.trim();
     if(!text) return alert('Введите сообщение');
-    var tag = document.getElementById('chatSelect').value;
-    var xhr = new XMLHttpRequest();
+    var tag=document.getElementById('chatSelect').value;
+    var xhr=new XMLHttpRequest();
     xhr.open('POST', API_BASE+'/sendMessage', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.onreadystatechange = function(){
-      if(xhr.readyState === 4) {
-        if(xhr.status === 200) {
-          document.getElementById('msgInput').value = '';
+    xhr.setRequestHeader('Content-Type','application/json');
+    xhr.onreadystatechange=function(){
+      if(xhr.readyState===4){
+        if(xhr.status===200){
+          document.getElementById('msgInput').value='';
           loadMessages();
-        } else {
-          alert('Ошибка отправки');
-        }
+        } else alert('Ошибка отправки');
       }
     };
-    xhr.send(JSON.stringify({tag:tag, message:text}));
+    xhr.send(JSON.stringify({tag:tag,message:text}));
   }
 
   show('login');
