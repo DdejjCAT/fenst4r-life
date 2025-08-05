@@ -258,7 +258,7 @@ GET ${baseUrl}/api/captcha
         return {
           statusCode: 200,
           headers: { "Content-Type": "text/html; charset=utf-8" },
-          body: `<html><body><h1>✅ Капча пройдена автоматически</h1></body></html>`
+          body: `<html><body><h1>✅ Капча пройдена автоматически, с любовью к коду: FENST4R ♡</h1></body></html>`
         };
       }
     }
@@ -418,7 +418,7 @@ GET ${baseUrl}/api/captcha
         statusCode: 200,
         body: JSON.stringify({
           autopassed: true,
-          message: "Капча пройдена недавно, подтверждение не требуется, с любовью к коду: FENST4R ♡"
+          message: "Капча пройдена недавно, подтверждение не требуется."
         })
       };
     }
