@@ -31,7 +31,7 @@ exports.handler = async (event) => {
 
   try {
     const body = JSON.parse(event.body);
-    const { action, username, password, token, chatId, message, chatName, contactUsername } = body;
+    const { action, username, password, token, chatId, message, chatName, contactUsername, name  } = body;
 
     // Для всех действий, кроме регистрации и логина, нужен токен
     if (action !== 'register' && action !== 'login') {
