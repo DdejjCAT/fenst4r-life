@@ -232,11 +232,11 @@ GET ${baseUrl}/api/captcha
   }
   
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
-    id = pathname.split("/").pop();
-    data = store[id];
-    if (!data) return { statusCode: 404, body: "Not found" };
-
-// 🧠 Автоматическое прохождение (только 1 раз)
+    const id = pathname.split("/").pop();
+    const entry = store[id];
+    if (!entry) return { statusCode: 404, body: "Not found" };
+  
+    // 🧠 Автоматическое прохождение (только 1 раз)
     if (entry.status === "pending") {
       const correctOption = entry.options.find(opt => {
         const hash = crypto.createHash("sha1").update(opt.toLowerCase()).digest("hex");
@@ -253,16 +253,15 @@ GET ${baseUrl}/api/captcha
             body: JSON.stringify({ id, success: true })
           }).catch(() => {});
         }
+  
+        // 💡 Можно редиректить, если хочешь, вместо HTML
+        return {
+          statusCode: 200,
+          headers: { "Content-Type": "text/html" },
+          body: `<html><body><h1>✅ Капча пройдена автоматически</h1></body></html>`
+        };
       }
     }
-  
-    // 🖼 Вернуть HTML или редирект, если нужно
-    return {
-      statusCode: 200,
-      headers: { "Content-Type": "text/html" },
-      body: `<html><body><h1>✅ Капча пройдена автоматически</h1></body></html>`
-    };
-  }
   
     html = `
 <!DOCTYPE html>
