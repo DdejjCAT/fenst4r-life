@@ -112,6 +112,7 @@ GET ${baseUrl}/api/captcha
   </code></pre>
 
   <h2>3. Внешний вид виджета</h2>
+  <button id="reload-captcha" style="margin-top: 10px;">Загрузить новую капчу</button>
   <div id="captcha-container"></div>
   <script>
     const baseUrl = window.location.origin;
@@ -122,6 +123,9 @@ GET ${baseUrl}/api/captcha
     const widget = new Fenst4rCaptcha(container, function(captchaId) {
       alert("Капча пройдена! ID: " + captchaId);
     });
+  
+    const reloadBtn = document.getElementById("reload-captcha");
+    reloadBtn.addEventListener("click", () => widget.reloadCaptcha());
   </script>
 
   <hr>
@@ -169,9 +173,17 @@ GET ${baseUrl}/api/captcha
       this.btn.textContent = "Проверить";
       this.status = createElem("div", {style:"margin-top:8px;min-height:24px;"}, this.container);
       this.btn.addEventListener("click", () => this.checkAnswer());
+
+      // Кнопка для загрузки новой капчи (показывается только на demo)
+      this.reloadBtn = createElem("button", {style: "margin-left:10px; display:none;"}, this.container);
+      this.reloadBtn.textContent = "Загрузить новую капчу";
+      this.reloadBtn.addEventListener("click", () => this.reloadCaptcha());
     }
     async loadCaptcha() {
       this.status.textContent = "Загрузка капчи...";
+      this.select.disabled = false;
+      this.btn.disabled = false;
+      this.reloadBtn.style.display = "none";
       try {
         let res = await fetch(baseUrl + "/api/captcha?link=false");
         if (!res.ok) throw new Error("Ошибка загрузки");
@@ -188,11 +200,15 @@ GET ${baseUrl}/api/captcha
         this.status.textContent = "";
       } catch(e) {
         this.status.textContent = "Ошибка: " + e.message;
+        this.select.disabled = true;
+        this.btn.disabled = true;
       }
     }
     async checkAnswer() {
       if (!this.state) return;
       this.status.textContent = "Проверка...";
+      this.select.disabled = true;
+      this.btn.disabled = true;
       try {
         let res = await fetch(baseUrl + "/api/captcha", {
           method: "POST",
@@ -211,19 +227,29 @@ GET ${baseUrl}/api/captcha
             this.status.innerHTML = "<span style='color:lime'>✅ Ответ верный!</span>";
             if (typeof this.onSuccess === "function") this.onSuccess(this.state.id);
           } else {
-            this.status.innerHTML = "<span style='color:red'>❌ Ответ неверный.</span>";
+            this.status.innerHTML = "<span style='color:red'>❌ Ответ неверный. Капча заблокирована.</span>";
+            // Блокируем ввод и показываем кнопку "Загрузить новую капчу"
+            this.reloadBtn.style.display = "inline-block";
           }
         } else {
           this.status.innerHTML = "<span style='color:orange'>Ошибка: " + (json.reason||"unknown") + "</span>";
+          this.select.disabled = false;
+          this.btn.disabled = false;
         }
       } catch(e) {
         this.status.textContent = "Ошибка сети: " + e.message;
+        this.select.disabled = false;
+        this.btn.disabled = false;
       }
+    }
+    reloadCaptcha() {
+      this.loadCaptcha();
     }
   }
 
   window.Fenst4rCaptcha = Fenst4rCaptcha;
 })();
+
     `;
 
     return {
