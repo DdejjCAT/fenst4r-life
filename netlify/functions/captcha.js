@@ -113,7 +113,9 @@ GET ${baseUrl}/api/captcha
 
   <h2>3. Внешний вид виджета</h2>
   <div id="captcha-container"></div>
-
+  <script>
+    const baseUrl = window.location.origin;
+  </script>
   <script src="${baseUrl}/api/captcha/widget"></script>
   <script>
     const container = document.getElementById("captcha-container");
