@@ -27,6 +27,7 @@ exports.handler = async function(event) {
     return lines;
   }
 
+
   // --------------- Отдача страницы с инструкцией и примером ---------------
   if (method === "GET" && pathname === "/api/captcha/demo") {
     const origin = event.headers?.origin || `https://${event.headers.host || "fenst4r.life"}`;
@@ -92,17 +93,6 @@ GET ${baseUrl}/api/captcha
   "correct": true
 }
   </pre>
-
-  <h3>Параметр <code>link</code></h3>
-  <p>Если добавить параметр <code>?link=true</code> к запросу, в ответе будет поле <code>link</code> — ссылка для прохождения капчи с интерактивным подтверждением.</p>
-
-  <h3>Параметр <code>autocheck</code></h3>
-  <p>По умолчанию, если ваш IP недавно успешно прошёл капчу (в течение 10 минут), сервер автоматически пропускает повторное подтверждение — возвращая JSON с <code>autopassed: true</code>.</p>
-  <p>Если хотите отключить автоподтверждение и всегда получать новую капчу, добавьте <code>?autocheck=false</code> к запросу, например:</p>
-  <pre>GET ${baseUrl}/api/captcha?autocheck=false</pre>
-  <p>Параметры можно комбинировать, например:</p>
-  <pre>GET ${baseUrl}/api/captcha?link=true&amp;autocheck=false</pre>
-  <p>— получите ссылку на капчу, но без автоподтверждения.</p>
 
   <h2>2. Виджет капчи для быстрого встраивания</h2>
   <p>Подключите скрипт виджета и создайте контейнер, затем инициализируйте виджет:</p>
@@ -240,23 +230,22 @@ GET ${baseUrl}/api/captcha
       body: js.trim()
     };
   }
-
-  // Ссылка с автопрохождением /api/captcha/link/:id
+  
   if (method === "GET" && pathname.startsWith("/api/captcha/link/")) {
     const id = pathname.split("/").pop();
     const entry = store[id];
     if (!entry) return { statusCode: 404, body: "Not found" };
-
+  
     // 🧠 Автоматическое прохождение (только 1 раз)
     if (entry.status === "pending") {
       const correctOption = entry.options.find(opt => {
         const hash = crypto.createHash("sha1").update(opt.toLowerCase()).digest("hex");
         return hash === entry.correct_hash;
       });
-
+  
       if (correctOption) {
         entry.status = "success";
-
+  
         if (entry.callback) {
           fetch(entry.callback, {
             method: "POST",
@@ -264,63 +253,16 @@ GET ${baseUrl}/api/captcha
             body: JSON.stringify({ id, success: true })
           }).catch(() => {});
         }
-
-        if (data.status === "success") {
-          return html(`
-            <h1>✅ Капча уже была пройдена успешно</h1>
-          `);
-        }
-        if (data.status === "failed") {
-          return html(`
-            <h1>❌ Капча уже была пройдена неуспешно</h1>
-          `);
-        }
+  
+        // 💡 Можно редиректить, если хочешь, вместо HTML
         return {
           statusCode: 200,
           headers: { "Content-Type": "text/html; charset=utf-8" },
-          body: `<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Капча пройдена</title>
-<style>
-  body {
-    margin: 0;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f0f4f8;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    color: #2a9d8f;
-    text-align: center;
-  }
-  h1 {
-    font-weight: 600;
-    font-size: 1.8rem;
-  }
-  span {
-    display: block;
-    margin-top: 0.5rem;
-    font-weight: 400;
-    font-size: 1rem;
-    color: #264653;
-  }
-</style>
-</head>
-<body>
-  <div>
-    <h1>✅ Капча пройдена автоматически</h1>
-    <span>С любовью к коду: <strong>FENST4R ♡</strong></span>
-  </div>
-</body>
-</html>`
+          body: `<html><body><h1>✅ Капча пройдена автоматически, с любовью к коду: FENST4R ♡</h1></body></html>`
         };
       }
     }
-
-    // Если не автопрошло, показываем страницу для ручного выбора
+  
     html = `
 <!DOCTYPE html>
 <html lang="ru">
@@ -338,15 +280,15 @@ GET ${baseUrl}/api/captcha
   img {
     max-width: 90%;
     height: auto;
-    display: block;
-    margin: 0 auto 20px;
-    float: none;
+    display: block;       /* блок, чтобы занять всю строку */
+    margin: 0 auto 20px;  /* центрировать и отступ снизу */
+    float: none;          /* убрать float */
   }
   select, button {
     font-size: 16px;
     padding: 8px 12px;
-    margin: 8px auto;
-    display: block;
+    margin: 8px auto;     /* центрирование по горизонтали */
+    display: block;       /* чтобы занимали строку */
     min-width: 150px;
   }
   #status {
@@ -358,7 +300,7 @@ GET ${baseUrl}/api/captcha
 <body>
   <h1>🧠 Подтверждение CAPTCHA</h1>
   <img src="/api/captcha/image/${id}/question.png" alt="Вопрос" /><br/>
-  <select id="answer">${entry.options.map(opt => `<option>${opt}</option>`).join("")}</select><br>
+  <select id="answer">${data.options.map(opt => `<option>${opt}</option>`).join("")}</select><br>
   <button onclick="submitCaptcha()">Подтвердить</button>
   <div id="status"></div>
 
@@ -369,9 +311,9 @@ GET ${baseUrl}/api/captcha
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: "${id}",
-          token: "${entry.token}",
-          timestamp: ${entry.timestamp},
-          correct_hash: "${entry.correct_hash}",
+          token: "${data.token}",
+          timestamp: ${data.timestamp},
+          correct_hash: "${data.correct_hash}",
           answer: document.getElementById("answer").value
         })
       });
@@ -423,11 +365,11 @@ GET ${baseUrl}/api/captcha
       }[c]))
     );
 
-    const textLinesSvg = encodedLines.map((line, i) =>
-      `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none" text-anchor="start">${line}</text>`
-    ).join("\n");
+  const textLinesSvg = encodedLines.map((line, i) =>
+    `<text x="20" y="${40 + i * lineHeight}" font-family="Courier New, monospace" font-size="${fontSize}" fill="#fff" filter="url(#glitch)" user-select="none" text-anchor="start">${line}</text>`
+  ).join("\n");
 
-    const watermark = `
+  const watermark = `
   <text
     x="790" y="${svgHeight - 10}"
     font-family="Arial, sans-serif"
@@ -441,18 +383,18 @@ GET ${baseUrl}/api/captcha
   </text>
   `;
   
-    const svg = `
+  const svg = `
   <svg xmlns="http://www.w3.org/2000/svg" width="800" height="${svgHeight}" viewBox="0 0 800 ${svgHeight}">
     <defs>
       <filter id="glitch" x="0" y="0" width="100%" height="100%">
         <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise"/>
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
     </defs>
-    <rect width="800" height="${svgHeight}" fill="#111" />
+    <rect width="100%" height="100%" fill="#111"/>
     ${textLinesSvg}
     ${watermark}
-  </svg>`;
+  </svg>`.trim();
 
     return {
       statusCode: 200,
@@ -461,137 +403,142 @@ GET ${baseUrl}/api/captcha
     };
   }
 
-  if (method === "GET" && pathname === "/api/captcha") {
-    // Параметры запроса
-    const autocheckEnabled = params.get("autocheck") !== "false"; // true по умолчанию
-    const linkMode = params.get("link") === "true";
-
-    const ip = event.headers["x-forwarded-for"]?.split(",")[0].trim()
-      || event.requestContext?.identity?.sourceIp
-      || "unknown";
-
+  if (method === "GET") {
+    const topic = params.get("topic") || null;
+    const callback = params.get("callback") || null;
+    const useLink = params.get("link") === "true";
+    const useClassic = params.get("mode") === "classic";
+    const ip = event.headers['x-forwarded-for']?.split(',')[0].trim() || event.requestContext?.identity?.sourceIp || "unknown";
+    
     // Проверяем автоподтверждение
-    if (autocheckEnabled) {
-      const lastSuccessTime = lastSuccessByIp[ip];
-      if (lastSuccessTime && (Date.now() - lastSuccessTime) < AUTOCHECK_INTERVAL) {
-        return {
-          statusCode: 200,
-          body: JSON.stringify({
-            autopassed: true,
-            message: "Капча пройдена недавно, подтверждение не требуется."
-          })
-        };
+    const lastSuccessTime = lastSuccessByIp[ip];
+    if (lastSuccessTime && (Date.now() - lastSuccessTime) < AUTOCHECK_INTERVAL) {
+      // Возвращаем заглушку, что капча уже пройдена
+      return {
+        statusCode: 200,
+        body: JSON.stringify({
+          autopassed: true,
+          message: "Капча пройдена недавно, подтверждение не требуется."
+        })
+      };
+    }
+    
+    let replyObj;
+    if (useClassic) {
+      replyObj = {
+        question: "Сколько будет 2 + 3?",
+        options: ["4", "5", "6"],
+        correct: "5"
+      };
+    } else {
+      const prompt = `
+Ты — генератор капч. Придумай вопрос на тему ${topic || "лёгкую"}, который сложно понять ИИ, но просто человеку. Ни в коем случае не используй капчи с фото.
+Формат строго JSON:
+{
+  "question": "текст вопроса",
+  "options": ["вариант 1", "вариант 2", "вариант 3", "вариант 4"],
+  "correct": "правильный вариант"
+}
+`.trim();
+
+      const res = await fetch("https://fenst4r.life/api/ai_v3", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile: "custom",
+          message: prompt,
+          need_search: false,
+          flags: { raw: true, clean: true, string: false }
+        })
+      });
+      const json = await res.json();
+      try {
+        replyObj = JSON.parse(json.reply);
+      } catch {
+        return { statusCode: 500, body: JSON.stringify({ error: "AI parse fail", raw: json.reply }) };
       }
     }
 
-    // Генерируем капчу
-    const questions = [
-      "Сколько будет два плюс два?",
-      "Выберите синий цвет",
-      "Какое слово начинается с буквы 'К'?",
-      "Что тяжелее: килограмм пуха или килограмм железа?",
-      "Выберите правильный вариант ответа"
-    ];
-
-    const opts = ["синий", "красный", "зелёный", "жёлтый"];
-    const question = questions[Math.floor(Math.random() * questions.length)];
-    const options = opts.sort(() => Math.random() - 0.5).slice(0, 4);
-
-    const correctOption = options[0];
-    const correctHash = crypto.createHash("sha1").update(correctOption.toLowerCase()).digest("hex");
-    const timestamp = Date.now();
     const id = crypto.randomUUID();
-    const token = crypto.createHmac("sha256", secret).update(id + timestamp).digest("hex");
+    const timestamp = Date.now();
+    const token = crypto.createHmac("sha256", secret).update(id + "." + timestamp).digest("hex");
+    const correct_hash = crypto.createHash("sha1").update(replyObj.correct.toLowerCase()).digest("hex");
 
-    // Запоминаем капчу в памяти
     store[id] = {
       id,
-      token,
+      question: replyObj.question,
+      options: replyObj.options,
+      correct_hash,
       timestamp,
-      question,
-      options,
-      correct_hash: correctHash,
-      status: "pending",
-      callback: null
-    };
-
-    let response = {
-      id,
       token,
-      timestamp,
-      question,
-      options,
-      correct_hash: correctHash,
-      link: null,
-      image_question: `${baseUrl}/api/captcha/image/${id}/question.png`
+      callback,
+      status: "pending"
     };
 
-    if (linkMode) {
-      response.link = `${baseUrl}/api/captcha/link/${id}`;
-    }
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify(response)
-    };
-  }
-
-  if (method === "POST" && pathname === "/api/captcha") {
-    let data;
-    try {
-      data = JSON.parse(event.body);
-    } catch (e) {
-      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "invalid json" }) };
-    }
-
-    const entry = store[data.id];
-    if (!entry) {
-      return { statusCode: 404, body: JSON.stringify({ success: false, reason: "captcha not found" }) };
-    }
-
-    // Проверяем token, timestamp и correct_hash
-    if (data.token !== entry.token
-      || data.timestamp !== entry.timestamp
-      || data.correct_hash !== entry.correct_hash) {
-      return { statusCode: 403, body: JSON.stringify({ success: false, reason: "invalid token or timestamp or hash" }) };
-    }
-
-    // Проверяем ответ
-    const answerLower = (data.answer || "").toLowerCase();
-    const correctAnswer = entry.options.find(opt => {
-      return crypto.createHash("sha1").update(opt.toLowerCase()).digest("hex") === entry.correct_hash;
-    });
-
-    const correct = answerLower === (correctAnswer || "").toLowerCase();
-
-    if (correct) {
-      entry.status = "success";
-      // Запоминаем успешный ip для автоподтверждения
-      const ip = event.headers["x-forwarded-for"]?.split(",")[0].trim()
-        || event.requestContext?.identity?.sourceIp
-        || "unknown";
-      lastSuccessByIp[ip] = Date.now();
-
-      if (entry.callback) {
-        fetch(entry.callback, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: entry.id, success: true })
-        }).catch(() => {});
-      }
-    } else {
-      entry.status = "failed";
-    }
+    const origin = event.headers?.origin || `https://${event.headers.host || "fenst4r.life"}`;
+    const baseUrl = origin.endsWith("/") ? origin.slice(0, -1) : origin;
 
     return {
       statusCode: 200,
       body: JSON.stringify({
-        success: true,
-        correct
+        id,
+        timestamp,
+        token,
+        question: replyObj.question,
+        options: replyObj.options,
+        correct_hash,
+        link: useLink ? `${baseUrl}/api/captcha/link/${id}` : null,
+        image_question: `${baseUrl}/api/captcha/image/${id}/question.png`
       })
     };
   }
 
-  // По умолчанию 404
+  if (method === "POST") {
+    let body;
+    try {
+      body = JSON.parse(event.body);
+    } catch {
+      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "bad JSON" }) };
+    }
+
+    const { id, token, timestamp, correct_hash, answer } = body;
+    if (!id || !token || !timestamp || !correct_hash || !answer) {
+      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "missing fields" }) };
+    }
+
+    const validToken = crypto.createHmac("sha256", secret).update(id + "." + timestamp).digest("hex");
+    if (token !== validToken) {
+      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "invalid token" }) };
+    }
+    if (Date.now() - parseInt(timestamp) > 120000) {
+      return { statusCode: 400, body: JSON.stringify({ success: false, reason: "expired" }) };
+    }
+
+    const hash = crypto.createHash("sha1").update(answer.toLowerCase()).digest("hex");
+    const correct = hash === correct_hash;
+    
+    if (correct) {
+      // Если капча пройдена успешно, сохраняем время для IP
+      const ip = event.headers['x-forwarded-for']?.split(',')[0].trim() || event.requestContext?.identity?.sourceIp || "unknown";
+      lastSuccessByIp[ip] = Date.now();
+    }
+    
+    if (store[id]) {
+      store[id].status = correct ? "success" : "fail";
+      if (store[id].callback) {
+        fetch(store[id].callback, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, success: correct })
+        }).catch(() => {});
+      }
+    }
+
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ success: true, correct })
+    };
+  }
+
   return { statusCode: 404, body: "Not found" };
 };
