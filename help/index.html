@@ -94,7 +94,8 @@
   var API_BASE = 'https://fenst4r.life/.netlify/functions/chat';
   var PASSWORD = '';
   var chats = [];
-  var allMessages = {}; // сообщения для всех чатов
+  var allMessages = {}; // по чатам
+  var combinedMessages = []; // все сообщения вместе
 
   function show(id) {
     document.getElementById('login').style.display = id === 'login' ? 'block' : 'none';
@@ -155,31 +156,47 @@
           sel.appendChild(opt);
         }
         allMessages = {};
+        combinedMessages = [];
         loadAllMessages();
       }
     });
   }
 
-  // Загружает сообщения для всех чатов и обновляет отображение выбранного
   function loadAllMessages() {
     if(chats.length === 0) return;
+    var loadedCount = 0;
+    var tempAllMessages = {};
     chats.forEach(function(chat){
       ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(chat.name) + '&password=' + encodeURIComponent(PASSWORD), null, function(err, res){
+        loadedCount++;
         if(!err && Array.isArray(res)) {
-          var prev = JSON.stringify(allMessages[chat.name] || []);
-          var curr = JSON.stringify(res);
-          if(prev !== curr) {
-            allMessages[chat.name] = res;
-            if(document.getElementById('chatSelect').value === chat.name) {
-              renderMessages(res);
-            }
+          tempAllMessages[chat.name] = res;
+        }
+        if(loadedCount === chats.length) {
+          // Все сообщения загружены — сохраняем
+          allMessages = tempAllMessages;
+          // Формируем общий список сообщений с добавлением тега чата
+          combinedMessages = [];
+          for(var cName in allMessages) {
+            allMessages[cName].forEach(function(m){
+              combinedMessages.push({
+                chatName: cName,
+                from: m.from,
+                text: m.text,
+                color: m.color
+              });
+            });
           }
+          // Сортируем общий массив сообщений по времени, если есть timestamp (если нет — можно оставить так)
+          // Если у сообщений нет времени — оставляем порядок
+          // Рендерим объединённые сообщения
+          renderCombinedMessages(combinedMessages);
         }
       });
     });
   }
 
-  function renderMessages(messages) {
+  function renderCombinedMessages(messages) {
     var box = document.getElementById('messages');
     box.innerHTML = '';
     for(var i=0; i<messages.length; i++) {
@@ -189,20 +206,11 @@
       if(m.color === 'red') div.className += ' status-red';
       else if(m.color === 'orange') div.className += ' status-orange';
       else if(m.color === 'green') div.className += ' status-green';
-      div.textContent = m.from + ': ' + m.text;
+      div.textContent = '[' + m.chatName + '] ' + m.from + ': ' + m.text;
       box.appendChild(div);
     }
     box.scrollTop = box.scrollHeight;
   }
-
-  document.getElementById('chatSelect').addEventListener('change', function(){
-    var selected = this.value;
-    if(allMessages[selected]) {
-      renderMessages(allMessages[selected]);
-    } else {
-      document.getElementById('messages').innerHTML = '';
-    }
-  });
 
   function sendMessage() {
     var text = document.getElementById('msgInput').value.trim();
