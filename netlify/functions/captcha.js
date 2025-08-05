@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const fetch = require("node-fetch");
-
+const AUTOCHECK_INTERVAL = 10 * 60 * 1000; // 10 минут
+const lastSuccessByIp = {};
 const store = {};
 
 exports.handler = async function(event) {
@@ -380,7 +381,21 @@ GET ${baseUrl}/api/captcha
     const callback = params.get("callback") || null;
     const useLink = params.get("link") === "true";
     const useClassic = params.get("mode") === "classic";
-
+    const ip = event.headers['x-forwarded-for']?.split(',')[0].trim() || event.requestContext?.identity?.sourceIp || "unknown";
+    
+    // Проверяем автоподтверждение
+    const lastSuccessTime = lastSuccessByIp[ip];
+    if (lastSuccessTime && (Date.now() - lastSuccessTime) < AUTOCHECK_INTERVAL) {
+      // Возвращаем заглушку, что капча уже пройдена
+      return {
+        statusCode: 200,
+        body: JSON.stringify({
+          autopassed: true,
+          message: "Капча пройдена недавно, подтверждение не требуется"
+        })
+      };
+    }
+    
     let replyObj;
     if (useClassic) {
       replyObj = {
@@ -474,7 +489,13 @@ GET ${baseUrl}/api/captcha
 
     const hash = crypto.createHash("sha1").update(answer.toLowerCase()).digest("hex");
     const correct = hash === correct_hash;
-
+    
+    if (correct) {
+      // Если капча пройдена успешно, сохраняем время для IP
+      const ip = event.headers['x-forwarded-for']?.split(',')[0].trim() || event.requestContext?.identity?.sourceIp || "unknown";
+      lastSuccessByIp[ip] = Date.now();
+    }
+    
     if (store[id]) {
       store[id].status = correct ? "success" : "fail";
       if (store[id].callback) {
