@@ -69,79 +69,103 @@
     document.getElementById('main').style.display = (id==='main'?'block':'none');
   }
 
-  function checkPassword(){
-    var p = document.getElementById('password').value;
-    if(!p){ alert('Введите пароль'); return; }
+  // Универсальная функция AJAX-запроса
+  function ajaxRequest(method, url, data, callback) {
     var xhr = new XMLHttpRequest();
-    xhr.open('POST', API_BASE+'/checkPassword', true);
-    xhr.setRequestHeader('Content-Type','application/json');
-    xhr.onreadystatechange = function(){
-      if(xhr.readyState===4){
-        if(xhr.status===200){
-          try{
-            var res=JSON.parse(xhr.responseText);
-            if(res.ok){
-              show('main');
-              loadMessages();
-            } else alert('Неверный пароль!');
-          }catch(e){ alert('Ошибка сервера'); }
-        }else alert('Ошибка сети');
-      }
-    };
-    xhr.send(JSON.stringify({password:p}));
-  }
-
-  function loadMessages(){
-    var chat=document.getElementById('chatSelect').value;
-    var xhr=new XMLHttpRequest();
-    var status=document.getElementById('status');
-    status.textContent = 'Загрузка...';
-    xhr.open('GET', API_BASE+'/chat/'+chat+'.json', true);
-    xhr.onreadystatechange=function(){
-      if(xhr.readyState===4){
-        if(xhr.status===200){
-          try{
-            var data=JSON.parse(xhr.responseText);
-            var box=document.getElementById('messages');
-            box.innerHTML='';
-            for(var i=0;i<data.length;i++){
-              var m=data[i];
-              var div=document.createElement('div');
-              div.className='msg';
-              div.textContent = m.from + ': ' + m.text;
-              box.appendChild(div);
-            }
-            box.scrollTop=box.scrollHeight;
-            status.textContent = '';
-          }catch(e){
-            status.textContent = 'Ошибка разбора данных';
-            console.log('JSON parse error', e);
+    xhr.open(method, url, true);
+    if(method === 'POST') {
+      xhr.setRequestHeader('Content-Type', 'application/json');
+    }
+    xhr.onreadystatechange = function() {
+      if(xhr.readyState === 4) {
+        if(xhr.status >= 200 && xhr.status < 300) {
+          try {
+            var json = JSON.parse(xhr.responseText);
+            callback(null, json);
+          } catch(e) {
+            callback(new Error('Ошибка разбора JSON'));
           }
+        } else if(xhr.status === 404) {
+          callback(new Error('Ресурс не найден (404)'));
+        } else if(xhr.status === 502) {
+          callback(new Error('Ошибка сервера (502)'));
         } else {
-          status.textContent = 'Ошибка загрузки сообщений';
-          console.log('HTTP error', xhr.status);
+          callback(new Error('HTTP ошибка ' + xhr.status));
         }
       }
     };
-    xhr.send();
+    xhr.onerror = function() {
+      callback(new Error('Ошибка сети'));
+    };
+    if(method === 'POST' && data) {
+      xhr.send(JSON.stringify(data));
+    } else {
+      xhr.send();
+    }
   }
 
-  function sendMessage(){
-    var text=document.getElementById('msgInput').value.trim();
-    if(!text) return alert('Введите сообщение');
-    var tag=document.getElementById('chatSelect').value;
-    var xhr=new XMLHttpRequest();
-    xhr.open('POST', API_BASE+'/sendMessage', true);
-    xhr.setRequestHeader('Content-Type','application/json');
-    xhr.onreadystatechange=function(){
-      if(xhr.readyState===4){
-        if(xhr.status===200){
-          document.getElementById('msgInput').value='';
-          loadMessages();
-        } else alert('Ошибка отправки');
+  function checkPassword() {
+    var p = document.getElementById('password').value;
+    if(!p) { alert('Введите пароль'); return; }
+    ajaxRequest('POST', API_BASE+'/checkPassword', {password:p}, function(err, res) {
+      if(err) {
+        alert('Ошибка: ' + err.message);
+      } else if(res.ok) {
+        show('main');
+        loadMessages();
+      } else {
+        alert('Неверный пароль');
       }
-    };
-    xhr.send(JSON.stringify({tag:tag,message:text}));
+    });
+  }
+
+  function loadMessages() {
+    var chat = document.getElementById('chatSelect').value;
+    var status = document.getElementById('status');
+    var box = document.getElementById('messages');
+    status.textContent = 'Загрузка...';
+    box.innerHTML = '';
+
+    ajaxRequest('GET', API_BASE+'/chat/'+chat+'.json', null, function(err, data){
+      if(err) {
+        status.textContent = err.message;
+        box.innerHTML = err.message;
+      } else {
+        status.textContent = '';
+        if(Array.isArray(data) && data.length) {
+          data.forEach(function(m){
+            var div = document.createElement('div');
+            div.className = 'msg';
+            div.textContent = m.from + ': ' + m.text;
+            box.appendChild(div);
+          });
+          box.scrollTop = box.scrollHeight;
+        } else {
+          box.innerHTML = 'Сообщений нет.';
+        }
+      }
+    });
+  }
+
+  function sendMessage() {
+    var text = document.getElementById('msgInput').value.trim();
+    var status = document.getElementById('status');
+    if(!text) {
+      alert('Введите сообщение');
+      return;
+    }
+    var tag = document.getElementById('chatSelect').value;
+    status.textContent = 'Отправка...';
+
+    ajaxRequest('POST', API_BASE+'/sendMessage', {tag: tag, message: text}, function(err, res) {
+      if(err) {
+        status.textContent = 'Ошибка отправки: ' + err.message;
+      } else {
+        document.getElementById('msgInput').value = '';
+        status.textContent = 'Сообщение отправлено';
+        loadMessages();
+      }
+    });
   }
 
   show('login');
