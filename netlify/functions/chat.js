@@ -1,48 +1,42 @@
-import { Client } from 'pg';
 import fetch from 'node-fetch';
 
-const PASSWORD = 'asdik10a022'; // Ваш пароль из кода
-const TELEGRAM_TOKEN = "8247896267:AAFUuv2xAbmfDlgusWMsc99_74WHpEzB-VE";
+const PASSWORD = 'asdik10a022';
+const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
-async function queryDB(query, params = []) {
-  const client = new Client({
-    connectionString: process.env.NEON_CONNECTION,
-    ssl: { rejectUnauthorized: false },
-  });
-
-  await client.connect();
-
-  try {
-    const res = await client.query(query, params);
-    return res;
-  } finally {
-    await client.end();
+let chats = {
+  swlgteam: {
+    telegram_chat_id: -1001234567890,
+    messages: []
+  },
+  error_kill: {
+    telegram_chat_id: -1009876543210,
+    messages: []
+  },
+  ZeroPoint: {
+    telegram_chat_id: -1001122334455,
+    messages: []
   }
-}
+};
 
 async function sendTelegramMessage(chatId, text) {
+  if (!TELEGRAM_TOKEN) throw new Error('Telegram token not set');
   const res = await fetch(`${TELEGRAM_API}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: text,
-    }),
+    body: JSON.stringify({ chat_id: chatId, text }),
   });
-
   if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Telegram API error: ${res.status} - ${errorText}`);
+    const error = await res.text();
+    throw new Error(`Telegram API error: ${res.status} - ${error}`);
   }
-
   return res.json();
 }
 
 export const handler = async (event) => {
   const headers = {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*', // Если нужен CORS
+    'Access-Control-Allow-Origin': '*',
   };
 
   const query = event.queryStringParameters || {};
@@ -61,88 +55,48 @@ export const handler = async (event) => {
     }
   }
 
+  // Проверка пароля
   if (action === 'checkPassword' && event.httpMethod === 'POST') {
     if (typeof body.password !== 'string') {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Password required' }),
-      };
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Password required' }) };
     }
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ ok: body.password === PASSWORD }),
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: body.password === PASSWORD }) };
   }
 
+  // Список чатов
   if (action === 'list' && event.httpMethod === 'GET') {
-    try {
-      const res = await queryDB('SELECT name FROM chats ORDER BY id');
-      const chats = res.rows.map((r) => r.name);
-      return { statusCode: 200, headers, body: JSON.stringify(chats) };
-    } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: e.message }) };
-    }
+    return { statusCode: 200, headers, body: JSON.stringify(Object.keys(chats)) };
   }
 
+  // Загрузка сообщений чата
   if (action === 'load' && event.httpMethod === 'GET') {
     const tag = query.tag;
-    if (!tag) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag required' }) };
+    if (!tag || !chats[tag]) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag invalid or missing' }) };
     }
-
-    try {
-      const chatRes = await queryDB('SELECT id FROM chats WHERE name = $1', [tag]);
-      if (chatRes.rowCount === 0) {
-        return { statusCode: 404, headers, body: JSON.stringify({ ok: false, message: 'Chat not found' }) };
-      }
-      const chatId = chatRes.rows[0].id;
-
-      const msgRes = await queryDB(
-        'SELECT sender as from, message as text, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at ASC LIMIT 100',
-        [chatId]
-      );
-
-      return { statusCode: 200, headers, body: JSON.stringify(msgRes.rows) };
-    } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: e.message }) };
-    }
+    return { statusCode: 200, headers, body: JSON.stringify(chats[tag].messages) };
   }
 
+  // Отправка сообщения
   if (action === 'send' && event.httpMethod === 'POST') {
     const { tag, message } = body;
-    if (!tag || !message) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag and message required' }) };
+    if (!tag || !message || !chats[tag]) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag or message invalid/missing' }) };
     }
 
-    try {
-      const chatRes = await queryDB('SELECT id, telegram_chat_id FROM chats WHERE name = $1', [tag]);
-      if (chatRes.rowCount === 0) {
-        return { statusCode: 404, headers, body: JSON.stringify({ ok: false, message: 'Chat not found' }) };
+    const msgObj = { from: 'User', text: message, created_at: new Date().toISOString() };
+    chats[tag].messages.push(msgObj);
+
+    // Отправить в Telegram
+    if (chats[tag].telegram_chat_id && TELEGRAM_TOKEN) {
+      try {
+        await sendTelegramMessage(chats[tag].telegram_chat_id, message);
+      } catch (e) {
+        console.error('Telegram send error:', e.message);
       }
-      const chatId = chatRes.rows[0].id;
-      const telegramChatId = chatRes.rows[0].telegram_chat_id;
-
-      await queryDB('INSERT INTO messages (chat_id, sender, message) VALUES ($1, $2, $3)', [
-        chatId,
-        'User',
-        message,
-      ]);
-
-      if (telegramChatId && TELEGRAM_TOKEN) {
-        try {
-          await sendTelegramMessage(telegramChatId, message);
-        } catch (e) {
-          // Можно залогировать ошибку, но не прерывать основной процесс
-          console.error('Telegram send error:', e.message);
-        }
-      }
-
-      return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
-    } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: e.message }) };
     }
+
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
 
   return {
