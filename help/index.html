@@ -72,7 +72,7 @@
 </div>
 
 <div id="main">
-  <select id="chatSelect" onchange="loadMessages()"></select>
+  <select id="chatSelect"></select>
   <div id="messages"></div>
   <div id="status"></div>
   <textarea id="msgInput" placeholder="Ваше сообщение..."></textarea>
@@ -94,7 +94,7 @@
   var API_BASE = 'https://fenst4r.life/.netlify/functions/chat';
   var PASSWORD = '';
   var chats = [];
-  var lastMessages = [];
+  var allMessages = {}; // сообщения для всех чатов
 
   function show(id) {
     document.getElementById('login').style.display = id === 'login' ? 'block' : 'none';
@@ -130,7 +130,7 @@
       } else if(res.ok) {
         PASSWORD = p;
         loadChats();
-        setInterval(loadMessages, 3000);
+        setInterval(loadAllMessages, 3000);
         show('main');
         document.getElementById('loginStatus').textContent = '';
         document.getElementById('buttons').style.display = 'block';
@@ -154,35 +154,55 @@
           opt.textContent = chats[i].title;
           sel.appendChild(opt);
         }
-        loadMessages();
+        allMessages = {};
+        loadAllMessages();
       }
     });
   }
 
-  function loadMessages() {
-    var tag = document.getElementById('chatSelect').value;
+  // Загружает сообщения для всех чатов и обновляет отображение выбранного
+  function loadAllMessages() {
+    if(chats.length === 0) return;
+    chats.forEach(function(chat){
+      ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(chat.name) + '&password=' + encodeURIComponent(PASSWORD), null, function(err, res){
+        if(!err && Array.isArray(res)) {
+          var prev = JSON.stringify(allMessages[chat.name] || []);
+          var curr = JSON.stringify(res);
+          if(prev !== curr) {
+            allMessages[chat.name] = res;
+            if(document.getElementById('chatSelect').value === chat.name) {
+              renderMessages(res);
+            }
+          }
+        }
+      });
+    });
+  }
+
+  function renderMessages(messages) {
     var box = document.getElementById('messages');
-
-    ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(tag) + '&password=' + encodeURIComponent(PASSWORD), null, function(err, res){
-      if(err) return;
-
-      if(JSON.stringify(res) === JSON.stringify(lastMessages)) return;
-
-      for(var i = lastMessages.length; i < res.length; i++) {
-        var m = res[i];
-        var div = document.createElement('div');
-        div.className = 'msg';
-        if(m.color === 'red') div.className += ' status-red';
-        else if(m.color === 'orange') div.className += ' status-orange';
-        else if(m.color === 'green') div.className += ' status-green';
-        div.textContent = m.from + ': ' + m.text;
-        box.appendChild(div);
-      }
-
-      lastMessages = res;
-      box.scrollTop = box.scrollHeight;
-    });
+    box.innerHTML = '';
+    for(var i=0; i<messages.length; i++) {
+      var m = messages[i];
+      var div = document.createElement('div');
+      div.className = 'msg';
+      if(m.color === 'red') div.className += ' status-red';
+      else if(m.color === 'orange') div.className += ' status-orange';
+      else if(m.color === 'green') div.className += ' status-green';
+      div.textContent = m.from + ': ' + m.text;
+      box.appendChild(div);
+    }
+    box.scrollTop = box.scrollHeight;
   }
+
+  document.getElementById('chatSelect').addEventListener('change', function(){
+    var selected = this.value;
+    if(allMessages[selected]) {
+      renderMessages(allMessages[selected]);
+    } else {
+      document.getElementById('messages').innerHTML = '';
+    }
+  });
 
   function sendMessage() {
     var text = document.getElementById('msgInput').value.trim();
@@ -199,7 +219,7 @@
       } else {
         document.getElementById('msgInput').value = '';
         status.textContent = 'Отправлено';
-        loadMessages();
+        loadAllMessages();
       }
     });
   }
@@ -218,7 +238,7 @@
       } else {
         document.getElementById('msgInput').value = '';
         status.textContent = 'Отправлено всем';
-        loadMessages();
+        loadAllMessages();
       }
     });
   }
@@ -231,7 +251,7 @@
         status.textContent = 'Ошибка: ' + err;
       } else {
         status.textContent = 'Статус отправлен';
-        loadMessages();
+        loadAllMessages();
       }
     });
   }
