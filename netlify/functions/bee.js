@@ -6,7 +6,7 @@ const SECRET = process.env.JWT_SECRET || 'change_me_please';
 const CONNECTION_STRING = process.env.NEON_CONNECTION;
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*', // или укажи frontend URL
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
 };
@@ -29,8 +29,16 @@ function verifyToken(token) {
   }
 }
 
+async function respond(statusCode, body, client) {
+  if (client) await client.end();
+  return {
+    statusCode,
+    headers: CORS_HEADERS,
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  };
+}
+
 exports.handler = async function(event) {
-  // Ответ на preflight OPTIONS запрос
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
@@ -38,6 +46,7 @@ exports.handler = async function(event) {
       body: '',
     };
   }
+
   const client = await connect();
 
   if (event.httpMethod === 'POST') {
@@ -45,86 +54,70 @@ exports.handler = async function(event) {
     try {
       body = JSON.parse(event.body);
     } catch {
-      await client.end();
-      return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
+      return respond(400, { error: 'Invalid JSON' }, client);
     }
 
     switch(body.action) {
       case 'register': {
         const { nick, password, avatarBase64 } = body;
         if (!nick || !password) {
-          await client.end();
-          return { statusCode: 400, body: JSON.stringify({ error: 'Nick and password required' }) };
+          return respond(400, { error: 'Nick and password required' }, client);
         }
 
-        // Проверка никнейма
         const exists = await client.query('SELECT 1 FROM users WHERE nick = $1', [nick]);
         if (exists.rowCount > 0) {
-          await client.end();
-          return { statusCode: 409, body: JSON.stringify({ error: 'Nick already exists' }) };
+          return respond(409, { error: 'Nick already exists' }, client);
         }
 
         const hash = bcrypt.hashSync(password, 10);
-
         await client.query(
           'INSERT INTO users (nick, password_hash, avatar_base64) VALUES ($1, $2, $3)',
           [nick, hash, avatarBase64 || null]
         );
-        await client.end();
-        return { statusCode: 200, body: JSON.stringify({ success: true }) };
+        return respond(200, { success: true }, client);
       }
 
       case 'login': {
         const { nick, password } = body;
         if (!nick || !password) {
-          await client.end();
-          return { statusCode: 400, body: JSON.stringify({ error: 'Nick and password required' }) };
+          return respond(400, { error: 'Nick and password required' }, client);
         }
         const res = await client.query('SELECT id, nick, password_hash FROM users WHERE nick = $1', [nick]);
         if (res.rowCount === 0) {
-          await client.end();
-          return { statusCode: 401, body: JSON.stringify({ error: 'Invalid nick or password' }) };
+          return respond(401, { error: 'Invalid nick or password' }, client);
         }
         const user = res.rows[0];
         if (!bcrypt.compareSync(password, user.password_hash)) {
-          await client.end();
-          return { statusCode: 401, body: JSON.stringify({ error: 'Invalid nick or password' }) };
+          return respond(401, { error: 'Invalid nick or password' }, client);
         }
         const token = generateToken(user);
-        await client.end();
-        return { statusCode: 200, body: JSON.stringify({ token, nick: user.nick }) };
+        return respond(200, { token, nick: user.nick }, client);
       }
 
       case 'sendMessage': {
         const token = event.headers.authorization?.replace('Bearer ', '');
         const userData = verifyToken(token);
         if (!userData) {
-          await client.end();
-          return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
+          return respond(401, { error: 'Unauthorized' }, client);
         }
         const { channel, message } = body;
         if (!channel || !message) {
-          await client.end();
-          return { statusCode: 400, body: JSON.stringify({ error: 'Channel and message required' }) };
+          return respond(400, { error: 'Channel and message required' }, client);
         }
-        // Проверка канала
         const chRes = await client.query('SELECT 1 FROM channels WHERE id = $1', [channel]);
         if (chRes.rowCount === 0) {
-          await client.end();
-          return { statusCode: 400, body: JSON.stringify({ error: 'Invalid channel' }) };
+          return respond(400, { error: 'Invalid channel' }, client);
         }
 
         await client.query(
           'INSERT INTO messages (channel_id, user_id, message) VALUES ($1, $2, $3)',
           [channel, userData.id, message]
         );
-        await client.end();
-        return { statusCode: 200, body: JSON.stringify({ success: true }) };
+        return respond(200, { success: true }, client);
       }
 
       default:
-        await client.end();
-        return { statusCode: 400, body: JSON.stringify({ error: 'Unknown action' }) };
+        return respond(400, { error: 'Unknown action' }, client);
     }
   }
 
@@ -134,22 +127,19 @@ exports.handler = async function(event) {
     const token = event.headers.authorization?.replace('Bearer ', '');
     const userData = verifyToken(token);
     if (!userData) {
-      await client.end();
-      return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
+      return respond(401, { error: 'Unauthorized' }, client);
     }
 
     switch(action) {
       case 'channels': {
         const res = await client.query('SELECT id, name FROM channels ORDER BY id');
-        await client.end();
-        return { statusCode: 200, body: JSON.stringify(res.rows) };
+        return respond(200, res.rows, client);
       }
       case 'messages': {
         const channel = url.searchParams.get('channel') || 'general';
         const chRes = await client.query('SELECT 1 FROM channels WHERE id = $1', [channel]);
         if (chRes.rowCount === 0) {
-          await client.end();
-          return { statusCode: 400, body: JSON.stringify({ error: 'Invalid channel' }) };
+          return respond(400, { error: 'Invalid channel' }, client);
         }
         const res = await client.query(
           `SELECT m.id, m.message, m.timestamp, u.nick, u.avatar_base64
@@ -160,15 +150,12 @@ exports.handler = async function(event) {
            LIMIT 100`,
           [channel]
         );
-        await client.end();
-        return { statusCode: 200, body: JSON.stringify(res.rows) };
+        return respond(200, res.rows, client);
       }
       default:
-        await client.end();
-        return { statusCode: 400, body: JSON.stringify({ error: 'Unknown GET action' }) };
+        return respond(400, { error: 'Unknown GET action' }, client);
     }
   }
 
-  await client.end();
-  return { statusCode: 405, body: 'Method Not Allowed' };
+  return respond(405, 'Method Not Allowed', client);
 };
