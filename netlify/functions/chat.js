@@ -5,7 +5,7 @@ const PASSWORD = 'asdik10a022';
 const chats = [
   { id: 5199545588, name: 'swlgteam', title: 'SWLG' },
   { id: 7404596587, name: 'error_kill', title: 'EK' },
-  { id: 7809269779, name: 'ZeroPoint', title: 'ZPV' },
+  { id: 7809269779, name: 'ZeroPointV', title: 'ZPV' },
   { id: 5185202715, name: 'Seretere0566', title: 'SERE' },
   { id: 5217043881, name: 'Ralsei_siga', title: 'ZEPEN' },
 ];
