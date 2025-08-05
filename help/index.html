@@ -7,27 +7,19 @@
 <style>
   html, body {
     margin: 0;
-    padding: 0;
+    padding: 5px;
     font-family: Arial, sans-serif;
     font-size: 14px;
     background: #eee;
-    height: 100%;
-    box-sizing: border-box;
   }
-
-  #login, #main {
-    padding: 10px;
-    display: none;
-  }
-
+  #login, #main { display: none; }
   input, select, textarea, button {
     width: 100%;
     font-size: 14px;
-    padding: 6px 4px;
+    padding: 5px;
     margin: 4px 0;
     box-sizing: border-box;
   }
-
   #messages {
     background: #fff;
     height: 30vh;
@@ -37,79 +29,42 @@
     font-size: 13px;
     margin-bottom: 6px;
   }
-
   .msg {
     margin-bottom: 4px;
-    word-break: break-word;
+    word-wrap: break-word;
   }
-
-  .from {
-    font-weight: bold;
-  }
-
   .status-red { color: red; }
   .status-orange { color: orange; }
   .status-green { color: green; }
-
   #status {
     font-size: 12px;
     color: #555;
-    height: 18px;
+    height: 16px;
   }
-
-  button.small {
-    padding: 4px 0;
-    font-size: 13px;
-  }
-
   #buttons {
-    margin-top: 10px;
+    margin-top: 8px;
   }
-
-  #buttons div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 4px;
+  #buttons table {
+    width: 100%;
   }
-
+  #buttons td {
+    padding: 2px;
+  }
   #buttons button {
-    flex: 1 1 30%;
+    width: 100%;
     font-weight: bold;
     color: #fff;
     border: none;
-    cursor: pointer;
-    padding: 6px 0;
+    padding: 6px;
   }
-
-  #buttons button.red { background: #c00; }
-  #buttons button.orange { background: #e67e22; }
-  #buttons button.green { background: #27ae60; }
-
-  #buttons > button {
-    background: #007acc;
-    color: #fff;
-    font-weight: bold;
-    margin-top: 4px;
-    padding: 8px 0;
-  }
-
-  textarea#msgInput {
-    resize: vertical;
-    min-height: 60px;
-  }
-
-  @media (max-width: 400px) {
-    input, select, textarea, button {
-      font-size: 13px;
-      padding: 5px 3px;
-    }
-
-    #messages {
-      height: 25vh;
-    }
-  }
+  .red { background: #c00; }
+  .orange { background: #e67e22; }
+  .green { background: #27ae60; }
+  .blue { background: #007acc; }
 </style>
+</head>
+<body>
+
 <div id="login">
   <input type="password" id="password" placeholder="Пароль" autocomplete="off" />
   <button onclick="checkPassword()">Войти</button>
@@ -123,13 +78,15 @@
   <textarea id="msgInput" placeholder="Ваше сообщение..."></textarea>
   <button onclick="sendMessage()">Отправить сообщение</button>
 
-  <div id="buttons" style="display:none; margin-top:8px;">
-    <div>
-      <button class="red" onclick="sendStatus('bad')">Ужасное</button>
-      <button class="orange" onclick="sendStatus('normal')">Нормальное</button>
-      <button class="green" onclick="sendStatus('good')">Хорошее</button>
-    </div>
-    <button style="margin-top:4px; background:#007acc; color:#fff;" onclick="sendAll()">Отправить всем</button>
+  <div id="buttons" style="display:none;">
+    <table cellspacing="0" cellpadding="0">
+      <tr>
+        <td><button class="red" onclick="sendStatus('bad')">Ужасное</button></td>
+        <td><button class="orange" onclick="sendStatus('normal')">Нормальное</button></td>
+        <td><button class="green" onclick="sendStatus('good')">Хорошее</button></td>
+      </tr>
+    </table>
+    <button class="blue" onclick="sendAll()">Отправить всем</button>
   </div>
 </div>
 
@@ -137,6 +94,7 @@
   var API_BASE = 'https://fenst4r.life/.netlify/functions/chat';
   var PASSWORD = '';
   var chats = [];
+  var lastMessages = [];
 
   function show(id) {
     document.getElementById('login').style.display = id === 'login' ? 'block' : 'none';
@@ -172,7 +130,7 @@
       } else if(res.ok) {
         PASSWORD = p;
         loadChats();
-        setInterval(loadMessages, 3000); // обновляет каждые 3 секунды
+        setInterval(loadMessages, 3000);
         show('main');
         document.getElementById('loginStatus').textContent = '';
         document.getElementById('buttons').style.display = 'block';
@@ -183,7 +141,7 @@
   }
 
   function loadChats() {
-    ajax('GET', API_BASE + '?action=list&password=' + encodeURIComponent(PASSWORD), null, function(err,res){
+    ajax('GET', API_BASE + '?action=list&password=' + encodeURIComponent(PASSWORD), null, function(err, res){
       if(err) {
         alert('Ошибка загрузки чатов: ' + err);
       } else {
@@ -201,45 +159,31 @@
     });
   }
 
- let lastMessages = [];
-
   function loadMessages() {
-    const tag = document.getElementById('chatSelect').value;
-    const status = document.getElementById('status');
-    const box = document.getElementById('messages');
-  
-    status.textContent = 'Загрузка...';
-  
-    ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(tag) + '&password=' + encodeURIComponent(PASSWORD), null, function(err, res) {
-      if (err) {
-        status.textContent = 'Ошибка: ' + err;
-        return;
-      }
-  
-      status.textContent = '';
-  
-      // Ничего не изменилось — выходим
-      if (JSON.stringify(res) === JSON.stringify(lastMessages)) return;
-  
-      // Сохраняем новые сообщения
-      lastMessages = res;
-  
-      // Обновляем содержимое чата
-      for (let i = box.children.length; i < res.length; i++) {
-        const m = res[i];
-        const div = document.createElement('div');
+    var tag = document.getElementById('chatSelect').value;
+    var box = document.getElementById('messages');
+
+    ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(tag) + '&password=' + encodeURIComponent(PASSWORD), null, function(err, res){
+      if(err) return;
+
+      if(JSON.stringify(res) === JSON.stringify(lastMessages)) return;
+
+      for(var i = lastMessages.length; i < res.length; i++) {
+        var m = res[i];
+        var div = document.createElement('div');
         div.className = 'msg';
-        if (m.color === 'red') div.classList.add('status-red');
-        else if (m.color === 'orange') div.classList.add('status-orange');
-        else if (m.color === 'green') div.classList.add('status-green');
+        if(m.color === 'red') div.className += ' status-red';
+        else if(m.color === 'orange') div.className += ' status-orange';
+        else if(m.color === 'green') div.className += ' status-green';
         div.textContent = m.from + ': ' + m.text;
         box.appendChild(div);
       }
-  
+
+      lastMessages = res;
       box.scrollTop = box.scrollHeight;
     });
   }
-  
+
   function sendMessage() {
     var text = document.getElementById('msgInput').value.trim();
     var status = document.getElementById('status');
@@ -249,7 +193,7 @@
     }
     var tag = document.getElementById('chatSelect').value;
     status.textContent = 'Отправка...';
-    ajax('POST', API_BASE + '?action=send', { password: PASSWORD, tag: tag, message: text }, function(err,res){
+    ajax('POST', API_BASE + '?action=send', { password: PASSWORD, tag: tag, message: text }, function(err, res){
       if(err) {
         status.textContent = 'Ошибка: ' + err;
       } else {
@@ -262,13 +206,13 @@
 
   function sendAll() {
     var text = document.getElementById('msgInput').value.trim();
+    var status = document.getElementById('status');
     if(!text) {
       alert('Введите сообщение для отправки всем');
       return;
     }
-    var status = document.getElementById('status');
     status.textContent = 'Отправка всем...';
-    ajax('POST', API_BASE + '?action=sendall', { password: PASSWORD, message: text }, function(err,res){
+    ajax('POST', API_BASE + '?action=sendall', { password: PASSWORD, message: text }, function(err, res){
       if(err) {
         status.textContent = 'Ошибка: ' + err;
       } else {
@@ -282,7 +226,7 @@
   function sendStatus(state) {
     var status = document.getElementById('status');
     status.textContent = 'Отправка статуса...';
-    ajax('POST', API_BASE + '?action=sendstatus', { password: PASSWORD, status: state }, function(err,res){
+    ajax('POST', API_BASE + '?action=sendstatus', { password: PASSWORD, status: state }, function(err, res){
       if(err) {
         status.textContent = 'Ошибка: ' + err;
       } else {
