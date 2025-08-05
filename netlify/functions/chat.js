@@ -6,6 +6,7 @@ const chats = [
   { id: 5199545588, name: 'swlgteam', title: 'SWLG' },
   { id: 7404596587, name: 'error_kill', title: 'EK' },
   { id: 7809269779, name: 'ZeroPoint', title: 'ZPV' },
+  { id: 5185202715, name: 'Seretere0566', title: 'S0566' },
 ];
 
 // Хранилище сообщений (в памяти, сбрасывается при деплое)
