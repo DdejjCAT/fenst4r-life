@@ -1,3 +1,5 @@
+import fetch from 'node-fetch';
+
 const PASSWORD = 'asdik10a022';
 
 const chats = [
@@ -6,16 +8,52 @@ const chats = [
   { id: 7809269779, name: 'ZeroPoint', title: 'ZPV' },
 ];
 
-// Хранилище сообщений в памяти (сброс при деплое!)
+// Хранилище сообщений (в памяти, сбрасывается при деплое)
 const messagesStore = {
   swlgteam: [],
   error_kill: [],
   ZeroPoint: [],
 };
 
+// Храним последний update_id, чтобы не брать повторно
+let lastUpdateId = 0;
+
 function checkPassword(body, query) {
   const reqPassword = (body && body.password) || (query && query.password);
   return reqPassword === PASSWORD;
+}
+
+async function fetchTelegramUpdates(botToken) {
+  const url = `https://api.telegram.org/bot${botToken}/getUpdates?offset=${lastUpdateId + 1}&timeout=1`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data.ok) {
+      console.error('Telegram getUpdates error:', data.description);
+      return;
+    }
+    for (const update of data.result) {
+      lastUpdateId = update.update_id;
+      if (update.message && update.message.chat && update.message.text) {
+        // Найдем чат по chat.id
+        const chat = chats.find(c => c.id === update.message.chat.id);
+        if (chat) {
+          // Добавим сообщение в память
+          messagesStore[chat.name].push({
+            from: update.message.from.username || update.message.from.first_name || 'User',
+            text: update.message.text,
+            date: update.message.date,
+          });
+          // Ограничим длину массива, например, 100 сообщений
+          if (messagesStore[chat.name].length > 100) {
+            messagesStore[chat.name].shift();
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Error fetching telegram updates:', e);
+  }
 }
 
 export const handler = async (event) => {
@@ -51,6 +89,19 @@ export const handler = async (event) => {
     }
   }
 
+  // Ваш токен бота должен храниться в environment variable TG_BOT_TOKEN
+  const BOT_TOKEN = process.env.TG_BOT_TOKEN;
+  if (!BOT_TOKEN) {
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({ ok: false, message: 'Bot token not configured' }),
+    };
+  }
+
+  // Обновляем сообщения из Telegram
+  await fetchTelegramUpdates(BOT_TOKEN);
+
   if (action === 'checkPassword' && event.httpMethod === 'POST') {
     if (body.password === PASSWORD) {
       return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
@@ -60,7 +111,6 @@ export const handler = async (event) => {
   }
 
   if (action === 'list' && event.httpMethod === 'GET') {
-    // Возвращаем список чатов
     const list = chats.map(c => ({ name: c.name, title: c.title }));
     return { statusCode: 200, headers, body: JSON.stringify(list) };
   }
@@ -68,7 +118,11 @@ export const handler = async (event) => {
   if (action === 'load' && event.httpMethod === 'GET') {
     const tag = query.tag;
     if (!tag || !messagesStore.hasOwnProperty(tag)) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag required or invalid' }) };
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Tag required or invalid' }),
+      };
     }
     return {
       statusCode: 200,
@@ -80,22 +134,86 @@ export const handler = async (event) => {
   if (action === 'send' && event.httpMethod === 'POST') {
     const { tag, message } = body;
     if (!tag || !message) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag and message required' }) };
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Tag and message required' }),
+      };
     }
-    if (!messagesStore.hasOwnProperty(tag)) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Invalid tag' }) };
+    const chat = chats.find(c => c.name === tag);
+    if (!chat) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Invalid tag' }),
+      };
     }
-    messagesStore[tag].push({ from: 'User', text: message });
+
+    // Отправляем сообщение в Telegram
+    const sendRes = await fetch(
+      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chat.id,
+          text: message,
+        }),
+      }
+    );
+    const sendData = await sendRes.json();
+    if (!sendData.ok) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ ok: false, message: `Telegram send error: ${sendData.description}` }),
+      };
+    }
+
+    // Добавляем сообщение в память
+    messagesStore[tag].push({ from: 'User', text: message, date: Math.floor(Date.now() / 1000) });
+    if (messagesStore[tag].length > 100) messagesStore[tag].shift();
+
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
 
   if (action === 'sendall' && event.httpMethod === 'POST') {
     const { message } = body;
     if (!message) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Message required' }) };
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Message required' }),
+      };
     }
-    for (const tag in messagesStore) {
-      messagesStore[tag].push({ from: 'User', text: message });
+
+    let errors = [];
+    for (const chat of chats) {
+      const sendRes = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chat.id,
+            text: message,
+          }),
+        }
+      );
+      const sendData = await sendRes.json();
+      if (!sendData.ok) {
+        errors.push(`${chat.name}: ${sendData.description}`);
+      } else {
+        messagesStore[chat.name].push({ from: 'User', text: message, date: Math.floor(Date.now() / 1000) });
+        if (messagesStore[chat.name].length > 100) messagesStore[chat.name].shift();
+      }
+    }
+    if (errors.length) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Errors: ' + errors.join('; ') }),
+      };
     }
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
@@ -103,7 +221,11 @@ export const handler = async (event) => {
   if (action === 'sendstatus' && event.httpMethod === 'POST') {
     const { status } = body;
     if (!['bad', 'normal', 'good'].includes(status)) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Invalid status' }) };
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Invalid status' }),
+      };
     }
     let text = '';
     let color = '';
@@ -112,8 +234,33 @@ export const handler = async (event) => {
       case 'normal': text = 'Уведомление от ССС: Состояние нормальное'; color = 'orange'; break;
       case 'good': text = 'Уведомление от ССС: Состояние хорошее'; color = 'green'; break;
     }
-    for (const tag in messagesStore) {
-      messagesStore[tag].push({ from: 'ССС', text, color });
+    let errors = [];
+    for (const chat of chats) {
+      const sendRes = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chat.id,
+            text,
+          }),
+        }
+      );
+      const sendData = await sendRes.json();
+      if (!sendData.ok) {
+        errors.push(`${chat.name}: ${sendData.description}`);
+      } else {
+        messagesStore[chat.name].push({ from: 'ССС', text, color, date: Math.floor(Date.now() / 1000) });
+        if (messagesStore[chat.name].length > 100) messagesStore[chat.name].shift();
+      }
+    }
+    if (errors.length) {
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Errors: ' + errors.join('; ') }),
+      };
     }
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
