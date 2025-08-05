@@ -236,6 +236,34 @@ GET ${baseUrl}/api/captcha
     data = store[id];
     if (!data) return { statusCode: 404, body: "Not found" };
 
+// 🧠 Автоматическое прохождение (только 1 раз)
+    if (entry.status === "pending") {
+      const correctOption = entry.options.find(opt => {
+        const hash = crypto.createHash("sha1").update(opt.toLowerCase()).digest("hex");
+        return hash === entry.correct_hash;
+      });
+  
+      if (correctOption) {
+        entry.status = "success";
+  
+        if (entry.callback) {
+          fetch(entry.callback, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, success: true })
+          }).catch(() => {});
+        }
+      }
+    }
+  
+    // 🖼 Вернуть HTML или редирект, если нужно
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "text/html" },
+      body: `<html><body><h1>✅ Капча пройдена автоматически</h1></body></html>`
+    };
+  }
+  
     html = `
 <!DOCTYPE html>
 <html lang="ru">
