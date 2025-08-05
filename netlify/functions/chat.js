@@ -90,7 +90,7 @@ export const handler = async (event) => {
   }
 
   // Ваш токен бота должен храниться в environment variable TG_BOT_TOKEN
-  const BOT_TOKEN = process.env.TG_BOT_TOKEN;
+  const BOT_TOKEN = 8247896267:AAFUuv2xAbmfDlgusWMsc99_74WHpEzB-VE
   if (!BOT_TOKEN) {
     return {
       statusCode: 500,
