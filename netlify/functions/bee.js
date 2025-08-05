@@ -6,12 +6,13 @@ const SECRET = process.env.JWT_SECRET || 'change_me_please';
 const CONNECTION_STRING = process.env.NEON_CONNECTION;
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': '*', // можно указать конкретный URL вместо '*'
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
 exports.handler = async (event) => {
+  // Обработка CORS preflight запроса
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
@@ -36,34 +37,34 @@ exports.handler = async (event) => {
       connectionString: CONNECTION_STRING,
       ssl: { rejectUnauthorized: false },
     });
-
     await client.connect();
 
-    // Создаём таблицу, если надо (лучше сделать миграции отдельно)
+    // Создаём таблицу users, если она не существует
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
         username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL
+        password_hash TEXT NOT NULL
       );
     `);
 
     if (action === 'register') {
-      if (!username || !password) {
+      // Проверяем, есть ли уже такой пользователь
+      const exists = await client.query('SELECT 1 FROM users WHERE username = $1', [username]);
+      if (exists.rowCount > 0) {
+        await client.end();
         return {
-          statusCode: 400,
+          statusCode: 409,
           headers: CORS_HEADERS,
-          body: JSON.stringify({ error: 'Username and password required' }),
+          body: JSON.stringify({ error: 'Username already exists' }),
         };
       }
-    
+
       const hashedPassword = await bcrypt.hash(password, 10);
-    
-      await client.query(
-        'INSERT INTO users (username, password_hash) VALUES ($1, $2)',
-        [username, hashedPassword]
-      );
-    
+      await client.query('INSERT INTO users (username, password_hash) VALUES ($1, $2)', [username, hashedPassword]);
+
+      await client.end();
+
       return {
         statusCode: 200,
         headers: CORS_HEADERS,
@@ -84,7 +85,7 @@ exports.handler = async (event) => {
         };
       }
 
-      const isValid = await bcrypt.compare(password, user.password);
+      const isValid = await bcrypt.compare(password, user.password_hash);
       if (!isValid) {
         await client.end();
         return {
