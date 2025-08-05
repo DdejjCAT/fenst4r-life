@@ -6,7 +6,7 @@ const SECRET = process.env.JWT_SECRET || 'change_me_please';
 const CONNECTION_STRING = process.env.NEON_CONNECTION;
 
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*', // Лучше заменить на фронтенд URL для безопасности
+  'Access-Control-Allow-Origin': '*', // Можно заменить на фронт URL
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
 };
@@ -29,7 +29,6 @@ function verifyToken(token) {
   }
 }
 
-// Проверка пароля пользователя (для смены ника и удаления аккаунта)
 async function checkPassword(client, userId, password) {
   const res = await client.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
   if (res.rowCount === 0) return false;
@@ -37,7 +36,6 @@ async function checkPassword(client, userId, password) {
 }
 
 exports.handler = async function(event) {
-  // CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: CORS_HEADERS, body: '' };
   }
@@ -55,7 +53,7 @@ exports.handler = async function(event) {
 
       switch(body.action) {
         case 'register': {
-          const { nick, password, avatarBase64 } = body;
+          const { nick, password, avatarUrl } = body;
           if (!nick || !password) {
             return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Nick and password required' }) };
           }
@@ -67,9 +65,9 @@ exports.handler = async function(event) {
 
           const hash = bcrypt.hashSync(password, 10);
 
-          await client.query(
-            'INSERT INTO users (nick, password_hash, avatar_base64) VALUES ($1, $2, $3)',
-            [nick, hash, avatarBase64 || null]
+          const res = await client.query(
+            'INSERT INTO users (nick, password_hash, avatar_url) VALUES ($1, $2, $3) RETURNING id, nick',
+            [nick, hash, avatarUrl || null]
           );
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true }) };
         }
@@ -103,19 +101,16 @@ exports.handler = async function(event) {
             return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'New nick and password required' }) };
           }
 
-          // Проверяем пароль
           if (!(await checkPassword(client, userData.id, password))) {
             return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Invalid password' }) };
           }
 
-          // Проверяем, что новый ник свободен
           const exists = await client.query('SELECT 1 FROM users WHERE nick = $1', [newNick]);
           if (exists.rowCount > 0) {
             return { statusCode: 409, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Nick already exists' }) };
           }
 
           await client.query('UPDATE users SET nick = $1 WHERE id = $2', [newNick, userData.id]);
-          // Генерируем новый токен с обновлённым ником
           const newToken = generateToken({ id: userData.id, nick: newNick });
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true, nick: newNick, token: newToken }) };
         }
@@ -136,9 +131,11 @@ exports.handler = async function(event) {
             return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Invalid password' }) };
           }
 
-          // Удаляем аккаунт и все сообщения пользователя
+          // Удаляем аккаунт и связанные данные
           await client.query('DELETE FROM messages WHERE user_id = $1', [userData.id]);
+          await client.query('DELETE FROM chat_members WHERE user_id = $1', [userData.id]);
           await client.query('DELETE FROM users WHERE id = $1', [userData.id]);
+
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true }) };
         }
 
@@ -149,18 +146,68 @@ exports.handler = async function(event) {
             return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
           }
 
-          const { name } = body;
+          const { name, isGroup } = body;
           if (!name) {
             return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Channel name required' }) };
           }
 
-          const exists = await client.query('SELECT 1 FROM channels WHERE name = $1', [name]);
-          if (exists.rowCount > 0) {
-            return { statusCode: 409, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Channel already exists' }) };
+          // Проверка уникальности имени для публичных групп
+          if (isGroup) {
+            const exists = await client.query('SELECT 1 FROM chats WHERE name = $1 AND is_group = true', [name]);
+            if (exists.rowCount > 0) {
+              return { statusCode: 409, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Group with this name already exists' }) };
+            }
           }
 
-          const res = await client.query('INSERT INTO channels (name) VALUES ($1) RETURNING id, name', [name]);
-          return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true, channel: res.rows[0] }) };
+          const res = await client.query(
+            'INSERT INTO chats (name, is_group) VALUES ($1, $2) RETURNING id, name, is_group',
+            [name, !!isGroup]
+          );
+
+          // Добавляем создателя в участников
+          await client.query('INSERT INTO chat_members (user_id, chat_id) VALUES ($1, $2)', [userData.id, res.rows[0].id]);
+
+          return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true, chat: res.rows[0] }) };
+        }
+
+        case 'createPrivateChat': {
+          // Создаём приватный чат между двумя пользователями
+          const token = event.headers.authorization?.replace('Bearer ', '');
+          const userData = verifyToken(token);
+          if (!userData) {
+            return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
+          }
+
+          const { otherUserId } = body;
+          if (!otherUserId || otherUserId === userData.id) {
+            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Invalid other user id' }) };
+          }
+
+          // Проверяем, есть ли уже приватный чат между этими двумя пользователями
+          const existing = await client.query(
+            `SELECT c.id FROM chats c
+             JOIN chat_members cm1 ON c.id = cm1.chat_id AND cm1.user_id = $1
+             JOIN chat_members cm2 ON c.id = cm2.chat_id AND cm2.user_id = $2
+             WHERE c.is_group = false`,
+            [userData.id, otherUserId]
+          );
+
+          if (existing.rowCount > 0) {
+            // Возвращаем существующий чат
+            return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true, chatId: existing.rows[0].id }) };
+          }
+
+          // Создаём новый приватный чат
+          const res = await client.query(
+            'INSERT INTO chats (is_group) VALUES (false) RETURNING id'
+          );
+
+          const chatId = res.rows[0].id;
+
+          // Добавляем участников
+          await client.query('INSERT INTO chat_members (user_id, chat_id) VALUES ($1, $2), ($3, $2)', [userData.id, chatId, otherUserId]);
+
+          return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true, chatId }) };
         }
 
         case 'sendMessage': {
@@ -170,20 +217,22 @@ exports.handler = async function(event) {
             return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
           }
 
-          const { channel, message } = body;
-          if (!channel || !message) {
-            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Channel and message required' }) };
+          const { chatId, content } = body;
+          if (!chatId || !content) {
+            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Chat ID and content required' }) };
           }
 
-          const chRes = await client.query('SELECT 1 FROM channels WHERE id = $1', [channel]);
-          if (chRes.rowCount === 0) {
-            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Invalid channel' }) };
+          // Проверяем, что пользователь входит в чат
+          const memRes = await client.query('SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userData.id]);
+          if (memRes.rowCount === 0) {
+            return { statusCode: 403, headers: CORS_HEADERS, body: JSON.stringify({ error: 'You are not a member of this chat' }) };
           }
 
           await client.query(
-            'INSERT INTO messages (channel_id, user_id, message) VALUES ($1, $2, $3)',
-            [channel, userData.id, message]
+            'INSERT INTO messages (chat_id, user_id, content) VALUES ($1, $2, $3)',
+            [chatId, userData.id, content]
           );
+
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify({ success: true }) };
         }
 
@@ -198,66 +247,50 @@ exports.handler = async function(event) {
       const token = event.headers.authorization?.replace('Bearer ', '');
       const userData = verifyToken(token);
 
+      if (!userData) {
+        return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
+      }
+
       switch(action) {
-        case 'channels': {
-          if (!userData) {
-            return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
-          }
-          const res = await client.query('SELECT id, name FROM channels ORDER BY id');
+        case 'myChats': {
+          // Получить все чаты пользователя с последним сообщением и инфо о других участниках
+          const res = await client.query(
+            `SELECT c.id, c.name, c.is_group,
+              (SELECT content FROM messages m WHERE m.chat_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message,
+              (SELECT created_at FROM messages m WHERE m.chat_id = c.id ORDER BY created_at DESC LIMIT 1) AS last_message_time
+             FROM chats c
+             JOIN chat_members cm ON c.id = cm.chat_id
+             WHERE cm.user_id = $1
+             ORDER BY last_message_time DESC NULLS LAST, c.id DESC`,
+            [userData.id]
+          );
+
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify(res.rows) };
         }
 
         case 'messages': {
-          if (!userData) {
-            return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
+          const chatId = url.searchParams.get('chatId');
+          if (!chatId) {
+            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Chat ID required' }) };
           }
-          const channel = url.searchParams.get('channel');
-          if (!channel) {
-            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Channel required' }) };
-          }
-          const chRes = await client.query('SELECT 1 FROM channels WHERE id = $1', [channel]);
-          if (chRes.rowCount === 0) {
-            return { statusCode: 400, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Invalid channel' }) };
-          }
-          const res = await client.query(
-            `SELECT m.id, m.message, m.timestamp, u.nick, u.avatar_base64
-             FROM messages m
-             JOIN users u ON m.user_id = u.id
-             WHERE m.channel_id = $1
-             ORDER BY m.timestamp ASC
-             LIMIT 100`,
-            [channel]
-          );
-          return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify(res.rows) };
-        }
 
-        case 'searchChannels': {
-          if (!userData) {
-            return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
+          // Проверяем членство
+          const memRes = await client.query('SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userData.id]);
+          if (memRes.rowCount === 0) {
+            return { statusCode: 403, headers: CORS_HEADERS, body: JSON.stringify({ error: 'You are not a member of this chat' }) };
           }
-          const q = url.searchParams.get('q') || '';
-          const res = await client.query(
-            'SELECT id, name FROM channels WHERE name ILIKE $1 ORDER BY id LIMIT 50',
-            [`%${q}%`]
-          );
-          return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify(res.rows) };
-        }
 
-        case 'searchMessages': {
-          if (!userData) {
-            return { statusCode: 401, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Unauthorized' }) };
-          }
-          const q = url.searchParams.get('q') || '';
           const res = await client.query(
-            `SELECT m.id, m.message, m.timestamp, u.nick, u.avatar_base64, c.name as channel_name
+            `SELECT m.id, m.content, m.created_at,
+              u.nick, u.avatar_url
              FROM messages m
-             JOIN users u ON m.user_id = u.id
-             JOIN channels c ON m.channel_id = c.id
-             WHERE m.message ILIKE $1
-             ORDER BY m.timestamp DESC
+             LEFT JOIN users u ON m.user_id = u.id
+             WHERE m.chat_id = $1
+             ORDER BY m.created_at ASC
              LIMIT 100`,
-            [`%${q}%`]
+            [chatId]
           );
+
           return { statusCode: 200, headers: CORS_HEADERS, body: JSON.stringify(res.rows) };
         }
 
