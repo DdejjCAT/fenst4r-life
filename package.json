@@ -13,5 +13,7 @@
     "cheerio": "^1.0.0-rc.12",
     "node-fetch": "^2.6.7",
     "serverless-http": "^3.0.0"
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.0"
   }
 }
