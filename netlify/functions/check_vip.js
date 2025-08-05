@@ -52,6 +52,18 @@ exports.handler = async (event) => {
     };
   }
 
+  // Проверка времени
+  const now = new Date();
+  const expiry = record.expiry ? new Date(record.expiry) : null;
+
+  if (expiry && expiry < now) {
+    // VIP просрочен
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ vip: false, expiry: record.expiry }),
+    };
+  }
+
   return {
     statusCode: 200,
     body: JSON.stringify({ vip: true, expiry: record.expiry || "Неизвестно" }),
