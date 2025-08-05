@@ -10,12 +10,10 @@ const chats = [
   { id: 5217043881, name: 'Ralsei_siga', title: 'ZEPEN' },
 ];
 
-const messagesStore = {
-  swlgteam: [],
-  error_kill: [],
-  ZeroPoint: [],
-  Seretere0566: [],
-};
+const messagesStore = {};
+for (const chat of chats) {
+  messagesStore[chat.name] = [];
+}
 
 let lastUpdateId = 0;
 
