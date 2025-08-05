@@ -258,7 +258,44 @@ GET ${baseUrl}/api/captcha
         return {
           statusCode: 200,
           headers: { "Content-Type": "text/html; charset=utf-8" },
-          body: `<html><body><h1>✅ Капча пройдена автоматически, с любовью к коду: FENST4R ♡</h1></body></html>`
+          body: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Капча пройдена</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f0f4f8;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #2a9d8f;
+    text-align: center;
+  }
+  h1 {
+    font-weight: 600;
+    font-size: 1.8rem;
+  }
+  span {
+    display: block;
+    margin-top: 0.5rem;
+    font-weight: 400;
+    font-size: 1rem;
+    color: #264653;
+  }
+</style>
+</head>
+<body>
+  <div>
+    <h1>✅ Капча пройдена автоматически</h1>
+    <span>С любовью к коду: <strong>FENST4R ♡</strong></span>
+  </div>
+</body>
+</html>`
         };
       }
     }
