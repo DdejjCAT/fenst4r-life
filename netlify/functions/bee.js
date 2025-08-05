@@ -49,20 +49,21 @@ exports.handler = async (event) => {
     `);
 
     if (action === 'register') {
-      const exists = await client.query('SELECT 1 FROM users WHERE username = $1', [username]);
-      if (exists.rowCount > 0) {
-        await client.end();
+      if (!username || !password) {
         return {
-          statusCode: 409,
+          statusCode: 400,
           headers: CORS_HEADERS,
-          body: JSON.stringify({ error: 'Username already exists' }),
+          body: JSON.stringify({ error: 'Username and password required' }),
         };
       }
-
+    
       const hashedPassword = await bcrypt.hash(password, 10);
-      await client.query('INSERT INTO users (username, password) VALUES ($1, $2)', [username, hashedPassword]);
-      await client.end();
-
+    
+      await client.query(
+        'INSERT INTO users (username, password_hash) VALUES ($1, $2)',
+        [username, hashedPassword]
+      );
+    
       return {
         statusCode: 200,
         headers: CORS_HEADERS,
