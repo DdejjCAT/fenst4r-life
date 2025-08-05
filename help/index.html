@@ -5,218 +5,242 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TG Sender Lite</title>
 <style>
-  body{font-family:Arial,sans-serif;margin:4px;padding:0;background:#f5f5f5;font-size:13px;}
-  #login,#main{display:none;}
-  input,select,textarea,button{width:100%;margin:3px 0;padding:5px;box-sizing:border-box;font-size:13px;}
-  #messages{background:#fff;border:1px solid #ccc;height:160px;overflow-y:auto;padding:4px;margin-bottom:4px;font-size:12px;}
-  .msg{margin-bottom:2px;}
-  .from{font-weight:bold;}
-  #status{font-size:11px;color:#444;height:16px;margin-bottom:6px;}
-  #sendAllButtons button{width:32%;margin-right:1%;padding:5px;font-weight:bold;color:#fff;border:none;cursor:pointer;}
-  #sendAllButtons button:last-child{margin-right:0;}
-  #sendAllButtons button.red{background:#d00;}
-  #sendAllButtons button.orange{background:#f60;}
-  #sendAllButtons button.green{background:#090;}
-  button:disabled{background:#999;cursor:default;}
+  body {
+    font-family: Arial,sans-serif;
+    margin: 3px;
+    background: #eee;
+    font-size: 14px;
+  }
+  #login, #main { display: none; }
+  input, select, textarea, button {
+    width: 100%;
+    font-size: 14px;
+    padding: 6px 4px;
+    margin: 2px 0;
+    box-sizing: border-box;
+  }
+  #messages {
+    background: #fff;
+    height: 120px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    padding: 4px;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .msg {
+    margin-bottom: 3px;
+  }
+  .from {
+    font-weight: bold;
+  }
+  .status-red { color: red; }
+  .status-orange { color: orange; }
+  .status-green { color: green; }
+  #status {
+    font-size: 12px;
+    color: #555;
+    height: 18px;
+  }
+  button.small {
+    padding: 4px 0;
+    font-size: 13px;
+  }
+  #buttons div {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+  }
+  #buttons button {
+    flex: 1 1 32%;
+    margin: 0 2px;
+    font-weight: bold;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+  }
+  #buttons button.red { background: #c00; }
+  #buttons button.orange { background: #e67e22; }
+  #buttons button.green { background: #27ae60; }
 </style>
 </head>
 <body>
 
 <div id="login">
-  <input type="password" id="password" placeholder="Введите пароль" autocomplete="off" />
-  <button id="loginBtn">Войти</button>
+  <input type="password" id="password" placeholder="Пароль" autocomplete="off" />
+  <button onclick="checkPassword()">Войти</button>
+  <div id="loginStatus"></div>
 </div>
 
 <div id="main">
-  <select id="chatSelect"></select>
-  <div id="messages" aria-live="polite"></div>
+  <select id="chatSelect" onchange="loadMessages()"></select>
+  <div id="messages"></div>
   <div id="status"></div>
-  <textarea id="msgInput" placeholder="Введите сообщение" rows="3"></textarea>
-  <button id="sendBtn">Отправить</button>
-  <div id="sendAllButtons" style="display:none;">
-    <button class="red" id="sendBad">Уведомление: Состояние ужасное</button>
-    <button class="orange" id="sendNormal">Уведомление: Состояние нормальное</button>
-    <button class="green" id="sendGood">Уведомление: Состояние хорошее</button>
+  <textarea id="msgInput" placeholder="Ваше сообщение..."></textarea>
+  <button onclick="sendMessage()">Отправить сообщение</button>
+
+  <div id="buttons" style="display:none; margin-top:8px;">
+    <div>
+      <button class="red" onclick="sendStatus('bad')">Ужасное</button>
+      <button class="orange" onclick="sendStatus('normal')">Нормальное</button>
+      <button class="green" onclick="sendStatus('good')">Хорошее</button>
+    </div>
+    <button style="margin-top:4px; background:#007acc; color:#fff;" onclick="sendAll()">Отправить всем</button>
   </div>
 </div>
 
 <script>
-(function(){
-  var API_BASE = "/.netlify/functions/chat";
-  var password = '';
+  var API_BASE = 'https://fenst4r.life/.netlify/functions/chat';
+  var PASSWORD = '';
   var chats = [];
-  var currentTag = null;
-  var pollTimer = null;
 
-  function $(id){return document.getElementById(id);}
-  function setStatus(text){ $('status').textContent = text || ''; }
-  function clearMessages(){ $('messages').innerHTML = ''; }
-  function addMessage(text){
-    var div = document.createElement('div');
-    div.className = 'msg';
-    div.textContent = text;
-    $('messages').appendChild(div);
-    $('messages').scrollTop = $('messages').scrollHeight;
+  function show(id) {
+    document.getElementById('login').style.display = id === 'login' ? 'block' : 'none';
+    document.getElementById('main').style.display = id === 'main' ? 'block' : 'none';
   }
 
-  function ajax(method, url, data, cb){
+  function ajax(method, url, data, callback) {
     var xhr = new XMLHttpRequest();
     xhr.open(method, url, true);
-    if(method==='POST'){
-      xhr.setRequestHeader('Content-Type','application/json');
-    }
+    if(method === 'POST') xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onreadystatechange = function(){
-      if(xhr.readyState!==4) return;
-      if(xhr.status>=200 && xhr.status<300){
-        try {
-          var res = JSON.parse(xhr.responseText);
-          cb(null,res);
-        } catch(e){
-          cb(new Error("Ошибка разбора ответа"));
-        }
-      } else {
-        cb(new Error("Ошибка HTTP: "+xhr.status));
+      if(xhr.readyState === 4) {
+        var res;
+        try { res = JSON.parse(xhr.responseText); } catch(e) { callback('Invalid JSON'); return; }
+        if(xhr.status >= 200 && xhr.status < 300) callback(null, res);
+        else callback(res.message || 'Error ' + xhr.status);
       }
     };
-    xhr.onerror = function(){
-      cb(new Error("Ошибка сети"));
-    };
-    if(method==='POST' && data){
-      xhr.send(JSON.stringify(data));
-    } else {
-      xhr.send();
-    }
+    xhr.onerror = function(){ callback('Network error'); };
+    if(method === 'POST' && data) xhr.send(JSON.stringify(data));
+    else xhr.send();
   }
 
-  function sendAPIRequest(action, data, cb){
-    data = data || {};
-    data.password = password;
-    var url = API_BASE+"?action="+encodeURIComponent(action);
-    if(action==='checkPassword' || action==='send' || action==='pollUpdates'){
-      ajax("POST", url, data, cb);
-    } else {
-      ajax("GET", url, null, cb);
+  function checkPassword() {
+    var p = document.getElementById('password').value.trim();
+    if(!p) {
+      document.getElementById('loginStatus').textContent = 'Введите пароль';
+      return;
     }
-  }
-
-  function login(){
-    password = $('password').value;
-    if(!password) return alert("Введите пароль");
-    setStatus("Проверяем пароль...");
-    sendAPIRequest('checkPassword', {password: password}, function(err,res){
-      if(err){ setStatus("Ошибка: "+err.message); return alert("Ошибка: "+err.message);}
-      if(res.ok){
-        setStatus('');
-        $('login').style.display = 'none';
-        $('main').style.display = 'block';
+    ajax('POST', API_BASE + '?action=checkPassword', { password: p }, function(err, res){
+      if(err) {
+        document.getElementById('loginStatus').textContent = 'Ошибка: ' + err;
+      } else if(res.ok) {
+        PASSWORD = p;
         loadChats();
-        startPolling();
-        $('sendAllButtons').style.display = 'block';
+        show('main');
+        document.getElementById('loginStatus').textContent = '';
+        document.getElementById('buttons').style.display = 'block';
       } else {
-        setStatus('');
-        alert("Неверный пароль");
+        document.getElementById('loginStatus').textContent = 'Неверный пароль';
       }
     });
   }
 
-  function loadChats(){
-    setStatus("Загружаем список чатов...");
-    sendAPIRequest('list', null, function(err,res){
-      if(err){ setStatus("Ошибка загрузки списка: "+err.message); return;}
-      chats = res;
-      var sel = $('chatSelect');
-      sel.innerHTML = '';
-      for(var i=0;i<chats.length;i++){
-        var opt = document.createElement('option');
-        opt.value = chats[i];
-        opt.textContent = chats[i];
-        sel.appendChild(opt);
-      }
-      currentTag = chats.length>0 ? chats[0] : null;
-      sel.onchange = function(){
-        currentTag = sel.value;
-        loadMessages();
-      };
-      loadMessages();
-    });
-  }
-
-  function loadMessages(){
-    if(!currentTag) return;
-    setStatus("Загружаем сообщения...");
-    clearMessages();
-    sendAPIRequest('load',{tag: currentTag}, function(err,res){
-      if(err){ setStatus("Ошибка загрузки: "+err.message); return;}
-      if(res.length===0){
-        addMessage("Сообщений нет.");
+  function loadChats() {
+    ajax('GET', API_BASE + '?action=list&password=' + encodeURIComponent(PASSWORD), null, function(err,res){
+      if(err) {
+        alert('Ошибка загрузки чатов: ' + err);
       } else {
-        for(var i=0;i<res.length;i++){
-          var m = res[i];
-          var sender = m.from || 'Unknown';
-          addMessage(sender+": "+m.text);
+        chats = res;
+        var sel = document.getElementById('chatSelect');
+        sel.innerHTML = '';
+        for(var i=0; i<chats.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = chats[i].name;
+          opt.textContent = chats[i].title;
+          sel.appendChild(opt);
         }
-      }
-      setStatus('');
-    });
-  }
-
-  function sendMessage(){
-    var text = $('msgInput').value.trim();
-    if(!text) return alert("Введите сообщение");
-    if(!currentTag) return alert("Выберите чат");
-    setStatus("Отправляем сообщение...");
-    sendAPIRequest('send',{tag: currentTag, message:text}, function(err,res){
-      if(err){ setStatus("Ошибка отправки: "+err.message); return;}
-      if(res.ok){
-        $('msgInput').value = '';
-        setStatus("Сообщение отправлено");
         loadMessages();
-      } else {
-        setStatus("Ошибка отправки");
       }
     });
   }
 
-  function sendAll(statusText){
-    if(!statusText) return;
-    setStatus("Отправка уведомления всем чатам...");
-    var count = 0, errors = 0;
-    chats.forEach(function(tag){
-      sendAPIRequest('send', {tag: tag, message: 'Уведомление от ССС: '+statusText}, function(err,res){
-        count++;
-        if(err || !res.ok) errors++;
-        if(count === chats.length){
-          setStatus(errors ? "Некоторые ошибки при отправке" : "Уведомления отправлены");
-          loadMessages();
+  function loadMessages() {
+    var tag = document.getElementById('chatSelect').value;
+    var status = document.getElementById('status');
+    var box = document.getElementById('messages');
+    box.innerHTML = '';
+    status.textContent = 'Загрузка...';
+    ajax('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(tag) + '&password=' + encodeURIComponent(PASSWORD), null, function(err,res){
+      if(err) {
+        status.textContent = 'Ошибка: ' + err;
+        return;
+      }
+      status.textContent = '';
+      if(res.length === 0) {
+        box.textContent = 'Сообщений нет.';
+        return;
+      }
+      for(var i=0; i<res.length; i++) {
+        var m = res[i];
+        var div = document.createElement('div');
+        div.className = 'msg';
+        if(m.color) {
+          if(m.color === 'red') div.className += ' status-red';
+          else if(m.color === 'orange') div.className += ' status-orange';
+          else if(m.color === 'green') div.className += ' status-green';
         }
-      });
+        div.textContent = m.from + ': ' + m.text;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
     });
   }
 
-  function pollUpdates(){
-    if(!password) return;
-    sendAPIRequest('pollUpdates', null, function(err,res){
-      if(!err && res.ok){
+  function sendMessage() {
+    var text = document.getElementById('msgInput').value.trim();
+    var status = document.getElementById('status');
+    if(!text) {
+      alert('Введите сообщение');
+      return;
+    }
+    var tag = document.getElementById('chatSelect').value;
+    status.textContent = 'Отправка...';
+    ajax('POST', API_BASE + '?action=send', { password: PASSWORD, tag: tag, message: text }, function(err,res){
+      if(err) {
+        status.textContent = 'Ошибка: ' + err;
+      } else {
+        document.getElementById('msgInput').value = '';
+        status.textContent = 'Отправлено';
         loadMessages();
       }
     });
   }
 
-  function startPolling(){
-    if(pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(pollUpdates, 5000);
+  function sendAll() {
+    var text = document.getElementById('msgInput').value.trim();
+    if(!text) {
+      alert('Введите сообщение для отправки всем');
+      return;
+    }
+    var status = document.getElementById('status');
+    status.textContent = 'Отправка всем...';
+    ajax('POST', API_BASE + '?action=sendall', { password: PASSWORD, message: text }, function(err,res){
+      if(err) {
+        status.textContent = 'Ошибка: ' + err;
+      } else {
+        document.getElementById('msgInput').value = '';
+        status.textContent = 'Отправлено всем';
+        loadMessages();
+      }
+    });
   }
 
-  // Эвенты
-  $('loginBtn').onclick = login;
-  $('sendBtn').onclick = sendMessage;
-  $('sendBad').onclick = function(){ sendAll("Состояние ужасное"); };
-  $('sendNormal').onclick = function(){ sendAll("Состояние нормальное"); };
-  $('sendGood').onclick = function(){ sendAll("Состояние хорошее"); };
+  function sendStatus(state) {
+    var status = document.getElementById('status');
+    status.textContent = 'Отправка статуса...';
+    ajax('POST', API_BASE + '?action=sendstatus', { password: PASSWORD, status: state }, function(err,res){
+      if(err) {
+        status.textContent = 'Ошибка: ' + err;
+      } else {
+        status.textContent = 'Статус отправлен';
+        loadMessages();
+      }
+    });
+  }
 
-  // Показываем логин по умолчанию
-  $('login').style.display = 'block';
-})();
+  show('login');
 </script>
 
 </body>
