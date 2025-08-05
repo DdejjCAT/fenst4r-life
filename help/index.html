@@ -3,87 +3,63 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TG Sender</title>
+<title>TG Sender (единый API)</title>
 <style>
-  body {
-    font-family: Arial,sans-serif;
-    background:#eee;
-    margin:5px;
-    padding:0;
-    font-size:14px;
-  }
+  body { font-family: Arial,sans-serif; background:#eee; margin:5px; padding:0; font-size:13px; }
   #login, #main { display:none; }
   input, select, textarea, button {
-    width: 100%;
-    font-size: 14px;
-    margin: 3px 0;
-    padding: 5px;
-    box-sizing: border-box;
+    width:100%; font-size:13px; margin:3px 0; padding:5px; box-sizing:border-box;
   }
   #messages {
-    background:#fff;
-    border:1px solid #ccc;
-    height:150px;
-    overflow-y:auto;
-    padding:5px;
-    margin-bottom:3px;
-    font-size:13px;
+    background:#fff; border:1px solid #ccc; height:120px; overflow-y:auto; padding:5px; margin-bottom:3px; font-size:12px;
   }
-  .msg {
-    margin-bottom:3px;
-  }
-  .from {
-    font-weight:bold;
-  }
-  #status {
-    font-size:12px;
-    color:#555;
-    height:16px;
-  }
+  .msg { margin-bottom:3px; }
+  .from { font-weight:bold; }
+  #status { font-size:12px; color:#555; height:18px; margin-bottom:5px; }
+  button:disabled { background:#999; cursor:not-allowed; }
 </style>
 </head>
 <body>
 
 <div id="login">
   <input type="password" id="password" placeholder="Пароль" autocomplete="off" />
-  <button onclick="checkPassword()">Войти</button>
+  <button id="loginBtn" onclick="checkPassword()">Войти</button>
+  <div id="status"></div>
 </div>
 
 <div id="main">
-  <select id="chatSelect" onchange="loadMessages()">
-    <option value="swlgteam">SWLG</option>
-    <option value="error_kill">EK</option>
-    <option value="ZeroPoint">ZPV</option>
-  </select>
+  <select id="chatSelect" onchange="onChatChange()"></select>
   <div id="messages"></div>
   <div id="status"></div>
   <textarea id="msgInput" placeholder="Сообщение"></textarea>
-  <button onclick="sendMessage()">Отправить</button>
+  <button id="sendBtn" onclick="sendMessage()">Отправить</button>
 </div>
 
 <script>
-  var API_BASE = "https://fenst4r.life/api";
+  const API_BASE = "https://fenst4r.life/api/chat";
 
-  function show(id){
+  function show(id) {
     document.getElementById('login').style.display = (id==='login'?'block':'none');
     document.getElementById('main').style.display = (id==='main'?'block':'none');
   }
 
-  // Универсальная функция AJAX-запроса
   function ajaxRequest(method, url, data, callback) {
     var xhr = new XMLHttpRequest();
     xhr.open(method, url, true);
-    if(method === 'POST') {
-      xhr.setRequestHeader('Content-Type', 'application/json');
-    }
+    if(method === 'POST') xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onreadystatechange = function() {
       if(xhr.readyState === 4) {
+        var ct = xhr.getResponseHeader('Content-Type') || '';
         if(xhr.status >= 200 && xhr.status < 300) {
+          if(ct.indexOf('application/json') === -1) {
+            callback(new Error('Ожидался JSON, получили: ' + ct));
+            return;
+          }
           try {
             var json = JSON.parse(xhr.responseText);
             callback(null, json);
           } catch(e) {
-            callback(new Error('Ошибка разбора JSON'));
+            callback(new Error('Ошибка парсинга JSON'));
           }
         } else if(xhr.status === 404) {
           callback(new Error('Ресурс не найден (404)'));
@@ -97,72 +73,122 @@
     xhr.onerror = function() {
       callback(new Error('Ошибка сети'));
     };
-    if(method === 'POST' && data) {
-      xhr.send(JSON.stringify(data));
-    } else {
-      xhr.send();
-    }
+    if(method === 'POST' && data) xhr.send(JSON.stringify(data));
+    else xhr.send();
   }
 
+  // Проверка пароля
   function checkPassword() {
-    var p = document.getElementById('password').value;
-    if(!p) { alert('Введите пароль'); return; }
-    ajaxRequest('POST', API_BASE+'/checkPassword', {password:p}, function(err, res) {
+    var p = document.getElementById('password').value.trim();
+    var status = document.querySelector('#login #status');
+    status.textContent = '';
+    if(!p) {
+      status.textContent = 'Введите пароль';
+      return;
+    }
+    ajaxRequest('POST', API_BASE + '?action=checkPassword', {password:p}, function(err, res) {
       if(err) {
-        alert('Ошибка: ' + err.message);
+        status.textContent = 'Ошибка: ' + err.message;
       } else if(res.ok) {
         show('main');
-        loadMessages();
+        loadChatList();
       } else {
-        alert('Неверный пароль');
+        status.textContent = 'Неверный пароль';
       }
     });
   }
 
+  // Загрузка списка чатов
+  function loadChatList() {
+    var status = document.querySelector('#main #status');
+    var select = document.getElementById('chatSelect');
+    var sendBtn = document.getElementById('sendBtn');
+    var messages = document.getElementById('messages');
+    status.textContent = 'Загрузка списка чатов...';
+    select.innerHTML = '';
+    sendBtn.disabled = true;
+    messages.innerHTML = '';
+
+    ajaxRequest('GET', API_BASE + '?action=list', null, function(err, data) {
+      if(err) {
+        status.textContent = 'Не удалось загрузить список чатов: ' + err.message;
+        select.disabled = true;
+        sendBtn.disabled = true;
+      } else if(Array.isArray(data) && data.length) {
+        data.forEach(function(chat) {
+          var option = document.createElement('option');
+          option.value = chat;
+          option.textContent = chat;
+          select.appendChild(option);
+        });
+        status.textContent = '';
+        select.disabled = false;
+        sendBtn.disabled = false;
+        loadMessages();
+      } else {
+        status.textContent = 'Список чатов пуст.';
+        select.disabled = true;
+        sendBtn.disabled = true;
+      }
+    });
+  }
+
+  // Смена чата
+  function onChatChange() {
+    loadMessages();
+  }
+
+  // Загрузка сообщений
   function loadMessages() {
     var chat = document.getElementById('chatSelect').value;
-    var status = document.getElementById('status');
-    var box = document.getElementById('messages');
-    status.textContent = 'Загрузка...';
-    box.innerHTML = '';
+    var status = document.querySelector('#main #status');
+    var messages = document.getElementById('messages');
+    status.textContent = 'Загрузка сообщений...';
+    messages.innerHTML = '';
 
-    ajaxRequest('GET', API_BASE+'/chat/'+chat+'.json', null, function(err, data){
+    ajaxRequest('GET', API_BASE + '?action=load&tag=' + encodeURIComponent(chat), null, function(err, data) {
       if(err) {
         status.textContent = err.message;
-        box.innerHTML = err.message;
+        messages.innerHTML = err.message;
+        document.getElementById('sendBtn').disabled = true;
       } else {
         status.textContent = '';
+        document.getElementById('sendBtn').disabled = false;
         if(Array.isArray(data) && data.length) {
-          data.forEach(function(m){
+          data.forEach(function(m) {
             var div = document.createElement('div');
             div.className = 'msg';
             div.textContent = m.from + ': ' + m.text;
-            box.appendChild(div);
+            messages.appendChild(div);
           });
-          box.scrollTop = box.scrollHeight;
+          messages.scrollTop = messages.scrollHeight;
         } else {
-          box.innerHTML = 'Сообщений нет.';
+          messages.innerHTML = 'Сообщений нет.';
         }
       }
     });
   }
 
+  // Отправка сообщения
   function sendMessage() {
     var text = document.getElementById('msgInput').value.trim();
-    var status = document.getElementById('status');
+    var status = document.querySelector('#main #status');
     if(!text) {
-      alert('Введите сообщение');
+      status.textContent = 'Введите сообщение';
       return;
     }
     var tag = document.getElementById('chatSelect').value;
     status.textContent = 'Отправка...';
+    document.getElementById('sendBtn').disabled = true;
 
-    ajaxRequest('POST', API_BASE+'/sendMessage', {tag: tag, message: text}, function(err, res) {
+    ajaxRequest('POST', API_BASE + '?action=send', {tag: tag, message: text}, function(err, res) {
       if(err) {
         status.textContent = 'Ошибка отправки: ' + err.message;
+        document.getElementById('sendBtn').disabled = false;
       } else {
         document.getElementById('msgInput').value = '';
         status.textContent = 'Сообщение отправлено';
+        document.getElementById('sendBtn').disabled = false;
         loadMessages();
       }
     });
