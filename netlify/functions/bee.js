@@ -268,6 +268,51 @@ exports.handler = async (event) => {
       };
     }
 
+    if (action === 'createGroupChat') {
+      if (!name) {
+        return {
+          statusCode: 400,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ error: 'Chat name is required' }),
+        };  
+      }
+    
+      let user;
+      try {
+        user = jwt.verify(token, SECRET);
+      } catch {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ error: 'Invalid token' }),
+        };
+      }
+
+      // Создаем групповой чат и добавляем владельца как участника
+      await client.query('BEGIN');
+
+      const createChatResult = await client.query(
+        `INSERT INTO chats (name, type, owner_id) VALUES ($1, $2, $3) RETURNING id, name`,
+        [name, 'group', user.id]
+      );
+    
+      const chatId = createChatResult.rows[0].id;
+  
+      // Добавляем владельца в участников чата
+      await client.query(
+        `INSERT INTO chat_members (chat_id, user_id) VALUES ($1, $2)`,
+        [chatId, user.id]
+      );
+    
+      await client.query('COMMIT');
+    
+      return {
+        statusCode: 200,
+        headers: CORS_HEADERS,
+        body: JSON.stringify({ success: true, chat: createChatResult.rows[0] }),
+      };
+    }
+    
     if (action === 'sendMessage') {
       if (!chatId || !message) {
         await client.end();
