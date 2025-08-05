@@ -1,169 +1,142 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>📨 TG Sender</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: sans-serif;
-      background: #f5f5f5;
-      margin: 0;
-      padding: 20px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 500px;
-      background: #fff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    }
-
-    h2 {
-      text-align: center;
-      margin-top: 0;
-    }
-
-    input, textarea, select, button {
-      width: 100%;
-      padding: 10px;
-      margin: 10px 0;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      font-size: 16px;
-    }
-
-    button {
-      background-color: #007bff;
-      color: white;
-      border: none;
-      cursor: pointer;
-      transition: background 0.3s;
-    }
-
-    button:hover {
-      background-color: #0056b3;
-    }
-
-    #messages {
-      max-height: 300px;
-      overflow-y: auto;
-      border: 1px solid #ddd;
-      padding: 10px;
-      margin-top: 10px;
-      background: #fdfdfd;
-      border-radius: 6px;
-    }
-
-    .msg {
-      margin-bottom: 10px;
-    }
-
-    .from {
-      font-weight: bold;
-      color: #333;
-    }
-
-    #sendForm {
-      display: none;
-    }
-
-    #main, #login {
-      display: none;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TG Sender</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #eee;
+    margin: 5px;
+    padding: 0;
+  }
+  #login, #main { display: none; }
+  #login input, #main select, #main textarea, button {
+    width: 100%;
+    font-size: 16px;
+    margin: 5px 0;
+    padding: 6px;
+    box-sizing: border-box;
+  }
+  #messages {
+    background: #fff;
+    border: 1px solid #ccc;
+    height: 200px;
+    overflow-y: scroll;
+    padding: 5px;
+    margin-bottom: 5px;
+  }
+  .msg {
+    margin-bottom: 5px;
+  }
+  .from {
+    font-weight: bold;
+  }
+</style>
 </head>
 <body>
-  <div class="container" id="login">
-    <h2>🔐 Вход</h2>
-    <input type="password" id="password" placeholder="Введите пароль">
-    <button onclick="checkPassword()">Войти</button>
-  </div>
 
-  <div class="container" id="main">
-    <h2>📨 TG Sender</h2>
-    <select id="chatSelect" onchange="loadMessages()">
-      <option value="swlgteam">SWLG</option>
-      <option value="error_kill">EK</option>
-      <option value="ZeroPoint">ZPV</option>
-    </select>
+<div id="login">
+  <input type="password" id="password" placeholder="Пароль" autocomplete="off" />
+  <button onclick="checkPassword()">Войти</button>
+</div>
 
-    <div id="messages"></div>
+<div id="main">
+  <select id="chatSelect" onchange="loadMessages()">
+    <option value="swlgteam">SWLG</option>
+    <option value="error_kill">EK</option>
+    <option value="ZeroPoint">ZPV</option>
+  </select>
+  <div id="messages"></div>
+  <textarea id="msgInput" placeholder="Сообщение"></textarea>
+  <button onclick="sendMessage()">Отправить</button>
+</div>
 
-    <form id="sendForm" onsubmit="sendMessage(event)">
-      <textarea id="msgInput" placeholder="Введите сообщение..."></textarea>
-      <button type="submit">Отправить</button>
-    </form>
-  </div>
+<script>
+  var API_BASE = "https://fenst4r.life/api";
 
-  <script>
-    const API_BASE = "https://fenst4r.life/api";
+  function show(id) {
+    document.getElementById('login').style.display = (id==='login'?'block':'none');
+    document.getElementById('main').style.display = (id==='main'?'block':'none');
+  }
 
-    function checkPassword() {
-      const input = document.getElementById("password").value;
-      fetch(`${API_BASE}/checkPassword`, {
-        method: "POST",
-        body: JSON.stringify({ password: input }),
-        headers: { "Content-Type": "application/json" }
-      })
-      .then(r => r.json())
-      .then(data => {
-        if (data.ok) {
-          document.getElementById("login").style.display = "none";
-          document.getElementById("main").style.display = "block";
-          document.getElementById("sendForm").style.display = "block";
+  function checkPassword() {
+    var p = document.getElementById('password').value;
+    if(!p) { alert('Введите пароль'); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', API_BASE+'/checkPassword', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function(){
+      if(xhr.readyState === 4) {
+        if(xhr.status === 200) {
+          try {
+            var res = JSON.parse(xhr.responseText);
+            if(res.ok) {
+              show('main');
+              loadMessages();
+            } else {
+              alert('Неверный пароль!');
+            }
+          } catch(e) {
+            alert('Ошибка сервера');
+          }
+        } else {
+          alert('Ошибка сети');
+        }
+      }
+    };
+    xhr.send(JSON.stringify({password:p}));
+  }
+
+  function loadMessages() {
+    var chat = document.getElementById('chatSelect').value;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', API_BASE+'/chat/'+chat+'.json', true);
+    xhr.onreadystatechange = function() {
+      if(xhr.readyState === 4 && xhr.status === 200) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          var box = document.getElementById('messages');
+          box.innerHTML = '';
+          for(var i=0; i<data.length; i++) {
+            var m = data[i];
+            var div = document.createElement('div');
+            div.className = 'msg';
+            div.innerHTML = '<span class="from">'+m.from+'</span>: '+m.text;
+            box.appendChild(div);
+          }
+          box.scrollTop = box.scrollHeight;
+        } catch(e) {
+          // ignore
+        }
+      }
+    };
+    xhr.send();
+  }
+
+  function sendMessage() {
+    var text = document.getElementById('msgInput').value.trim();
+    if(!text) return alert('Введите сообщение');
+    var tag = document.getElementById('chatSelect').value;
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', API_BASE+'/sendMessage', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function(){
+      if(xhr.readyState === 4) {
+        if(xhr.status === 200) {
+          document.getElementById('msgInput').value = '';
           loadMessages();
         } else {
-          alert("❌ Неверный пароль!");
+          alert('Ошибка отправки');
         }
-      });
-    }
+      }
+    };
+    xhr.send(JSON.stringify({tag:tag, message:text}));
+  }
 
-    function loadMessages() {
-      const chat = document.getElementById("chatSelect").value;
-      fetch(`${API_BASE}/chat/${chat}.json`)
-        .then(res => res.json())
-        .then(data => {
-          const box = document.getElementById("messages");
-          box.innerHTML = "";
-          data.forEach(m => {
-            const div = document.createElement("div");
-            div.className = "msg";
-            div.innerHTML = `<span class="from">${m.from}</span>: ${m.text}`;
-            box.appendChild(div);
-          });
-          box.scrollTop = box.scrollHeight;
-        });
-    }
+  show('login');
+</script>
 
-    function sendMessage(e) {
-      e.preventDefault();
-      const text = document.getElementById("msgInput").value.trim();
-      const tag = document.getElementById("chatSelect").value;
-
-      if (!text) return;
-
-      fetch(`${API_BASE}/sendMessage`, {
-        method: "POST",
-        body: JSON.stringify({ tag, message: text }),
-        headers: { "Content-Type": "application/json" }
-      })
-      .then(res => res.json())
-      .then(() => {
-        document.getElementById("msgInput").value = "";
-        loadMessages();
-      });
-    }
-
-    // Показываем форму входа по умолчанию
-    document.getElementById("login").style.display = "block";
-  </script>
 </body>
 </html>
