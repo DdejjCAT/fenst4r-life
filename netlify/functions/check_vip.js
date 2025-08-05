@@ -1,44 +1,59 @@
-const fs = require("fs");
-const path = require("path");
+const https = require("https");
+
+function fetchJson(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, (res) => {
+      let data = "";
+
+      if (res.statusCode !== 200) {
+        reject(new Error(`Request Failed. Status Code: ${res.statusCode}`));
+        res.resume();
+        return;
+      }
+
+      res.on("data", (chunk) => (data += chunk));
+      res.on("end", () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch (e) {
+          reject(new Error("Invalid JSON response"));
+        }
+      });
+    }).on("error", reject);
+  });
+}
 
 exports.handler = async (event) => {
-  const vipPath = path.resolve(__dirname, "vip.json");
-
-  let data = {};
-  try {
-    data = JSON.parse(fs.readFileSync(vipPath, "utf-8"));
-  } catch (e) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: "Cannot load vip.json" })
-    };
-  }
-
   const { user_id } = event.queryStringParameters || {};
 
   if (!user_id) {
     return {
       statusCode: 400,
-      body: JSON.stringify({ error: "Missing user_id" })
+      body: JSON.stringify({ error: "Missing user_id" }),
     };
   }
 
-  const expiry = data.vip?.[user_id];
-  if (!expiry) {
+  let data;
+  try {
+    data = await fetchJson("https://fenst4r.life/check/check_vip.json");
+  } catch (error) {
+    console.error("Error fetching VIP data:", error);
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ error: "Failed to load VIP data" }),
+    };
+  }
+
+  const record = data[user_id];
+  if (!record) {
     return {
       statusCode: 200,
-      body: JSON.stringify({ vip: false })
+      body: JSON.stringify({ vip: false }),
     };
   }
-
-  const now = new Date();
-  const exp = new Date(expiry);
 
   return {
     statusCode: 200,
-    body: JSON.stringify({
-      vip: exp > now,
-      expiry: expiry
-    })
+    body: JSON.stringify({ vip: true, expiry: record.expiry || "Неизвестно" }),
   };
 };
