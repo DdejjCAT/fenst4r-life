@@ -265,6 +265,16 @@ GET ${baseUrl}/api/captcha
           }).catch(() => {});
         }
 
+        if (data.status === "success") {
+          return html(`
+            <h1>✅ Капча уже была пройдена успешно</h1>
+          `);
+        }
+        if (data.status === "failed") {
+          return html(`
+            <h1>❌ Капча уже была пройдена неуспешно</h1>
+          `);
+        }
         return {
           statusCode: 200,
           headers: { "Content-Type": "text/html; charset=utf-8" },
