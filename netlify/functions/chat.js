@@ -1,57 +1,35 @@
 import fetch from 'node-fetch';
 
-// Пароль для входа
-const PASSWORD = 'asdik10a022';
+const BOT_TOKEN = process.env.BOT_TOKEN || '8247896267:AAFUuv2xAbmfDlgusWMsc99_74WHpEzB-VE';
 
-// Telegram token (заполнить в переменных окружения Netlify)
-const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const PASSWORD = 'asdik10a022'; // Защитный пароль для API
 
-const API_TELEGRAM = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
+// Чаты: name -> { chatId, title }
+const CHATS = {
+  swlgteam: { chatId: 5199545588, title: 'SWLG' },
+  error_kill: { chatId: 7404596587, title: 'EK' },
+  ZeroPoint: { chatId: 7809269779, title: 'ZPV' },
+};
 
-// Пример статичных чатов с тегами
-const CHATS = [
-  { id: 5199545588, name: 'swlgteam', title: 'SWLG' },
-  { id: 7404596587, name: 'error_kill', title: 'EK' },
-  { id: 7809269779, name: 'ZeroPoint', title: 'ZPV' },
-];
-
-// Хранение сообщений в памяти (в формате { chatName: [{from,text,date}] })
-// **Ограничение: при перезапуске функции память сбрасывается**
-const messagesStorage = {
+// Временное хранилище сообщений (потеряется при cold start)
+const MESSAGES = {
   swlgteam: [],
   error_kill: [],
   ZeroPoint: [],
 };
 
-// Для getUpdates — последний update_id
-let lastUpdateId = 0;
-
-// Вспомогательная функция для отправки сообщения через Telegram API
-async function sendTelegramMessage(chatId, text) {
-  const url = `${API_TELEGRAM}/sendMessage`;
-  const body = { chat_id: chatId, text };
-  const res = await fetch(url, {
+function sendTelegramMessage(chatId, text) {
+  const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+  return fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!data.ok) throw new Error(data.description || 'Telegram send error');
-  return data.result;
-}
-
-// Получить чат по имени
-function getChatByName(name) {
-  return CHATS.find(c => c.name === name);
-}
-
-// Добавить сообщение в память, ограничивая до 100 штук
-function addMessageToStorage(chatName, msg) {
-  if (!messagesStorage[chatName]) messagesStorage[chatName] = [];
-  messagesStorage[chatName].push(msg);
-  if (messagesStorage[chatName].length > 100) {
-    messagesStorage[chatName].shift();
-  }
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+    }),
+  })
+  .then(res => res.json());
 }
 
 export const handler = async (event) => {
@@ -60,132 +38,124 @@ export const handler = async (event) => {
     'Access-Control-Allow-Origin': '*',
   };
 
-  const { action } = event.queryStringParameters || {};
+  const query = event.queryStringParameters || {};
+  const action = query.action || '';
 
+  // Парсим тело, если есть
   let body = {};
-  if (event.body) {
+  if(event.body){
     try {
       body = JSON.parse(event.body);
     } catch {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Invalid JSON' }) };
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Invalid JSON' }),
+      };
     }
   }
 
-  // === Проверка пароля ===
-  if (action === 'checkPassword' && event.httpMethod === 'POST') {
-    const { password } = body;
-    if (typeof password !== 'string') {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Password required' }) };
+  // Проверка пароля для всех действий кроме checkPassword
+  if(action !== 'checkPassword'){
+    if(!body.password || body.password !== PASSWORD){
+      return {
+        statusCode: 403,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Invalid or missing password' }),
+      };
+    }
+  }
+
+  // Действия API:
+
+  if(action === 'checkPassword' && event.httpMethod === 'POST'){
+    if(typeof body.password !== 'string'){
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Password required' }),
+      };
     }
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ ok: password === PASSWORD }),
+      body: JSON.stringify({ ok: body.password === PASSWORD }),
     };
   }
 
-  // === Получение списка чатов ===
-  if (action === 'list' && event.httpMethod === 'GET') {
+  if(action === 'list' && event.httpMethod === 'GET'){
+    // Отдаём список чатов
+    const list = Object.entries(CHATS).map(([name, {title}]) => ({ name, title }));
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(CHATS.map(c => c.name)),
+      body: JSON.stringify(list),
     };
   }
 
-  // === Загрузка сообщений ===
-  if (action === 'load' && event.httpMethod === 'GET') {
-    const tag = event.queryStringParameters?.tag;
-    if (!tag) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag required' }) };
+  if(action === 'load' && event.httpMethod === 'GET'){
+    const tag = query.tag;
+    if(!tag || !CHATS[tag]){
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Tag required and must be valid' }),
+      };
     }
-    if (!getChatByName(tag)) {
-      return { statusCode: 404, headers, body: JSON.stringify({ ok: false, message: 'Chat not found' }) };
-    }
-
-    // Возвращаем сообщения из памяти
-    const memMessages = messagesStorage[tag] || [];
-
+    // Возвращаем последние 100 сообщений из памяти
+    const msgs = MESSAGES[tag] || [];
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(memMessages),
+      body: JSON.stringify(msgs.slice(-100)),
     };
   }
 
-  // === Отправка сообщения ===
-  if (action === 'send' && event.httpMethod === 'POST') {
+  if(action === 'send' && event.httpMethod === 'POST'){
     const { tag, message } = body;
-    if (!tag || !message) {
-      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag and message required' }) };
+    if(!tag || !message){
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Tag and message required' }),
+      };
+    }
+    if(!CHATS[tag]){
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Invalid tag' }),
+      };
+    }
+    const chatId = CHATS[tag].chatId;
+
+    // Отправляем сообщение в Telegram
+    const tgResp = await sendTelegramMessage(chatId, message);
+
+    if(!tgResp.ok){
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ ok: false, message: 'Telegram send error: ' + (tgResp.description || 'unknown') }),
+      };
     }
 
-    const chat = getChatByName(tag);
-    if (!chat) {
-      return { statusCode: 404, headers, body: JSON.stringify({ ok: false, message: 'Chat not found' }) };
-    }
+    // Сохраняем в память
+    if(!MESSAGES[tag]) MESSAGES[tag] = [];
+    MESSAGES[tag].push({
+      from: 'User',
+      text: message,
+      date: Math.floor(Date.now() / 1000),
+    });
 
-    try {
-      // Отправляем в Telegram (например, сюда подставить id чата)
-      // Здесь важно, чтобы у тебя был соответствующий chat_id для отправки!
-      // Для примера — будем считать, что chat.id === Telegram chat_id
-      const sentMsg = await sendTelegramMessage(chat.id, message);
-
-      // Сохраняем в память (от кого "User")
-      addMessageToStorage(tag, {
-        from: 'User',
-        text: message,
-        date: Math.floor(Date.now() / 1000),
-      });
-
-      return { statusCode: 200, headers, body: JSON.stringify({ ok: true, sentMsg }) };
-    } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: e.message }) };
-    }
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({ ok: true }),
+    };
   }
 
-  // === Polling getUpdates ===
-  if (action === 'pollUpdates' && event.httpMethod === 'GET') {
-    if (!TELEGRAM_BOT_TOKEN) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: 'TELEGRAM_BOT_TOKEN not set' }) };
-    }
-    const url = `${API_TELEGRAM}/getUpdates?offset=${lastUpdateId + 1}&timeout=0`;
-    try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!data.ok) {
-        return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: data.description }) };
-      }
-      if (data.result.length > 0) {
-        lastUpdateId = Math.max(...data.result.map(u => u.update_id));
-
-        // Разбираем входящие сообщения
-        for (const update of data.result) {
-          if (!update.message || !update.message.text) continue;
-
-          const chatId = update.message.chat.id;
-          const text = update.message.text;
-          const fromUser = update.message.from.username || update.message.from.first_name || 'Unknown';
-
-          // Найдем tag для этого chatId (по id в CHATS)
-          const chat = CHATS.find(c => c.id === chatId);
-          if (!chat) continue; // если чат не найден — пропускаем
-
-          // Сохраняем сообщение в память
-          addMessageToStorage(chat.name, {
-            from: fromUser,
-            text,
-            date: update.message.date,
-          });
-        }
-      }
-      return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
-    } catch (e) {
-      return { statusCode: 500, headers, body: JSON.stringify({ ok: false, message: e.message }) };
-    }
-  }
-
-  // Если экшн не найден
+  // Неизвестное действие
   return {
     statusCode: 400,
     headers,
