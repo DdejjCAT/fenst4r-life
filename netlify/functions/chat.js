@@ -6,15 +6,15 @@ const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
 let chats = {
   swlgteam: {
-    telegram_chat_id: -1001234567890,
+    telegram_chat_id: 5199545588,
     messages: []
   },
   error_kill: {
-    telegram_chat_id: -1009876543210,
+    telegram_chat_id: 7404596587,
     messages: []
   },
   ZeroPoint: {
-    telegram_chat_id: -1001122334455,
+    telegram_chat_id: 7809269779,
     messages: []
   }
 };
