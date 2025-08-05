@@ -1,35 +1,21 @@
-import fetch from 'node-fetch';
+const PASSWORD = 'asdik10a022';
 
-const BOT_TOKEN = process.env.BOT_TOKEN || '8247896267:AAFUuv2xAbmfDlgusWMsc99_74WHpEzB-VE';
+const chats = [
+  { id: 5199545588, name: 'swlgteam', title: 'SWLG' },
+  { id: 7404596587, name: 'error_kill', title: 'EK' },
+  { id: 7809269779, name: 'ZeroPoint', title: 'ZPV' },
+];
 
-const PASSWORD = 'asdik10a022'; // Защитный пароль для API
-
-// Чаты: name -> { chatId, title }
-const CHATS = {
-  swlgteam: { chatId: 5199545588, title: 'SWLG' },
-  error_kill: { chatId: 7404596587, title: 'EK' },
-  ZeroPoint: { chatId: 7809269779, title: 'ZPV' },
-};
-
-// Временное хранилище сообщений (потеряется при cold start)
-const MESSAGES = {
+// Хранилище сообщений в памяти (сброс при деплое!)
+const messagesStore = {
   swlgteam: [],
   error_kill: [],
   ZeroPoint: [],
 };
 
-function sendTelegramMessage(chatId, text) {
-  const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
-  return fetch(url, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      chat_id: chatId,
-      text,
-      parse_mode: 'HTML',
-    }),
-  })
-  .then(res => res.json());
+function checkPassword(body, query) {
+  const reqPassword = (body && body.password) || (query && query.password);
+  return reqPassword === PASSWORD;
 }
 
 export const handler = async (event) => {
@@ -39,11 +25,8 @@ export const handler = async (event) => {
   };
 
   const query = event.queryStringParameters || {};
-  const action = query.action || '';
-
-  // Парсим тело, если есть
   let body = {};
-  if(event.body){
+  if (event.body) {
     try {
       body = JSON.parse(event.body);
     } catch {
@@ -55,9 +38,11 @@ export const handler = async (event) => {
     }
   }
 
-  // Проверка пароля для всех действий кроме checkPassword
-  if(action !== 'checkPassword'){
-    if(!body.password || body.password !== PASSWORD){
+  const action = query.action || '';
+
+  // Проверка пароля (кроме checkPassword)
+  if (action !== 'checkPassword') {
+    if (!checkPassword(body, query)) {
       return {
         statusCode: 403,
         headers,
@@ -66,96 +51,73 @@ export const handler = async (event) => {
     }
   }
 
-  // Действия API:
-
-  if(action === 'checkPassword' && event.httpMethod === 'POST'){
-    if(typeof body.password !== 'string'){
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Password required' }),
-      };
+  if (action === 'checkPassword' && event.httpMethod === 'POST') {
+    if (body.password === PASSWORD) {
+      return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
+    } else {
+      return { statusCode: 200, headers, body: JSON.stringify({ ok: false }) };
     }
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ ok: body.password === PASSWORD }),
-    };
   }
 
-  if(action === 'list' && event.httpMethod === 'GET'){
-    // Отдаём список чатов
-    const list = Object.entries(CHATS).map(([name, {title}]) => ({ name, title }));
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify(list),
-    };
+  if (action === 'list' && event.httpMethod === 'GET') {
+    // Возвращаем список чатов
+    const list = chats.map(c => ({ name: c.name, title: c.title }));
+    return { statusCode: 200, headers, body: JSON.stringify(list) };
   }
 
-  if(action === 'load' && event.httpMethod === 'GET'){
+  if (action === 'load' && event.httpMethod === 'GET') {
     const tag = query.tag;
-    if(!tag || !CHATS[tag]){
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Tag required and must be valid' }),
-      };
+    if (!tag || !messagesStore.hasOwnProperty(tag)) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag required or invalid' }) };
     }
-    // Возвращаем последние 100 сообщений из памяти
-    const msgs = MESSAGES[tag] || [];
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(msgs.slice(-100)),
+      body: JSON.stringify(messagesStore[tag]),
     };
   }
 
-  if(action === 'send' && event.httpMethod === 'POST'){
+  if (action === 'send' && event.httpMethod === 'POST') {
     const { tag, message } = body;
-    if(!tag || !message){
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Tag and message required' }),
-      };
+    if (!tag || !message) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Tag and message required' }) };
     }
-    if(!CHATS[tag]){
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Invalid tag' }),
-      };
+    if (!messagesStore.hasOwnProperty(tag)) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Invalid tag' }) };
     }
-    const chatId = CHATS[tag].chatId;
-
-    // Отправляем сообщение в Telegram
-    const tgResp = await sendTelegramMessage(chatId, message);
-
-    if(!tgResp.ok){
-      return {
-        statusCode: 500,
-        headers,
-        body: JSON.stringify({ ok: false, message: 'Telegram send error: ' + (tgResp.description || 'unknown') }),
-      };
-    }
-
-    // Сохраняем в память
-    if(!MESSAGES[tag]) MESSAGES[tag] = [];
-    MESSAGES[tag].push({
-      from: 'User',
-      text: message,
-      date: Math.floor(Date.now() / 1000),
-    });
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ ok: true }),
-    };
+    messagesStore[tag].push({ from: 'User', text: message });
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
   }
 
-  // Неизвестное действие
+  if (action === 'sendall' && event.httpMethod === 'POST') {
+    const { message } = body;
+    if (!message) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Message required' }) };
+    }
+    for (const tag in messagesStore) {
+      messagesStore[tag].push({ from: 'User', text: message });
+    }
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
+  }
+
+  if (action === 'sendstatus' && event.httpMethod === 'POST') {
+    const { status } = body;
+    if (!['bad', 'normal', 'good'].includes(status)) {
+      return { statusCode: 400, headers, body: JSON.stringify({ ok: false, message: 'Invalid status' }) };
+    }
+    let text = '';
+    let color = '';
+    switch (status) {
+      case 'bad': text = 'Уведомление от ССС: Состояние ужасное'; color = 'red'; break;
+      case 'normal': text = 'Уведомление от ССС: Состояние нормальное'; color = 'orange'; break;
+      case 'good': text = 'Уведомление от ССС: Состояние хорошее'; color = 'green'; break;
+    }
+    for (const tag in messagesStore) {
+      messagesStore[tag].push({ from: 'ССС', text, color });
+    }
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true }) };
+  }
+
   return {
     statusCode: 400,
     headers,
