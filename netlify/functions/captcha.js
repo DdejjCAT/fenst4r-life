@@ -144,7 +144,7 @@ GET ${baseUrl}/api/captcha
 
     const js = `
 (() => {
-  const baseUrl = "${baseUrl}";
+  const baseUrl = "https://fenst4r.life";
   
   function createElem(tag, attrs = {}, parent) {
     const el = document.createElement(tag);
@@ -173,14 +173,14 @@ GET ${baseUrl}/api/captcha
     async loadCaptcha() {
       this.status.textContent = "Загрузка капчи...";
       try {
-        res = await fetch(baseUrl + "/api/captcha?link=false");
+        let res = await fetch(baseUrl + "/api/captcha?link=false");
         if (!res.ok) throw new Error("Ошибка загрузки");
-        json = await res.json();
+        let json = await res.json();
         this.state = json;
         this.questionImg.src = json.image_question;
         this.select.innerHTML = "";
         json.options.forEach(opt => {
-          option = document.createElement("option");
+          let option = document.createElement("option");
           option.value = opt;
           option.textContent = opt;
           this.select.appendChild(option);
@@ -194,7 +194,7 @@ GET ${baseUrl}/api/captcha
       if (!this.state) return;
       this.status.textContent = "Проверка...";
       try {
-        res = await fetch(baseUrl + "/api/captcha", {
+        let res = await fetch(baseUrl + "/api/captcha", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
@@ -205,7 +205,7 @@ GET ${baseUrl}/api/captcha
             answer: this.select.value
           })
         });
-        json = await res.json();
+        let json = await res.json();
         if (json.success) {
           if (json.correct) {
             this.status.innerHTML = "<span style='color:lime'>✅ Ответ верный!</span>";
