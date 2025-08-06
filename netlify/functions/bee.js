@@ -72,38 +72,38 @@ async function handler(event, context) {
     const userData = token ? await authorize(token) : null;
 
     switch (action) {
-      case 'register': {
-        const { username, password } = body;
-        if (!username || !password) return response(400, { error: 'Нужно username и password' });
+    case 'register': {
+      const { username, password } = body;
+      if (!username || !password) return response(400, { error: 'Нужно username и password' });
 
-        const hashed = await bcrypt.hash(password, 10);
-        try {
-          const res = await client.query(
-            'INSERT INTO users(username, "password") VALUES($1, $2) RETURNING id, username',
-            [username, hashed]
-          );
-          const user = res.rows[0];
-          const token = generateToken(user);
-          return response(200, { token });
-        } catch {
-          return response(400, { error: 'Пользователь уже существует' });
-        }
-      }
-
-      case 'login': {
-        const { username, password } = body;
-        if (!username || !password) return response(400, { error: 'Нужно username и password' });
-
-        const res = await client.query('SELECT id, username, "password" FROM users WHERE username = $1', [username]);
-        if (res.rows.length === 0) return response(400, { error: 'Пользователь не найден' });
-
+      const hashed = await bcrypt.hash(password, 10);
+      try {    
+        const res = await client.query(
+          'INSERT INTO users(username, password_hash) VALUES($1, $2) RETURNING id, username',
+          [username, hashed]
+        );    
         const user = res.rows[0];
-        const passOk = await bcrypt.compare(password, user.password);
-        if (!passOk) return response(400, { error: 'Неверный пароль' });
-
         const token = generateToken(user);
         return response(200, { token });
+      } catch {
+        return response(400, { error: 'Пользователь уже существует' });
       }
+    }
+    
+    case 'login': {
+      const { username, password } = body;
+      if (!username || !password) return response(400, { error: 'Нужно username и password' });
+    
+      const res = await client.query('SELECT id, username, password_hash FROM users WHERE username = $1', [username]);
+      if (res.rows.length === 0) return response(400, { error: 'Пользователь не найден' });
+    
+      const user = res.rows[0];
+      const passOk = await bcrypt.compare(password, user.password_hash);
+      if (!passOk) return response(400, { error: 'Неверный пароль' });
+    
+      const token = generateToken(user);
+      return response(200, { token });
+    }
 
       case 'getContacts': {
         if (!userData) return response(401, 'Unauthorized');
