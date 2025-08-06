@@ -126,17 +126,21 @@ async function handler(event, context) {
         if (!userData) return response(401, 'Unauthorized');
         const { chatId } = body;
         if (!chatId) return response(400, 'chatId required');
-
-        const res = await client.query(`
-          SELECT m.id, m.content, m.type, m.file_url, u.username as nick
-          FROM messages m
-          JOIN users u ON m.user_id = u.id
-          WHERE m.chat_id = $1
-          ORDER BY m.created_at ASC
-        `, [chatId]);
-
-        return response(200, { messages: res.rows });
+        try {
+          const res = await client.query(`
+            SELECT m.id, m.content, u.username as nick, m.created_at
+            FROM messages m
+            JOIN users u ON m.user_id = u.id
+            WHERE m.chat_id = $1
+            ORDER BY m.created_at ASC
+          `, [chatId]);
+          return response(200, { messages: res.rows });
+        } catch (e) {
+          console.error('DB error getMessages:', e);
+          return response(500, { error: 'Database error: ' + e.message });
+        }
       }
+
 
       case 'sendMessage': {
         if (!userData) return response(401, 'Unauthorized');
