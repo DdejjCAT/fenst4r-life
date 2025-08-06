@@ -143,14 +143,19 @@ async function handler(event, context) {
 
       case 'sendMessage': {
         if (!userData) return response(401, 'Unauthorized');
-        const { chatId, content, type = 'text', fileUrl = null } = body;
+        const { chatId, content } = body;
         if (!chatId) return response(400, 'chatId required');
-
-        await client.query(`
-          INSERT INTO messages(chat_id, user_id, content, type, file_url, created_at)
-          VALUES ($1, $2, $3, $4, $5, NOW())
-        `, [chatId, userData.id, content, type, fileUrl]);
-
+      
+        try {
+          await client.query(`
+            INSERT INTO messages(chat_id, user_id, content, created_at)
+            VALUES ($1, $2, $3, NOW())
+          `, [chatId, userData.id, content]);
+        } catch (e) {
+          console.error('DB error sendMessage:', e);
+          return response(500, { error: e.message });
+        }
+      
         return response(200, { success: true });
       }
 
