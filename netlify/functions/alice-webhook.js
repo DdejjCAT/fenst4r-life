@@ -1,12 +1,23 @@
+import fetch from 'node-fetch';  // или const fetch = require('node-fetch');
+
+const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // твой AI21 ключ
+const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
+
+// Встроенный системный промпт (пример Alice)
+const SYSTEM_PROMPT = `
+Ты — дружелюбный помощник NEIROST4R для Алисы Яндекс. Отвечай быстро, просто и по-доброму, как хороший друг. 
+Не размышляй долго, не объясняй сложно — только по делу, коротко и понятно. Говори живо и легко, будто общаешься вживую.
+`;
+
+function normalize(text) {
+  return text
+    .toLowerCase()
+    .replace(/[.,!?—–-]/g, '')
+    .trim();
+}
+
 export async function handler(event) {
   console.log("Webhook received", event.httpMethod, event.body);
-
-  function normalize(text) {
-    return text
-      .toLowerCase()                     // к нижнему регистру
-      .replace(/[.,!?—–-]/g, '')         // убираем пунктуацию
-      .trim();                           // убираем пробелы в начале и конце
-  }
 
   if (event.httpMethod === "GET") {
     return {
@@ -36,17 +47,14 @@ export async function handler(event) {
   const userMessageRaw = body.request?.original_utterance || "";
   const userMessage = userMessageRaw.trim().toLowerCase();
   const normalizedMessage = normalize(userMessage);
-  
+
   console.log("User message:", userMessageRaw);
 
   if (["стоп", "выход", "пока", "закрыть", "закончить", "до свидания"].includes(userMessage)) {
     return respond("До свидания! Если захотите, всегда можете вернуться.", true, body.version);
   }
 
-  if (
-    normalizedMessage === "помощь" ||
-    normalizedMessage === "что ты умеешь"
-  ) {
+  if (["помощь", "что ты умеешь"].includes(normalizedMessage)) {
     return respond(
       "Навык использует нейросеть NEIROST4R. Просто задайте вопрос или начните диалог.",
       false,
@@ -62,25 +70,34 @@ export async function handler(event) {
     );
   }
 
-  // NEIROST4R API
+  // Формируем тело запроса к AI21 Studio
+  const payload = {
+    model: "jamba-large",
+    maxTokens: 1000,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: userMessageRaw }
+    ]
+  };
+
   try {
-    const aiRes = await fetch("https://fenst4r.life/api/ai_v2", {
+    const aiRes = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        profile: "Alice",
-        message: userMessageRaw,
-        model: "jamba-large",
-      }),
+      headers: {
+        Authorization: `Bearer ${API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
     });
 
     if (!aiRes.ok) {
-      console.error("Ошибка от нейросети:", aiRes.status);
+      const errorText = await aiRes.text();
+      console.error("Ошибка от нейросети:", aiRes.status, errorText);
       return respond("Извините, нейросеть сейчас недоступна.", true, body.version);
     }
 
     const data = await aiRes.json();
-    const aiAnswerRaw = data.reply;
+    const aiAnswerRaw = data.choices?.[0]?.message?.content;
 
     if (!aiAnswerRaw) {
       console.error("Нет поля reply в ответе AI");
@@ -89,6 +106,7 @@ export async function handler(event) {
 
     const cleanedAnswer = stripFormatting(aiAnswerRaw);
     return respond(cleanedAnswer, false, body.version);
+
   } catch (e) {
     console.error("Ошибка обращения к нейросети:", e);
     return respond("Произошла ошибка при обращении к нейросети.", true, body.version);
