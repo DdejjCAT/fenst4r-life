@@ -43,9 +43,6 @@ export async function handler(event) {
     return respond('До свидания! Возвращайтесь, когда захотите.', true, body.version);
   }
 
-
-  const userMessageRaw = body.request?.original_utterance || '';
-
   if (!userMessageRaw.trim()) {
     // Пустое сообщение — ответить пользователю дружелюбно
     return respond(
