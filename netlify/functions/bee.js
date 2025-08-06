@@ -1,6 +1,6 @@
-// bee.js — серверная функция, node.js
+// bee.js
 
-const { Client } = require('pg');  // для работы с PostgreSQL
+const { Client } = require('pg');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -32,82 +32,95 @@ async function authorize(token) {
   }
 }
 
+function response(statusCode, body) {
+  return {
+    statusCode,
+    headers: {
+      'Access-Control-Allow-Origin': '*', // <-- ВАЖНО
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  };
+}
+
 async function handler(event, context) {
   await connect();
 
+  // CORS preflight
+  if (event.httpMethod === 'OPTIONS') {
+    return response(200, 'OK');
+  }
+
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method Not Allowed' };
+    return response(405, 'Method Not Allowed');
   }
 
   let body = {};
   try {
     body = JSON.parse(event.body);
   } catch (e) {
-    return { statusCode: 400, body: 'Invalid JSON' };
+    return response(400, 'Invalid JSON');
   }
 
   const { action, token } = body;
-
-  // Некоторые действия требуют авторизации
   const userData = token ? await authorize(token) : null;
 
   switch (action) {
     case 'register': {
       const { username, password } = body;
-      if (!username || !password) {
-        return { statusCode: 400, body: JSON.stringify({ error: 'Нужно username и password' }) };
-      }
+      if (!username || !password) return response(400, { error: 'Нужно username и password' });
+
       const hashed = await bcrypt.hash(password, 10);
       try {
-        const res = await client.query('INSERT INTO users(username, password) VALUES($1, $2) RETURNING id, username', [username, hashed]);
+        const res = await client.query(
+          'INSERT INTO users(username, password) VALUES($1, $2) RETURNING id, username',
+          [username, hashed]
+        );
         const user = res.rows[0];
         const token = generateToken(user);
-        return { statusCode: 200, body: JSON.stringify({ token }) };
-      } catch (e) {
-        return { statusCode: 400, body: JSON.stringify({ error: 'Пользователь уже существует' }) };
+        return response(200, { token });
+      } catch {
+        return response(400, { error: 'Пользователь уже существует' });
       }
     }
 
     case 'login': {
       const { username, password } = body;
-      if (!username || !password) {
-        return { statusCode: 400, body: JSON.stringify({ error: 'Нужно username и password' }) };
-      }
+      if (!username || !password) return response(400, { error: 'Нужно username и password' });
+
       const res = await client.query('SELECT id, username, password FROM users WHERE username=$1', [username]);
-      if (res.rows.length === 0) {
-        return { statusCode: 400, body: JSON.stringify({ error: 'Пользователь не найден' }) };
-      }
+      if (res.rows.length === 0) return response(400, { error: 'Пользователь не найден' });
+
       const user = res.rows[0];
       const passOk = await bcrypt.compare(password, user.password);
-      if (!passOk) {
-        return { statusCode: 400, body: JSON.stringify({ error: 'Неверный пароль' }) };
-      }
+      if (!passOk) return response(400, { error: 'Неверный пароль' });
+
       const token = generateToken(user);
-      return { statusCode: 200, body: JSON.stringify({ token }) };
+      return response(200, { token });
     }
 
     case 'getContacts': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
+      if (!userData) return response(401, 'Unauthorized');
       const res = await client.query('SELECT id, username FROM users WHERE id != $1', [userData.id]);
-      return { statusCode: 200, body: JSON.stringify({ contacts: res.rows }) };
+      return response(200, { contacts: res.rows });
     }
 
     case 'getChats': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
-      // Пример: получить чаты пользователя
+      if (!userData) return response(401, 'Unauthorized');
       const res = await client.query(`
         SELECT c.id, c.name, c.type
         FROM chats c
         JOIN chat_members m ON c.id = m.chat_id
         WHERE m.user_id = $1
       `, [userData.id]);
-      return { statusCode: 200, body: JSON.stringify({ chats: res.rows }) };
+      return response(200, { chats: res.rows });
     }
 
     case 'getMessages': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
+      if (!userData) return response(401, 'Unauthorized');
       const { chatId } = body;
-      if (!chatId) return { statusCode: 400, body: 'chatId required' };
+      if (!chatId) return response(400, 'chatId required');
 
       const res = await client.query(`
         SELECT m.id, m.content, m.type, m.file_url, u.username as nick
@@ -117,28 +130,27 @@ async function handler(event, context) {
         ORDER BY m.created_at ASC
       `, [chatId]);
 
-      return { statusCode: 200, body: JSON.stringify({ messages: res.rows }) };
+      return response(200, { messages: res.rows });
     }
 
     case 'sendMessage': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
+      if (!userData) return response(401, 'Unauthorized');
       const { chatId, content, type = 'text', fileUrl = null } = body;
-      if (!chatId) return { statusCode: 400, body: 'chatId required' };
+      if (!chatId) return response(400, 'chatId required');
 
       await client.query(`
         INSERT INTO messages(chat_id, user_id, content, type, file_url, created_at)
         VALUES ($1, $2, $3, $4, $5, NOW())
       `, [chatId, userData.id, content, type, fileUrl]);
 
-      return { statusCode: 200, body: JSON.stringify({ success: true }) };
+      return response(200, { success: true });
     }
 
     case 'createPrivateChat': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
+      if (!userData) return response(401, 'Unauthorized');
       const { withUserId } = body;
-      if (!withUserId) return { statusCode: 400, body: 'withUserId required' };
+      if (!withUserId) return response(400, 'withUserId required');
 
-      // Проверим есть ли чат между двумя пользователями
       const res = await client.query(`
         SELECT c.id FROM chats c
         JOIN chat_members m1 ON c.id = m1.chat_id AND m1.user_id = $1
@@ -146,44 +158,33 @@ async function handler(event, context) {
         WHERE c.type = 'private'
       `, [userData.id, withUserId]);
 
-      if (res.rows.length > 0) {
-        return { statusCode: 200, body: JSON.stringify({ chatId: res.rows[0].id }) };
-      }
+      if (res.rows.length > 0) return response(200, { chatId: res.rows[0].id });
 
-      // Создаем чат и участников
-      const chatRes = await client.query(`
-        INSERT INTO chats(type) VALUES('private') RETURNING id
-      `);
+      const chatRes = await client.query(`INSERT INTO chats(type) VALUES('private') RETURNING id`);
       const chatId = chatRes.rows[0].id;
+
       await client.query('INSERT INTO chat_members(chat_id, user_id) VALUES($1, $2), ($1, $3)', [chatId, userData.id, withUserId]);
 
-      return { statusCode: 200, body: JSON.stringify({ chatId }) };
+      return response(200, { chatId });
     }
 
     case 'createGroupChat': {
-      if (!userData) return { statusCode: 401, body: 'Unauthorized' };
+      if (!userData) return response(401, 'Unauthorized');
       const { name, members } = body;
-      if (!name || !Array.isArray(members)) return { statusCode: 400, body: 'name и members обязательны' };
+      if (!name || !Array.isArray(members)) return response(400, 'name и members обязательны');
 
-      const chatRes = await client.query(`
-        INSERT INTO chats(name, type) VALUES ($1, 'group') RETURNING id
-      `, [name]);
+      const chatRes = await client.query(`INSERT INTO chats(name, type) VALUES ($1, 'group') RETURNING id`, [name]);
       const chatId = chatRes.rows[0].id;
 
-      // Добавляем участников
       const vals = members.map((id, i) => `(${chatId}, $${i + 1})`).join(',');
-      await client.query(`
-        INSERT INTO chat_members(chat_id, user_id) VALUES ${vals}
-      `, members);
-
-      // Добавляем создателя тоже
+      await client.query(`INSERT INTO chat_members(chat_id, user_id) VALUES ${vals}`, members);
       await client.query('INSERT INTO chat_members(chat_id, user_id) VALUES ($1, $2)', [chatId, userData.id]);
 
-      return { statusCode: 200, body: JSON.stringify({ chatId }) };
+      return response(200, { chatId });
     }
 
     default:
-      return { statusCode: 400, body: JSON.stringify({ error: 'Unknown action' }) };
+      return response(400, { error: 'Unknown action' });
   }
 }
 
