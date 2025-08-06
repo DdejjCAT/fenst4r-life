@@ -43,6 +43,18 @@ export async function handler(event) {
     return respond('До свидания! Возвращайтесь, когда захотите.', true, body.version);
   }
 
+
+  const userMessageRaw = body.request?.original_utterance || '';
+
+  if (!userMessageRaw.trim()) {
+    // Пустое сообщение — ответить пользователю дружелюбно
+    return respond(
+      'Привет! Пожалуйста, скажи что-нибудь, чтобы я мог ответить.',
+      false,
+      body.version
+    );
+  }
+
   // Обработка помощи
   if (['помощь', 'что ты умеешь'].includes(normalizedMessage)) {
     return respond('Я нейросеть NEIROST4R. Задай вопрос или скажи "Помощь".', false, body.version);
