@@ -1,5 +1,3 @@
-// bee.js
-
 const { Client } = require('pg');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -36,7 +34,7 @@ function response(statusCode, body) {
   return {
     statusCode,
     headers: {
-      'Access-Control-Allow-Origin': '*', // <-- ВАЖНО
+      'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
     },
@@ -47,7 +45,6 @@ function response(statusCode, body) {
 async function handler(event, context) {
   await connect();
 
-  // CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return response(200, 'OK');
   }
@@ -74,7 +71,7 @@ async function handler(event, context) {
       const hashed = await bcrypt.hash(password, 10);
       try {
         const res = await client.query(
-          'INSERT INTO users(username, password) VALUES($1, $2) RETURNING id, username',
+          'INSERT INTO users(username, "password") VALUES($1, $2) RETURNING id, username',
           [username, hashed]
         );
         const user = res.rows[0];
@@ -89,7 +86,7 @@ async function handler(event, context) {
       const { username, password } = body;
       if (!username || !password) return response(400, { error: 'Нужно username и password' });
 
-      const res = await client.query('SELECT id, username, password FROM users WHERE username=$1', [username]);
+      const res = await client.query('SELECT id, username, "password" FROM users WHERE username = $1', [username]);
       if (res.rows.length === 0) return response(400, { error: 'Пользователь не найден' });
 
       const user = res.rows[0];
