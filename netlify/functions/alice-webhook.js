@@ -8,7 +8,7 @@ const API_KEY = '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // твой AI21 клю�
 const API_URL = 'https://api.ai21.com/studio/v1/chat/completions';
 
 const SYSTEM_PROMPT = `
-Ты — дружелюбный помощник NEIROST4R для Алисы Яндекс. Отвечай быстро, просто и по-доброму.
+Ты — дружелюбный помощник NEIROST4R для Пользователя. Отвечай быстро, просто и по-доброму.
 `;
 
 function normalize(text) {
