@@ -141,7 +141,6 @@ async function handler(event, context) {
         }
       }
 
-
       case 'sendMessage': {
         if (!userData) return response(401, 'Unauthorized');
         const { chatId, content, type = 'text', fileUrl = null } = body;
