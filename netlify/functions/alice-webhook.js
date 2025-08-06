@@ -70,7 +70,7 @@ exports.handler = async function(event) {
   const systemPrompt = `Ты — дружелюбный, быстрый и очень лаконичный помощник NEIROST4R. Отвечай коротко, по сути, без воды.`;
 
   const payload = {
-    model: 'jamba-medium', // более лёгкая модель для скорости
+    model: 'gpt-4o', // более лёгкая модель для скорости
     maxTokens: 300,
     messages: [
       { role: 'system', content: systemPrompt },
