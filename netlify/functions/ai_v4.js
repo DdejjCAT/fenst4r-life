@@ -57,13 +57,48 @@ async function generateFinalAnswer(query, searchResults) {
 }
 
 const AVAILABLE_FLAGS = {
+  provider: { type: 'string', default: 'ai21' }, // "ai21" или "mistral"
+  model: { type: 'string', default: 'jamba-large' }, // любое название модели
   formatting: { type: 'boolean', default: true },
   raw: { type: 'boolean', default: false },
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
-  model: { type: 'string', default: 'gpt-4' },
   sources: { type: 'boolean', default: false }
 };
+
+async function universalChatApi(messages, flags) {
+  if (flags.provider === 'ai21') {
+    return ai21ChatApi(messages, flags);
+  } else if (flags.provider === 'mistral') {
+    return mistralChatApi(messages, flags);
+  } else {
+    throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
+  }
+}
+
+async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
+  const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
+
+  const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: flags.model,
+      max_tokens: flags.max_tokens || 1000,
+      messages
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('Mistral API error: ' + await response.text());
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content.trim();
+}
 
 function processFlags(inputFlags = {}) {
   return Object.fromEntries(
@@ -557,7 +592,7 @@ exports.handler = async function(event) {
     const searchResults = await searchAllSources(searchQuery);
   
     // 3. Генерируем итоговый ответ AI по найденному
-    const answer = await generateFinalAnswer(searchQuery, searchResults);
+    const answer = await universalChatApi(messages, flags);
   
     messages.push({ role: 'assistant', content: `Вот это самая актуальная информация:\n${answer}` });
     messages.push({ role: 'user', content: message });
