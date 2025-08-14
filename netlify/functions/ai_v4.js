@@ -489,7 +489,7 @@ exports.handler = async function(event) {
 
   const date = new Date().toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
   const basePrompt = customSystem || profiles[profile] || profiles.friendly;
-  const systemPrompt = `Сегодняшняя дата: ${date}.\nОтвечай строго по фактам из предоставленной информации.\nДобавляй список источников в конце ответа.\n${basePrompt}`;
+  const systemPrompt = `Сегодняшняя дата: ${date}. Не нужно её писать на постоянке.\nОтвечай строго по фактам из предоставленной информации.\nДобавляй список источников в конце ответа.\n${basePrompt}`;
 
   const messages = [{ role: 'system', content: systemPrompt }];
 
