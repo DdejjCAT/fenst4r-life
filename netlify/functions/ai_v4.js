@@ -1,104 +1,18 @@
 const RSSParser = require('rss-parser');
 const rssParser = new RSSParser();
-const cheerio = require('cheerio');
 const fetch = require('node-fetch');
+const cheerio = require('cheerio');
 
-async function extractSearchQuery(userMessage) {
-  const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
-  return ai21ChatApi([{ role: 'system', content: prompt }]);
-}
-
-async function openLibrarySearch(query) {
-  try {
-    const encoded = encodeURIComponent(query);
-    const res = await fetch(`https://openlibrary.org/search/authors.json?q=${encoded}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data.docs) return [];
-    return data.docs.slice(0, 3).map(doc => ({
-      title: doc.name,
-      snippet: `Родился: ${doc.birth_date || 'неизвестно'}, Умер: ${doc.death_date || 'неизвестно'}`,
-      link: `https://openlibrary.org${doc.key}`,
-    }));
-  } catch {
-    return [];
-  }
-}
-
-async function searchAllSources(query) {
-  const rssSources = [
-    parseRSS('https://habr.com/ru/rss/all/all/', query),
-    parseRSS('https://lenta.ru/rss/news', query),
-    parseRSS('https://ria.ru/export/rss2/archive/index.xml', query)
-  ];
-  const [habr, lenta, ria, openLib] = await Promise.all([
-    ...rssSources,
-    openLibrarySearch(query)
-  ]);
-  
-  const ddg = await duckDuckGoSearch(query);
-  const wiki = await wikipediaSummary(query);
-  
-  let combined = [...habr, ...lenta, ...ria, ...openLib];
-  if (ddg) combined.push({ title: 'DuckDuckGo', snippet: ddg, link: '' });
-  if (wiki) combined.push({ title: 'Wikipedia', snippet: wiki, link: '' });
-  
-  // Уникальные по ссылке + максимум 10
-  const unique = Array.from(new Map(combined.map(i => [i.link || i.title, i])).values()).slice(0, 10);
-  return unique;
-}
-
-async function generateFinalAnswer(query, searchResults) {
-  const summary = searchResults
-    .map(item => `Заголовок: ${item.title}\nОписание: ${item.snippet}\n${item.link ? 'Ссылка: ' + item.link : ''}`)
-    .join('\n\n');
-  const prompt = `Вот что найдено по запросу "${query}":\n${summary}\nСформируй краткий, понятный ответ пользователю без ссылок, дай только суть.`;
-  return ai21ChatApi([{ role: 'system', content: prompt }]);
-}
-
+// ====== Флаги ======
 const AVAILABLE_FLAGS = {
-  provider: { type: 'string', default: 'ai21' }, // "ai21" или "mistral"
-  model: { type: 'string', default: 'jamba-large' }, // любое название модели
+  provider: { type: 'string', default: 'ai21' }, // ai21 или mistral
+  model: { type: 'string', default: 'jamba-large' },
   formatting: { type: 'boolean', default: true },
   raw: { type: 'boolean', default: false },
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false }
 };
-
-async function universalChatApi(messages, flags) {
-  if (flags.provider === 'ai21') {
-    return ai21ChatApi(messages, flags);
-  } else if (flags.provider === 'mistral') {
-    return mistralChatApi(messages, flags);
-  } else {
-    throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
-  }
-}
-
-async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
-  const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
-
-  const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: flags.model,
-      max_tokens: flags.max_tokens || 1000,
-      messages
-    })
-  });
-
-  if (!response.ok) {
-    throw new Error('Mistral API error: ' + await response.text());
-  }
-
-  const data = await response.json();
-  return data.choices[0].message.content.trim();
-}
 
 function processFlags(inputFlags = {}) {
   return Object.fromEntries(
@@ -110,66 +24,7 @@ function processFlags(inputFlags = {}) {
   );
 }
 
-const parseRSS = (url, query) =>
-  rssParser.parseURL(url)
-    .then(feed => feed.items.filter(item => (item.title + (item.contentSnippet || '')).toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 3)
-    .map(({ title, link, contentSnippet }) => ({ title, link, snippet: contentSnippet || '' })))
-    .catch(() => []);
-
-async function duckDuckGoSearch(query) {
-  const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&skip_disambig=1&kl=ru-ru`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    // Пример: вернуть абстракт и ссылку
-    if (data.AbstractText)
-      return `DuckDuckGo: ${data.AbstractText}\nПодробнее: ${data.AbstractURL}`;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-async function wikipediaSummary(query) {
-  // Пробуем получить краткую статью с Википедии на русском
-  const url = `https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.extract)
-      return `Википедия: ${data.extract}\nСсылка: https://ru.wikipedia.org/wiki/${encodeURIComponent(query)}`;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-const InternetSearch = async (query) => {
-  const sources = [
-    parseRSS('https://habr.com/ru/rss/all/all/', query),
-    parseRSS('https://lenta.ru/rss/news', query),
-    parseRSS('https://ria.ru/export/rss2/archive/index.xml', query)
-  ];
-  const results = (await Promise.all(sources)).flat();
-  const unique = Array.from(new Map(results.map(n => [n.link, n])).values()).slice(0, 5);
-  return unique.map(n => `Заголовок: ${n.title}\nОписание: ${n.snippet}\nСсылка: ${n.link}`).join('\n\n');
-};
-
-const stripMarkdown = (text = '') => text
-  .replace(/\*\*(.*?)\*\*/g, '$1')
-  .replace(/__(.*?)__/g, '$1')
-  .replace(/~~(.*?)~~/g, '$1')
-  .replace(/`([^`]+)`/g, '$1')
-  .replace(/```[\s\S]*?```/g, '')
-  .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-  .replace(/<[^>]*>/g, '')
-  .trim();
-
-const cleanEmptyObjects = (str = '') => str.replace(/\{\s*\}/g, '').replace(/\[\s*\]/g, '');
-
+// ====== Профили NEIROST4R ======
 const profiles = {
 
   code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Ты возвращаешь ТОЛЬКО JSON в формате: 
@@ -519,59 +374,113 @@ action: {type: open_url, url: https://youtube.com}
 
 };
 
+// ====== Универсальный API ======
+async function universalChatApi(messages, flags) {
+  if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
+  if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
+  throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
+}
+
 async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
-
-  const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+  const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: flags.model,
-      maxTokens: flags.maxTokens,
-      messages
-    })
+    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: flags.model, maxTokens: flags.maxTokens, messages })
   });
-
-  if (!response.ok) {
-    throw new Error('AI21 API error: ' + await response.text());
-  }
-
-  const data = await response.json();
+  if (!res.ok) throw new Error('AI21 API error: ' + await res.text());
+  const data = await res.json();
   return data.choices[0].message.content.trim();
 }
 
-exports.handler = async function(event) {
-  const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e'; // ← ДОБАВЬ ЭТО
-  
-  // example messages, flags
-  const messages = [{ role: 'user', content: 'Привет' }];
-  const flags = { model: 'jamba-large' };
-
-  const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
+  const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
+  const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
     method: 'POST',
-    headers: { Authorization: `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages }),
+    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: flags.model, max_tokens: flags.max_tokens || 1000, messages })
   });
-
+  if (!res.ok) throw new Error('Mistral API error: ' + await res.text());
   const data = await res.json();
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ response: data.choices[0].message.content }),
-  };
-};
+  return data.choices[0].message.content.trim();
+}
 
+// ====== Поиск и обработка информации ======
+async function extractSearchQuery(userMessage) {
+  const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
+  return ai21ChatApi([{ role: 'system', content: prompt }]);
+}
+
+async function openLibrarySearch(query) {
+  try {
+    const encoded = encodeURIComponent(query);
+    const res = await fetch(`https://openlibrary.org/search/authors.json?q=${encoded}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.docs || []).slice(0, 3).map(doc => ({
+      title: doc.name,
+      snippet: `Родился: ${doc.birth_date || 'неизвестно'}, Умер: ${doc.death_date || 'неизвестно'}`,
+      link: `https://openlibrary.org${doc.key}`
+    }));
+  } catch {
+    return [];
+  }
+}
+
+const parseRSS = (url, query) =>
+  rssParser.parseURL(url)
+    .then(feed => feed.items.filter(item => (item.title + (item.contentSnippet || '')).toLowerCase().includes(query.toLowerCase()))
+    .slice(0, 3)
+    .map(({ title, link, contentSnippet }) => ({ title, link, snippet: contentSnippet || '' })))
+    .catch(() => []);
+
+async function duckDuckGoSearch(query) {
+  try {
+    const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&skip_disambig=1&kl=ru-ru`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.AbstractText ? `DuckDuckGo: ${data.AbstractText}\nПодробнее: ${data.AbstractURL}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function wikipediaSummary(query) {
+  try {
+    const res = await fetch(`https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.extract ? `Википедия: ${data.extract}\nСсылка: https://ru.wikipedia.org/wiki/${encodeURIComponent(query)}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function searchAllSources(query) {
+  const rssSources = [
+    parseRSS('https://habr.com/ru/rss/all/all/', query),
+    parseRSS('https://lenta.ru/rss/news', query),
+    parseRSS('https://ria.ru/export/rss2/archive/index.xml', query)
+  ];
+  const [habr, lenta, ria, openLib] = await Promise.all([...rssSources, openLibrarySearch(query)]);
+  const ddg = await duckDuckGoSearch(query);
+  const wiki = await wikipediaSummary(query);
+  let combined = [...habr, ...lenta, ...ria, ...openLib];
+  if (ddg) combined.push({ title: 'DuckDuckGo', snippet: ddg, link: '' });
+  if (wiki) combined.push({ title: 'Wikipedia', snippet: wiki, link: '' });
+  return Array.from(new Map(combined.map(i => [i.link || i.title, i])).values()).slice(0, 10);
+}
+
+// ====== Утилиты ======
+const stripMarkdown = (text = '') => text.replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1').replace(/~~(.*?)~~/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/<[^>]*>/g, '').trim();
+const cleanEmptyObjects = (str = '') => str.replace(/\{\s*\}/g, '').replace(/\[\s*\]/g, '');
+
+// ====== Главный handler ======
 exports.handler = async function(event) {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: JSON.stringify({ error: 'Only POST requests allowed' }) };
 
   let body;
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, body: 'Invalid JSON' };
-  }
+  try { body = JSON.parse(event.body || '{}'); } catch { return { statusCode: 400, body: 'Invalid JSON' }; }
 
   const { message = 'Привет', profile = 'friendly', need_search = false, customSystem, flags: inputFlags } = body;
   const flags = processFlags(inputFlags);
@@ -582,36 +491,21 @@ exports.handler = async function(event) {
   const basePrompt = customSystem || profiles[profile] || profiles.friendly;
   const systemPrompt = `Сегодняшняя дата: ${date}.\nОтвечай строго по фактам из предоставленной информации.\nДобавляй список источников в конце ответа.\n${basePrompt}`;
 
-  const messages = [{ role: 'system', content: systemPrompt + '\nОтвечай строго на основе данных, которые ты получил от ассистента, игнорируй всё остальное.' }];
+  const messages = [{ role: 'system', content: systemPrompt }];
 
   if (need_search) {
-    // 1. Выделяем ключевой запрос из userMessage
     const searchQuery = await extractSearchQuery(message);
-  
-    // 2. Ищем по всем источникам
     const searchResults = await searchAllSources(searchQuery);
-  
-    // 3. Генерируем итоговый ответ AI по найденному
-    const answer = await universalChatApi(messages, flags);
-  
-    messages.push({ role: 'assistant', content: `Вот это самая актуальная информация:\n${answer}` });
-    messages.push({ role: 'user', content: message });
-  } else {
-    messages.push({ role: 'user', content: message });
+    const searchSummary = searchResults.map(item => `Заголовок: ${item.title}\nОписание: ${item.snippet}\n${item.link ? 'Ссылка: ' + item.link : ''}`).join('\n\n');
+    messages.push({ role: 'assistant', content: `Вот что найдено по запросу:\n${searchSummary}` });
   }
 
-  if (flags.sources) messages.push({ role: 'user', content: message + '\nПожалуйста, обязательно добавь в ответ список источников и ссылок на информацию.' });
+  messages.push({ role: 'user', content: message });
+
+  if (flags.sources) messages.push({ role: 'user', content: message + '\nПожалуйста, добавь список источников.' });
 
   try {
-    const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer 6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: flags.model, maxTokens: 1000, messages })
-    });
-
-    if (!res.ok) throw new Error('AI API error: ' + await res.text());
-
-    let answer = (await res.json()).choices[0].message.content;
+    let answer = await universalChatApi(messages, flags);
 
     if (!flags.raw) {
       if (!flags.formatting) answer = stripMarkdown(answer);
@@ -624,4 +518,3 @@ exports.handler = async function(event) {
     return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
   }
 };
-
