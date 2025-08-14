@@ -10,213 +10,66 @@
     href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/4.0.0/github-markdown.min.css"
   />
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-        "Helvetica Neue", Arial, sans-serif;
-      background-color: #fff;
-      color: #24292f;
-      margin: 0;
-      padding: 0;
-      transition: margin-left 0.3s ease;
-    }
-    h1,
-    h2,
-    h3 {
-      color: #0366d6;
-    }
-    h1 {
-      border-bottom: 2px solid #f1f1f1;
-      padding-bottom: 5px;
-    }
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 220px;
-      background-color: #f6f8fa;
-      border-right: 1px solid #e1e4e8;
-      padding: 20px;
-      overflow-y: auto;
-      transition: width 0.3s ease, padding 0.3s ease, border 0.3s ease;
-      z-index: 1001;
-    }
-    .sidebar.collapsed {
-      width: 0;
-      padding: 20px 0;
-      overflow: hidden;
-      border: none;
-    }
-    .sidebar h2 {
-      font-size: 16px;
-      margin-bottom: 10px;
-      white-space: nowrap;
-      opacity: 1;
-      transition: opacity 0.3s ease;
-    }
-    .sidebar.collapsed h2 {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .sidebar ul {
-      list-style-type: none;
-      padding-left: 0;
-      margin: 0;
-      opacity: 1;
-      transition: opacity 0.3s ease;
-    }
-    .sidebar.collapsed ul {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .sidebar li {
-      margin: 5px 0;
-    }
-    .sidebar li a {
-      color: #0366d6;
-      text-decoration: none;
-      font-size: 14px;
-      white-space: nowrap;
-    }
-    .sidebar li a:hover {
-      text-decoration: underline;
-    }
-
-    /* Кнопка сворачивания */
-    #toggleSidebarBtn {
-      position: fixed;
-      top: 15px;
-      left: 220px;
-      width: 30px;
-      height: 30px;
-      background-color: #0366d6;
-      border: none;
-      border-radius: 3px;
-      color: white;
-      cursor: pointer;
-      transition: left 0.3s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      user-select: none;
-      z-index: 1002;
-    }
-    .sidebar.collapsed + #toggleSidebarBtn {
-      left: 0;
-    }
-
-    /* Основной контент — сдвинут вправо на 40px */
-    .content {
-      margin-left: 280px; /* было 240px */
-      padding: 20px;
-      max-width: 1100px;
-      transition: margin-left 0.3s ease;
-    }
-    .content.collapsed {
-      margin-left: 60px; /* было 20px */
-    }
-    .content h2 {
-      font-size: 24px;
-    }
-    .content p {
-      line-height: 1.6;
-    }
-    pre {
-      background-color: #f6f8fa;
-      border-radius: 6px;
-      padding: 10px;
-      font-size: 14px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    #copySection {
-      margin: 30px 0;
-      padding: 15px;
-      background: #e1f5fe;
-      border: 1px solid #81d4fa;
-      border-radius: 6px;
-    }
-    #copyBtn {
-      padding: 10px 18px;
-      font-size: 16px;
-      cursor: pointer;
-      background-color: #0366d6;
-      border: none;
-      border-radius: 4px;
-      color: white;
-      user-select: none;
-    }
-    #copyStatus {
-      margin-top: 10px;
-      font-weight: 600;
-      color: #0b6623;
-    }
-
-    /* Кнопка "Добавить свой промт" */
-    #addPromptBtn {
-      padding: 10px 18px;
-      font-size: 16px;
-      cursor: pointer;
-      background-color: #28a745;
-      border: none;
-      border-radius: 4px;
-      color: white;
-      user-select: none;
-      font-weight: bold;
-      transition: background-color 0.2s ease;
-      margin-top: 20px;
-    }
-    #addPromptBtn:hover {
-      background-color: #218838;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #fff; color: #24292f; margin: 0; padding: 0; transition: margin-left 0.3s ease; }
+    h1,h2,h3 { color: #0366d6; }
+    h1 { border-bottom: 2px solid #f1f1f1; padding-bottom: 5px; }
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 220px; background-color: #f6f8fa; border-right: 1px solid #e1e4e8; padding: 20px; overflow-y: auto; transition: width 0.3s ease, padding 0.3s ease, border 0.3s ease; z-index: 1001; }
+    .sidebar.collapsed { width: 0; padding: 20px 0; overflow: hidden; border: none; }
+    .sidebar h2 { font-size: 16px; margin-bottom: 10px; white-space: nowrap; opacity: 1; transition: opacity 0.3s ease; }
+    .sidebar.collapsed h2 { opacity: 0; pointer-events: none; }
+    .sidebar ul { list-style-type: none; padding-left: 0; margin: 0; opacity: 1; transition: opacity 0.3s ease; }
+    .sidebar.collapsed ul { opacity: 0; pointer-events: none; }
+    .sidebar li { margin: 5px 0; }
+    .sidebar li a { color: #0366d6; text-decoration: none; font-size: 14px; white-space: nowrap; }
+    .sidebar li a:hover { text-decoration: underline; }
+    #toggleSidebarBtn { position: fixed; top: 15px; left: 220px; width: 30px; height: 30px; background-color: #0366d6; border: none; border-radius: 3px; color: white; cursor: pointer; transition: left 0.3s ease; display: flex; align-items: center; justify-content: center; font-weight: bold; user-select: none; z-index: 1002; }
+    .sidebar.collapsed + #toggleSidebarBtn { left: 0; }
+    .content { margin-left: 280px; padding: 20px; max-width: 1100px; transition: margin-left 0.3s ease; }
+    .content.collapsed { margin-left: 60px; }
+    .content h2 { font-size: 24px; }
+    .content p { line-height: 1.6; }
+    pre { background-color: #f6f8fa; border-radius: 6px; padding: 10px; font-size: 14px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+    #copySection { margin: 30px 0; padding: 15px; background: #e1f5fe; border: 1px solid #81d4fa; border-radius: 6px; }
+    #copyBtn { padding: 10px 18px; font-size: 16px; cursor: pointer; background-color: #0366d6; border: none; border-radius: 4px; color: white; user-select: none; }
+    #copyStatus { margin-top: 10px; font-weight: 600; color: #0b6623; }
+    #addPromptBtn { padding: 10px 18px; font-size: 16px; cursor: pointer; background-color: #28a745; border: none; border-radius: 4px; color: white; user-select: none; font-weight: bold; transition: background-color 0.2s ease; margin-top: 20px; }
+    #addPromptBtn:hover { background-color: #218838; }
   </style>
 </head>
 <body>
-  <div class="sidebar" id="sidebar">
-    <h2>Содержание</h2>
-    <ul>
-      <li><a href="#introduction">Введение</a></li>
-      <li><a href="#api_legacy">API (устаревшее)</a></li>
-      <li><a href="#api_v2">API версия 2</a></li>
-      <li><a href="#api_v3">API версия 3 (новая)</a></li>
-      <li><a href="#profiles">Профили</a></li>
-      <li><a href="#flags">Флаги</a></li>
-      <li><a href="#examples">Примеры</a></li>
-      <li><a href="#errors">Обработка ошибок</a></li>
-    </ul>
-  </div>
+<div class="sidebar" id="sidebar">
+  <h2>Содержание</h2>
+  <ul>
+    <li><a href="#introduction">Введение</a></li>
+    <li><a href="#api_legacy">API (устаревшее)</a></li>
+    <li><a href="#api_v2">API версия 2</a></li>
+    <li><a href="#api_v3">API версия 3</a></li>
+    <li><a href="#api_v4">API версия 4 (Mistral)</a></li>
+    <li><a href="#profiles">Профили</a></li>
+    <li><a href="#flags">Флаги</a></li>
+    <li><a href="#examples">Примеры</a></li>
+    <li><a href="#errors">Обработка ошибок</a></li>
+  </ul>
+</div>
 
-  <button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
+<button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
 
-  <div class="content markdown-body" id="content">
-    <h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
+<div class="content markdown-body" id="content">
+<h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
+<p>Этот документ описывает использование версий API NEIROST4R для генерации ответов.</p>
 
-    <p>
-      Этот документ описывает использование трёх версий API для генерации ответов.
-      Используйте эндпоинты для выполнения запросов и получения ответов.
-    </p>
-
-    <h2 id="api_legacy">API (устаревшее)</h2>
-    <p>Устаревшая версия, без поддержки расширенных флагов и профилей.</p>
-    <pre>
+<h2 id="api_legacy">API (устаревшее)</h2>
+<pre>
 POST https://fenst4r.life/api/ai
 {
   "profile": "friendly",
   "message": "Как настроить Telethon?",
   "model": "jamba-large"
 }
-    </pre>
-    <p>Особенности:</p>
-    <ul>
-      <li>Поддерживает только базовые параметры: message, profile, model.</li>
-      <li>Нет расширенных флагов и поиска.</li>
-    </ul>
+</pre>
 
-    <h2 id="api_v2">API версия 2</h2>
-    <p>Современная версия с поддержкой профилей и большинства флагов.</p>
-    <pre>
+<h2 id="api_v2">API версия 2</h2>
+<pre>
 POST https://fenst4r.life/api/ai_v2
 {
   "profile": "friendly",
@@ -227,90 +80,10 @@ POST https://fenst4r.life/api/ai_v2
   "clean": false,
   "model": "jamba-large"
 }
-    </pre>
-    <p>Особенности:</p>
-    <ul>
-      <li>Поддерживает профили и расширенные флаги для точной настройки.</li>
-      <li>Не поддерживает автоматический интернет-поиск.</li>
-    </ul>
+</pre>
 
-    <h2 id="api_v3">API версия 3 (новая)</h2>
-    <p>Самая новая версия с расширенными возможностями и поиском.</p>
-    <pre>
-POST https://fenst4r.life/api/ai_v3
-{
-  "profile": "friendly",
-  "message": "Расскажи последние новости о Python",
-  "need_search": true,
-  "flags": {
-    "formatting": true,
-    "string": true,
-    "clean": false,
-    "raw": false,
-    "model": "jamba-large"
-  }
-}
-    </pre>
-    <p>Особенности:</p>
-    <ul>
-      <li>Автоматический поиск информации в интернете (DuckDuckGo).</li>
-      <li>Поддержка загрузки кастомных системных промптов и профилей.</li>
-      <li>Новые флаги, включая <code>need_search</code> — поиск по интернету.</li>
-    </ul>
-
-    <h2 id="profiles">Профили</h2>
-    <p>Профиль задает стиль общения бота. Доступные профили для v2 и v3:</p>
-    <ul>
-      <li><strong>formal</strong> — официальные и корректные ответы.</li>
-      <li><strong>funny</strong> — шутливые, с эмодзи и мемами.</li>
-      <li><strong>friendly</strong> — дружелюбные и позитивные.</li>
-      <li><strong>custom</strong> — точное следование указаниям пользователя.</li>
-      <li><strong>telethon</strong> — форматы для работы с Telethon (edit_message, send_message и т.д.).</li>
-      <li><strong>code</strong> — генерация и переписывание кода.</li>
-      <li><strong>star</strong> — генерация команд для ST4R</li>
-    </ul>
-
-    <h2 id="flags">Флаги</h2>
-    <p>Флаги доступны для API v2 и v3. Значения по умолчанию в скобках.</p>
-    <ul>
-      <li><strong>formatting</strong>: <code>true/false</code> — включить markdown-форматирование (<code>true</code>).</li>
-      <li><strong>raw</strong>: <code>true/false</code> — вернуть сырой JSON от модели (<code>false</code>).</li>
-      <li><strong>string</strong>: <code>true/false</code> — возвращать ответ одной строкой без \n (<code>true</code>).</li>
-      <li><strong>clean</strong>: <code>true/false</code> — удалять пустые объекты и массивы (<code>false</code>).</li>
-      <li><strong>model</strong>: <code>название</code> — модель нейросети (по умолчанию <code>jamba-large</code>).</li>
-      <li><strong>need_search</strong>: <code>true/false</code> — активировать интернет-поиск (только v3) (АЛЬФА) (Очень неточно).</li>
-    </ul>
-
-    <h2 id="examples">Примеры</h2>
-
-    <h3>Пример 1: Устаревший API</h3>
-    <pre>
-POST https://fenst4r.life/api/ai
-{
-  "profile": "friendly",
-  "message": "Привет, как дела?"
-}
-    </pre>
-    <p>Ответ:</p>
-    <pre>
-{
-  "reply": "Привет! Как я могу помочь?"
-}
-    </pre>
-
-    <h3>Пример 2: API v2 без поиска</h3>
-    <pre>
-POST https://fenst4r.life/api/ai_v2
-{
-  "profile": "formal",
-  "message": "Что такое Telethon?",
-  "formatting": true,
-  "raw": false
-}
-    </pre>
-
-    <h3>Пример 3: API v3 с поиском и источниками</h3>
-    <pre>
+<h2 id="api_v3">API версия 3</h2>
+<pre>
 POST https://fenst4r.life/api/ai_v3
 {
   "profile": "friendly",
@@ -320,73 +93,109 @@ POST https://fenst4r.life/api/ai_v3
     "formatting": true
   }
 }
-    </pre>
+</pre>
 
-    <h2 id="errors">Обработка ошибок</h2>
-    <p>В случае ошибки API возвращает JSON с описанием:</p>
-    <pre>
+<h2 id="api_v4">API версия 4 (Mistral)</h2>
+<p>Используется для моделей <strong>Mistral</strong>. Обязательно добавлять заголовок User-Agent.</p>
+<pre>
+curl -L -X POST "http://fenst4r.life/api/ai_v4" \
+  -H "Content-Type: application/json" \
+  -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
+  -d '{
+    "message": "как дела",
+    "flags": {
+      "provider": "mistral",
+      "model": "mistral-medium"
+    }
+  }'
+</pre>
+
+<h3>Python пример для API v4 (Mistral)</h3>
+<pre>
+import requests
+import json
+
+url = "http://fenst4r.life/api/ai_v4"
+headers = {
+    "Content-Type": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+}
+data = {
+    "message": "Привет, как дела?",
+    "flags": {
+        "provider": "mistral",
+        "model": "mistral-medium"
+    }
+}
+
+response = requests.post(url, headers=headers, data=json.dumps(data))
+print(response.json())
+</pre>
+
+<h2 id="profiles">Профили</h2>
+<ul>
+  <li><strong>formal</strong> — официальный стиль</li>
+  <li><strong>funny</strong> — шутливый, с эмодзи</li>
+  <li><strong>friendly</strong> — дружелюбный</li>
+  <li><strong>custom</strong> — точное выполнение указаний пользователя</li>
+  <li><strong>telethon</strong> — форматы для Telegram userbot Telethon</li>
+  <li><strong>code</strong> — генерация и исправление кода</li>
+  <li><strong>star</strong> — генерация команд для ST4R</li>
+</ul>
+
+<h2 id="flags">Флаги</h2>
+<ul>
+  <li><strong>formatting</strong>: true/false — markdown</li>
+  <li><strong>raw</strong>: true/false — сырой JSON</li>
+  <li><strong>string</strong>: true/false — одна строка без переносов</li>
+  <li><strong>clean</strong>: true/false — удаление пустых объектов и массивов</li>
+  <li><strong>model</strong>: название модели (по умолчанию jamba-large)</li>
+  <li><strong>need_search</strong>: true/false — включение поиска (только v3)</li>
+  <li><strong>provider</strong>: "mistral" — для API v4</li>
+</ul>
+
+<h2 id="examples">Примеры</h2>
+<h3>Пример 1: curl API v4</h3>
+<pre>
+curl -L -X POST "http://fenst4r.life/api/ai_v4" \
+  -H "Content-Type: application/json" \
+  -H "User-Agent: Mozilla/5.0" \
+  -d '{
+    "message": "Привет",
+    "flags": {
+      "provider": "mistral",
+      "model": "mistral-medium"
+    }
+  }'
+</pre>
+
+<h3>Пример 2: Python API v4</h3>
+<pre>
+import requests, json
+url = "http://fenst4r.life/api/ai_v4"
+headers = {"Content-Type":"application/json","User-Agent":"Mozilla/5.0"}
+data = {"message":"Привет","flags":{"provider":"mistral","model":"mistral-medium"}}
+response = requests.post(url, headers=headers, data=json.dumps(data))
+print(response.json())
+</pre>
+
+<h2 id="errors">Обработка ошибок</h2>
+<p>В случае ошибки API возвращает JSON с ключом <code>error</code>:</p>
+<pre>
 {
   "error": "Описание ошибки"
 }
-    </pre>
+</pre>
 
-    <!-- Блок для копирования промта -->
-    <div id="copySection">
-      <h2>Скопировать промт NEIROST4R для других нейросетей.</h2>
-      <button id="copyBtn" type="button">Скопировать промт</button>
-      <div id="copyStatus"></div>
-    </div>
-
-    <!-- Блок с кнопкой "Добавить свой промт (бета)" -->
-    <div id="customPromptSection" style="margin-top: 40px;">
-      <h2>Добавить свой промт (Бета)</h2>
-      <p>Хотите создать собственный системный промт для NEIROST4R? Нажмите кнопку ниже.</p>
-      <button id="addPromptBtn" type="button">➕ Добавить свой промт</button>
-    </div>
-  </div>
+</div>
 
 <script>
   const sidebar = document.getElementById('sidebar');
   const content = document.getElementById('content');
   const toggleBtn = document.getElementById('toggleSidebarBtn');
-
   toggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('collapsed');
     content.classList.toggle('collapsed');
-  });
-
-  const promptText = `Ты — интеллектуальный ассистент NEIROST4R, связанный с API по адресу https://fenst4r.life/ai/api/. Существует три версии API:
-
-1. Устаревшее API (v1): POST https://fenst4r.life/api/ai, поддерживает параметры profile, message, model, без расширенных флагов и поиска.
-
-2. API версия 2 (v2): POST https://fenst4r.life/api/ai_v2, поддерживает profile, message, флаги formatting, raw, string, clean, model, без интернет-поиска.
-
-3. API версия 3 (v3): POST https://fenst4r.life/api/ai_v3, поддерживает profile, message, need_search (для включения поиска), и объект flags с теми же флагами, что и в v2. Есть автоматический интернет-поиск (DuckDuckGo), кастомные системные промты и профили.
-
-Профили: formal — официальный стиль, funny — шутливый с эмодзи, friendly — дружелюбный, custom — точное выполнение указаний, telethon — форматы для Telegram userbot Telethon, code — генерация и исправление кода, star — генерация команд для ST4R.
-
-Флаги (для v2 и v3): formatting — markdown (true/false), raw — сырой JSON (true/false), string — одна строка без переносов (true/false), clean — удаление пустых объектов и массивов (true/false), model — название модели (по умолчанию jamba-large), need_search — (только v3) включение поиска (true/false).
-
-Правила: используй подходящую версию API, включай поиск через need_search в v3, форматируй ответы по профилю и флагам, при ошибках NEIROST4R отправляет JSON с ключом "error" и описанием. Документация: https://fenst4r.life/ai/api/. Твоя задача — помогать и отвечать в рамках возможностей NEIROST4R и его API.
-
-Важно помнить, что все ответы от API NEIROST4R идут в json "reply", а не "response", в версии api_v4 это пофикшено`;
-
-  const copyBtn = document.getElementById('copyBtn');
-  const copyStatus = document.getElementById('copyStatus');
-
-  copyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(promptText).then(() => {
-      copyStatus.textContent = 'Промт скопирован! Вставьте его в нейросеть.';
-      copyStatus.style.color = '#0b6623';
-    }).catch(() => {
-      copyStatus.textContent = 'Ошибка при копировании в буфер обмена.';
-      copyStatus.style.color = 'red';
-    });
-  });
-
-  const addPromptBtn = document.getElementById('addPromptBtn');
-  addPromptBtn.addEventListener('click', () => {
-    window.open('https://fenst4r.life/ai/api/promts', '_blank');
   });
 </script>
 </body>
