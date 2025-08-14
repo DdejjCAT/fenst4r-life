@@ -5,6 +5,7 @@ const cheerio = require('cheerio');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
+  profile: {type: 'string', default: 'funny'},
   provider: { type: 'string', default: 'ai21' },
   model: { type: 'string', default: 'jamba-large' },
   formatting: { type: 'boolean', default: true },
