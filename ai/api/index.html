@@ -95,12 +95,12 @@ POST https://fenst4r.life/api/ai_v3
 }
 </pre>
 
-<h2 id="api_v4">API версия 4 (Mistral)</h2>
-<p>Используется для моделей <strong>Mistral</strong>. Обязательно добавлять заголовок User-Agent.</p>
+<h2 id="api_v4">API версия 4</h2>
+<p><strong>Обязательно добавлять заголовок User-Agent.</strong></p>
 <pre>
-curl -L -X POST "http://fenst4r.life/api/ai_v4" \
-  -H "Content-Type: application/json" \
-  -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
+POST "http://fenst4r.life/api/ai_v4"
+  -H "Content-Type: application/json"
+  -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
   -d '{
     "message": "как дела",
     "flags": {
@@ -110,7 +110,7 @@ curl -L -X POST "http://fenst4r.life/api/ai_v4" \
   }'
 </pre>
 
-<h3>Python пример для API v4 (Mistral)</h3>
+<h3>Python пример для API v4</h3>
 <pre>
 import requests
 import json
