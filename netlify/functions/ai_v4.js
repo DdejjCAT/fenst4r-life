@@ -12,7 +12,8 @@ const AVAILABLE_FLAGS = {
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false },
-  uncensored: { type: 'boolean', default: true }
+  uncensored: { type: 'boolean', default: true },
+  no_emotions: { type: 'boolean', default: false }
 };
 
 function processFlags(inputFlags = {}) {
@@ -507,11 +508,16 @@ exports.handler = async function(event) {
   const date = new Date().toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
   let basePrompt = customSystem || profiles[profile] || profiles.friendly;
 
-  if (flags.uncensored) {
-    basePrompt = uncensoredPrompt + "\n" + basePrompt;
-  }
+if (flags.uncensored) {
+  basePrompt = uncensoredPrompt + "\n" + basePrompt;
+}
 
-  const systemPrompt = `Сегодняшняя дата: ${date}. Не нужно её писать на постоянке.\nОтвечай строго по фактам из предоставленной информации.\nДобавляй список источников в конце ответа.\n${basePrompt}`;
+// Если нужно убрать эмоции
+if (flags.no_emotions) {
+  basePrompt = "Отвечай строго информативно, без эмоций, смайлов, восклицаний, междометий и разговорных вставок.\n" + basePrompt;
+}
+
+const systemPrompt = `Сегодняшняя дата: ${date}. Не нужно её писать на постоянке.\nОтвечай строго по фактам из предоставленной информации.\nДобавляй список источников в конце ответа.\n${basePrompt}`;
 
   const messages = [{ role: 'system', content: systemPrompt }];
 
