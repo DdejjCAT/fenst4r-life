@@ -1,12 +1,11 @@
-// draw-full-api.js
 const Jimp = require("jimp");
 
 module.exports.handler = async function(event, context) {
   try {
     const pathParts = event.path.split('/').filter(Boolean);
 
-    // Если путь только /api/draw/ — показываем HTML-инструкцию и интерфейс
-    if (pathParts.length === 1) {
+    // --- /api/draw/ → инструкция ---
+    if (pathParts.length === 2 && pathParts[0] === "api" && pathParts[1] === "draw") {
       const html = `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -29,27 +28,19 @@ a { color: #00ff7e; text-decoration: none; }
 
 <h2>Примеры:</h2>
 <pre>
-https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d%3B6%2C5%2C%23ff4d6d%3B7%2C5%2C%23ff4d6d%3B8%2C5%2C%23ff4d6d
-https://fenst4r.life/api/draw/128/128/32/32/preset=smile
+https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d
+https://fenst4r.life/api/draw/128/128/16/16/preset=smile
 </pre>
 
 <h2>Создать своё изображение:</h2>
 <p><a href="https://fenst4r.life/api/draw/create" target="_blank">Перейти к инструменту рисования</a></p>
-
-<h2>Описание параметров:</h2>
-<ul>
-<li>canvasWidth / canvasHeight — размер холста в реальных пикселях</li>
-<li>logicalWidth / logicalHeight — количество “логических пикселей”</li>
-<li>pixels — координаты и цвет: x,y,#hex через ; (закодировать через encodeURIComponent)</li>
-<li>preset — готовый рисунок, например smile или heart</li>
-</ul>
 </body>
 </html>`;
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
     }
 
-    // Если путь /api/draw/create — выдаём интерфейс рисования
-    if (pathParts[1] === "create") {
+    // --- /api/draw/create → интерфейс рисования ---
+    if (pathParts.length === 3 && pathParts[0] === "api" && pathParts[1] === "draw" && pathParts[2] === "create") {
       const html = `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -177,13 +168,13 @@ function generateURLFromManual(){
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
     }
 
-    // Если путь /api/draw/.../{pixels|preset} — отдаём PNG
-    if (pathParts.length >= 6) {
-      const canvasWidth = parseInt(pathParts[1]);
-      const canvasHeight = parseInt(pathParts[2]);
-      const logicalWidth = parseInt(pathParts[3]);
-      const logicalHeight = parseInt(pathParts[4]);
-      const pixelsStr = decodeURIComponent(pathParts.slice(5).join('/'));
+    // --- PNG генератор ---
+    if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
+      const canvasWidth = parseInt(pathParts[2]);
+      const canvasHeight = parseInt(pathParts[3]);
+      const logicalWidth = parseInt(pathParts[4]);
+      const logicalHeight = parseInt(pathParts[5]);
+      const pixelsStr = decodeURIComponent(pathParts.slice(6).join('/'));
 
       const image = new Jimp(canvasWidth, canvasHeight, 0xffffffff);
       const pixelWidth = Math.floor(canvasWidth / logicalWidth);
@@ -248,6 +239,7 @@ function generateURLFromManual(){
     }
 
     return { statusCode: 404, body: "Not Found" };
+
   } catch(err){
     console.error(err);
     return { statusCode: 500, body: "Internal Server Error" };
