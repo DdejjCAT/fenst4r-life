@@ -8,47 +8,63 @@ exports.handler = async function(event, context) {
     // Если нет параметров — показать инструкцию
     if (pathParts.length < 3) {
       const html = `
-      <!DOCTYPE html>
-      <html lang="ru">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>DrawSt4r API Tutorial</title>
-        <style>
-          body { font-family: Arial, sans-serif; background: #1e1e1e; color: #f0f0f0; padding: 2rem; }
-          h1 { color: #00ff7e; }
-          code { background: #2e2e2e; padding: 2px 6px; border-radius: 4px; }
-          pre { background: #2e2e2e; padding: 1rem; border-radius: 6px; overflow-x: auto; }
-          .example { margin-top: 1rem; padding: 1rem; background: #111; border-radius: 6px; }
-        </style>
-      </head>
-      <body>
-        <h1>DrawSt4r API Tutorial</h1>
-        <p>Используйте URL формата:</p>
-        <pre>https://fenst4r.life/api/draw/{size}/{x,y,color;...}</pre>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DrawSt4r API</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #1e1e1e; color: #f0f0f0; padding: 2rem; text-align: center; }
+  h1 { color: #00ff7e; }
+  code { background: #2e2e2e; padding: 2px 6px; border-radius: 4px; }
+  pre { background: #2e2e2e; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  input { padding: 5px; width: 80px; margin: 0 5px; }
+  button { padding: 6px 12px; margin-top: 10px; cursor: pointer; border: none; background: #00ff7e; color: #111; border-radius: 4px; }
+  img { margin-top: 20px; border: 2px solid #00ff7e; }
+</style>
+</head>
+<body>
 
-        <div class="example">
-          <h2>Пример:</h2>
-          <pre>https://fenst4r.life/api/draw/16/0,0,FF0000;1,0,00FF00;0,1,0000FF</pre>
-        </div>
+<h1>DrawSt4r API</h1>
+<p>Генератор пиксельных изображений через API.</p>
 
-        <div class="example">
-          <h2>Prompt для нейросети:</h2>
-          <pre>
-Создай URL для изображения 16x16 в формате:
-fenst4r.life/api/draw/16/x,y,color;...
+<h2>Формат URL:</h2>
+<pre>/api/draw/{imageSize}/{pixelSize}/{pixels|preset=smile}</pre>
+
+<h2>Пример запроса для улыбки:</h2>
+<pre>/api/draw/1000/100/preset=smile</pre>
+
+<h2>Попробуйте сами:</h2>
+<label>Размер изображения: <input type="number" id="imageSize" value="500"></label>
+<label>Размер пикселя: <input type="number" id="pixelSize" value="50"></label>
+<br>
+<button onclick="drawSmile()">Показать улыбку</button>
+
+<div>
+  <img id="resultImage" src="" alt="Здесь появится картинка">
+</div>
+
+<script>
+function drawSmile() {
+  const imageSize = document.getElementById('imageSize').value;
+  const pixelSize = document.getElementById('pixelSize').value;
+  const url = `/api/draw/${imageSize}/${pixelSize}/preset=smile`;
+  document.getElementById('resultImage').src = url;
+}
+</script>
+
+<h2>Prompt для нейросети:</h2>
+<pre>
+Создай URL для изображения 16x16 или больше:
+fenst4r.life/api/draw/{imageSize}/{pixelSize}/x,y,color;...
 Где каждый пиксель задаётся координатами x,y и шестнадцатеричным цветом.
-Например, красный пиксель в левом верхнем углу: 0,0,FF0000
-Разделяй пиксели через ;
-          </pre>
-        </div>
+Для готовой улыбки используйте preset=smile
+</pre>
 
-        <div class="example">
-          <h2>Пример URL для улыбки 8x8:</h2>
-          <pre>https://fenst4r.life/api/draw/8/1,1,000000;2,1,000000;5,1,000000;6,1,000000;2,3,000000;3,4,000000;4,4,000000;5,3,000000;1,6,000000;2,7,000000;3,7,000000;4,7,000000;5,7,000000;6,6,000000</pre>
-        </div>
-      </body>
-      </html>
+</body>
+</html>
+
       `;
       return {
         statusCode: 200,
