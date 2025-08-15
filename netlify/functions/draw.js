@@ -33,7 +33,26 @@ https://fenst4r.life/api/draw/128/128/16/16/preset=smile
 </pre>
 
 <h2>Создать своё изображение:</h2>
-<p><a href="https://fenst4r.life/api/draw/create" target="_blank">Перейти к инструменту рисования</a></p>
+<p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
+<a href="https://fenst4r.life/api/draw/create" target="_blank">https://fenst4r.life/api/draw/create</a></p>
+
+<p>Или можно создавать URL вручную, следуя этим шагам:</p>
+<ol>
+  <li>Определите размер холста в пикселях и логической сетки.</li>
+  <li>Вычислите координаты пикселей, которые хотите закрасить.</li>
+  <li>Запишите каждый пиксель как <code>x,y,#hex</code>, разделяя их точкой с запятой <code>;</code>.</li>
+  <li>Сформируйте URL в формате: 
+    <pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels|preset=имя}</pre>
+  </li>
+  <li>Закодируйте набор пикселей через <code>encodeURIComponent</code> и откройте URL — получите PNG изображения.</li>
+</ol>
+
+<p>Примеры ручного URL:</p>
+<pre>
+https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d
+https://fenst4r.life/api/draw/128/128/16/16/preset=smile
+https://fenst4r.life/api/draw/128/128/16/16/preset=heart
+</pre>
 </body>
 </html>`;
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
