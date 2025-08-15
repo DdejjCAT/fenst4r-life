@@ -177,7 +177,7 @@ function generateURL(){
     }
   }
   const pixelStr = encodeURIComponent(pixels.join(';'));
-  const bg = encodeURIComponent(document.getElementById('bgPicker').value);
+  const bg = encodeURIComponent(document.getElementById('bgInput').value || 'transparent');
   const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr + '?bg=' + bg;
   document.getElementById('url').innerText = url;
   document.getElementById('preview').src = url;
@@ -191,12 +191,13 @@ function generateURLFromManual(){
   const text = document.getElementById('manualInput').value.trim();
   if(!text) { alert("Введите данные!"); return; }
   const pixelStr = encodeURIComponent(text);
-  const bg = encodeURIComponent(document.getElementById('bgPicker').value);
+  const bg = encodeURIComponent(document.getElementById('bgInput').value || 'transparent');
   const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr + '?bg=' + bg;
   document.getElementById('url').innerText = url;
   document.getElementById('preview').src = url;
 }
 </script>
+
 </body>
 </html>`;
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
