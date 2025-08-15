@@ -28,8 +28,8 @@ a { color: #00ff7e; text-decoration: none; }
 
 <h2>Примеры:</h2>
 <pre>
-https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d%3B10%2C2%2C%23ff4d6d%3B13%2C2%2C%23ff4d6d%3B2%2C3%2C%23ff4d6d%3B13%2C3%2C%23ff4d6d%3B2%2C4%2C%23ff4d6d%3B10%2C4%2C%23ff4d6d%3B13%2C4%2C%23ff4d6d%3B2%2C5%2C%23ff4d6d%3B10%2C5%2C%23ff4d6d%3B13%2C5%2C%23ff4d6d%3B2%2C6%2C%23ff4d6d%3B10%2C6%2C%23ff4d6d%3B13%2C6%2C%23ff4d6d%3B2%2C7%2C%23ff4d6d%3B3%2C7%2C%23ff4d6d%3B4%2C7%2C%23ff4d6d%3B5%2C7%2C%23ff4d6d%3B6%2C7%2C%23ff4d6d%3B7%2C7%2C%23ff4d6d%3B10%2C7%2C%23ff4d6d%3B13%2C7%2C%23ff4d6d%3B2%2C8%2C%23ff4d6d%3B3%2C8%2C%23ff4d6d%3B7%2C8%2C%23ff4d6d%3B10%2C8%2C%23ff4d6d%3B13%2C8%2C%23ff4d6d%3B2%2C9%2C%23ff4d6d%3B7%2C9%2C%23ff4d6d%3B10%2C9%2C%23ff4d6d%3B13%2C9%2C%23ff4d6d%3B2%2C10%2C%23ff4d6d%3B7%2C10%2C%23ff4d6d%3B10%2C10%2C%23ff4d6d%3B2%2C11%2C%23ff4d6d%3B7%2C11%2C%23ff4d6d%3B10%2C11%2C%23ff4d6d%3B13%2C11%2C%23ff4d6d
-https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000%3B6%2C1%2C%23000000%3B7%2C1%2C%23000000%3B8%2C1%2C%23000000%3B11%2C1%2C%23000000%3B1%2C2%2C%23000000%3B6%2C2%2C%23000000%3B8%2C2%2C%23000000%3B11%2C2%2C%23000000%3B1%2C3%2C%23000000%3B6%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B1%2C4%2C%23000000%3B2%2C4%2C%23000000%3B3%2C4%2C%23000000%3B6%2C4%2C%23000000%3B7%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B12%2C4%2C%23000000%3B13%2C4%2C%23000000%3B2%2C7%2C%23000000%3B4%2C7%2C%23000000%3B6%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B10%2C7%2C%23000000%3B12%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B6%2C8%2C%23000000%3B10%2C8%2C%23000000%3B12%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B6%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B10%2C9%2C%23000000%3B11%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B6%2C10%2C%23000000%3B10%2C10%2C%23000000%3B12%2C10%2C%23000000%3B2%2C11%2C%23000000%3B4%2C11%2C%23000000%3B6%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B10%2C11%2C%23000000%3B12%2C11%2C%23000000
+https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d
+https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000
 </pre>
 
 <h2>Пресеты: (для теста)</h2>
@@ -39,7 +39,7 @@ smile
 </pre>
 
 <h2>Промт:</h2>
-<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d Примеры: - Ручное указание пикселей: https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d Нейронка должна генерировать корректный набор пикселей и возвращать полностью готовый URL.</pre>
+<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d Нейронка должна генерировать корректный набор пикселей и возвращать полностью готовый URL.</pre>
 
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
@@ -56,11 +56,6 @@ smile
   <li>Закодируйте набор пикселей через <code>encodeURIComponent</code> и откройте URL — получите PNG изображения.</li>
 </ol>
 
-<p>Примеры ручного URL:</p>
-<pre>
-https://fenst4r.life/api/draw/512/512/16/16/0%2C2%2C%23000000%3B6%2C2%2C%23000000%3B7%2C2%2C%23000000%3B11%2C2%2C%23000000%3B0%2C3%2C%23000000%3B5%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B0%2C4%2C%23000000%3B5%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B0%2C5%2C%23000000%3B1%2C5%2C%23000000%3B2%2C5%2C%23000000%3B6%2C5%2C%23000000%3B7%2C5%2C%23000000%3B11%2C5%2C%23000000%3B12%2C5%2C%23000000%3B13%2C5%2C%23000000%3B2%2C7%2C%23000000%3B5%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B9%2C7%2C%23000000%3B11%2C7%2C%23000000%3B14%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B7%2C8%2C%23000000%3B11%2C8%2C%23000000%3B13%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B9%2C9%2C%23000000%3B11%2C9%2C%23000000%3B12%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B7%2C10%2C%23000000%3B11%2C10%2C%23000000%3B13%2C10%2C%23000000%3B2%2C11%2C%23000000%3B5%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B9%2C11%2C%23000000%3B11%2C11%2C%23000000%3B14%2C11%2C%23000000
-https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000%3B6%2C1%2C%23000000%3B7%2C1%2C%23000000%3B8%2C1%2C%23000000%3B11%2C1%2C%23000000%3B1%2C2%2C%23000000%3B6%2C2%2C%23000000%3B8%2C2%2C%23000000%3B11%2C2%2C%23000000%3B1%2C3%2C%23000000%3B6%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B1%2C4%2C%23000000%3B2%2C4%2C%23000000%3B3%2C4%2C%23000000%3B6%2C4%2C%23000000%3B7%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B12%2C4%2C%23000000%3B13%2C4%2C%23000000%3B2%2C7%2C%23000000%3B4%2C7%2C%23000000%3B6%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B10%2C7%2C%23000000%3B12%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B6%2C8%2C%23000000%3B10%2C8%2C%23000000%3B12%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B6%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B10%2C9%2C%23000000%3B11%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B6%2C10%2C%23000000%3B10%2C10%2C%23000000%3B12%2C10%2C%23000000%3B2%2C11%2C%23000000%3B4%2C11%2C%23000000%3B6%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B10%2C11%2C%23000000%3B12%2C11%2C%23000000
-</pre>
 </body>
 </html>`;
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
@@ -207,21 +202,19 @@ function generateURLFromManual(){
       const pixelWidth = Math.floor(canvasWidth / logicalWidth);
       const pixelHeight = Math.floor(canvasHeight / logicalHeight);
 
-
-        pixelsStr.split(';').forEach(spec=>{
-          const [xStr,yStr,colorHex] = spec.split(',');
-          const x = parseInt(xStr);
-          const y = parseInt(yStr);
-          if(!isNaN(x) && !isNaN(y) && colorHex){
-            const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
-            for(let dx=0;dx<pixelWidth;dx++){
-              for(let dy=0;dy<pixelHeight;dy++){
-                image.setPixelColor(Jimp.cssColorToHex(cleanColor), x*pixelWidth+dx, y*pixelHeight+dy);
-              }
+      pixelsStr.split(';').forEach(spec=>{
+        const [xStr,yStr,colorHex] = spec.split(',');
+        const x = parseInt(xStr);
+        const y = parseInt(yStr);
+        if(!isNaN(x) && !isNaN(y) && colorHex){
+          const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
+          for(let dx=0;dx<pixelWidth;dx++){
+            for(let dy=0;dy<pixelHeight;dy++){
+              image.setPixelColor(Jimp.cssColorToHex(cleanColor), x*pixelWidth+dx, y*pixelHeight+dy);
             }
           }
-        });
-      }
+        }
+      });
 
       const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
       return {
