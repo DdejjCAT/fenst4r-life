@@ -32,6 +32,12 @@ https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d%3B10%2C2%2C%23ff4d
 https://fenst4r.life/api/draw/128/128/16/16/preset=smile
 </pre>
 
+<h2>Пресеты: (для теста)</h2>
+<pre>
+heart
+smile
+</pre>
+
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
 <a href="https://fenst4r.life/api/draw/create" target="_blank">https://fenst4r.life/api/draw/create</a></p>
