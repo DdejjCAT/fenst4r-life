@@ -14,27 +14,39 @@ body { font-family: Arial, sans-serif; background: #1e1e1e; color: #f0f0f0; padd
 h1 { color: #00ff7e; }
 .grid { display: grid; margin: 20px auto; border: 2px solid #00ff7e; }
 .cell { width: 20px; height: 20px; border: 1px solid #333; cursor: pointer; }
-button { margin-top: 20px; padding: 6px 12px; background: #00ff7e; color: #111; border: none; border-radius: 4px; cursor: pointer; }
+button { margin-top: 10px; padding: 6px 12px; background: #00ff7e; color: #111; border: none; border-radius: 4px; cursor: pointer; }
 input { width: 50px; margin: 0 5px; }
 #url { margin-top: 20px; word-break: break-all; color: #00ff7e; }
+textarea { width: 80%; height: 60px; margin-top: 10px; background: #2e2e2e; color: #00ff7e; border: none; border-radius: 4px; padding: 5px; font-family: monospace; }
 </style>
 </head>
 <body>
 <h1>DrawSt4r - Создание изображения</h1>
+
 <div>
 <label>Ширина логической сетки: <input type="number" id="w" value="16"></label>
 <label>Высота логической сетки: <input type="number" id="h" value="16"></label>
 <button onclick="createGrid()">Создать сетку</button>
 </div>
-<div id="gridContainer"></div>
+
 <div style="margin-top:10px;">
-<label>Цвет: <input type="color" id="colorPicker" value="#ff4d6d"></label>
+<label>Цвет кисти: <input type="color" id="colorPicker" value="#ff4d6d"></label>
 <button onclick="generateURL()">Сгенерировать URL</button>
 </div>
+
+<div id="gridContainer"></div>
+
+<h3>Сгенерированный URL:</h3>
 <div id="url"></div>
+
+<h3>Или вставьте строку пикселей вручную:</h3>
+<textarea id="manualInput" placeholder="x,y,#hex;x,y,#hex"></textarea>
+<button onclick="generateURLFromManual()">Генерировать URL из текста</button>
 
 <script>
 let grid = [];
+let mouseDown = false;
+
 function createGrid() {
   const w = parseInt(document.getElementById('w').value);
   const h = parseInt(document.getElementById('h').value);
@@ -44,6 +56,7 @@ function createGrid() {
   container.style.gridTemplateRows = 'repeat(' + h + ', 20px)';
   container.className = 'grid';
   grid = [];
+
   for(let y=0;y<h;y++){
     const row = [];
     for(let x=0;x<w;x++){
@@ -52,16 +65,28 @@ function createGrid() {
       cell.dataset.x = x;
       cell.dataset.y = y;
       cell.style.backgroundColor = '#ffffff';
-      cell.onclick = function(){
-        const color = document.getElementById('colorPicker').value;
-        this.style.backgroundColor = color;
-        row[x] = color;
+
+      cell.onmousedown = function(e){
+        mouseDown = true;
+        paintCell(this);
+      };
+      cell.onmouseover = function(e){
+        if(mouseDown) paintCell(this);
       };
       container.appendChild(cell);
       row.push('#ffffff');
     }
     grid.push(row);
   }
+  document.body.onmouseup = () => mouseDown = false;
+}
+
+function paintCell(cell){
+  const color = document.getElementById('colorPicker').value;
+  const x = parseInt(cell.dataset.x);
+  const y = parseInt(cell.dataset.y);
+  cell.style.backgroundColor = color;
+  grid[y][x] = color;
 }
 
 function generateURL(){
@@ -78,7 +103,21 @@ function generateURL(){
       }
     }
   }
-  const url = '/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + encodeURIComponent(pixels.join(';'));
+  const pixelStr = encodeURIComponent(pixels.join(';'));
+  const url = '/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr;
+  document.getElementById('url').innerText = url;
+}
+
+// Генерация из ручного текста
+function generateURLFromManual(){
+  const canvasWidth = prompt("Введите ширину холста в пикселях", "512");
+  const canvasHeight = prompt("Введите высоту холста в пикселях", "512");
+  const logicalWidth = prompt("Введите ширину логической сетки", "16");
+  const logicalHeight = prompt("Введите высоту логической сетки", "16");
+  const text = document.getElementById('manualInput').value.trim();
+  if(!text) { alert("Введите данные!"); return; }
+  const pixelStr = encodeURIComponent(text);
+  const url = '/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr;
   document.getElementById('url').innerText = url;
 }
 </script>
