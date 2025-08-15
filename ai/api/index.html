@@ -41,15 +41,20 @@
   <h2>Содержание</h2>
   <ul>
     <li><a href="#introduction">Введение</a></li>
-    <li><a href="#api_legacy">API (устаревшее)</a></li>
+    <li><a href="#api_legacy">API версия 1</a></li>
     <li><a href="#api_v2">API версия 2</a></li>
     <li><a href="#api_v3">API версия 3</a></li>
-    <li><a href="#api_v4">API версия 4 (Mistral)</a></li>
+    <li><a href="#api_v4">API версия 4</a></li>
     <li><a href="#profiles">Профили</a></li>
     <li><a href="#flags">Флаги</a></li>
     <li><a href="#examples">Примеры</a></li>
     <li><a href="#errors">Обработка ошибок</a></li>
   </ul>
+  <p>
+  <a href="https://t.me/error_kill_bio" target="_blank">
+    Новости обновления публикуются в канале PUR🩷 CHANNEL в Telegram. Там много мусора, но зато самая актуальная информация.
+  </a>
+</p>
 </div>
 
 <button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
@@ -58,7 +63,8 @@
 <h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
 <p>Этот документ описывает использование версий API NEIROST4R для генерации ответов.</p>
 
-<h2 id="api_legacy">API (устаревшее)</h2>
+<h2 id="api_legacy">API версия 1</h2>
+<p><strong>Самая первая версия NEIROST4R. Архивная, зато начало целой истории.</strong></p>
 <pre>
 POST https://fenst4r.life/api/ai
 {
@@ -69,6 +75,7 @@ POST https://fenst4r.life/api/ai
 </pre>
 
 <h2 id="api_v2">API версия 2</h2>
+<p><strong>Добавлены форматирование и тота сёта. Чтобы не трогать старые проекты просто пересено в новое апи.</strong></p>
 <pre>
 POST https://fenst4r.life/api/ai_v2
 {
@@ -83,6 +90,7 @@ POST https://fenst4r.life/api/ai_v2
 </pre>
 
 <h2 id="api_v3">API версия 3</h2>
+<p><strong>Добавлен поиск. Особо ничего нового, ведь это был костыль для будущих проектов на api_v4</strong></p>
 <pre>
 POST https://fenst4r.life/api/ai_v3
 {
@@ -96,7 +104,14 @@ POST https://fenst4r.life/api/ai_v3
 </pre>
 
 <h2 id="api_v4">API версия 4</h2>
-<p><strong>Обязательно добавлять заголовок User-Agent.</strong></p>
+<p>
+  <strong>
+    API которое делалось (и обновлялось) дольше всех. Добавлены фишки как создание пиксель артов через 
+    <a href="https://fenst4r.life/api/draw" target="_blank">DrawSt4r</a>, 
+    флаг отключения какой-либо цензуры (по умолчанию) и второй более быстрый провайдер с новыми моделями: mistral
+  </strong>
+</p>
+<p><strong>Обязательно добавлять заголовок User-Agent при использовании провайдера mistral!!!.</strong></p>
 <pre>
 POST "http://fenst4r.life/api/ai_v4"
   -H "Content-Type: application/json"
@@ -150,8 +165,9 @@ print(response.json())
   <li><strong>string</strong>: true/false — одна строка без переносов</li>
   <li><strong>clean</strong>: true/false — удаление пустых объектов и массивов</li>
   <li><strong>model</strong>: название модели (по умолчанию jamba-large)</li>
-  <li><strong>need_search</strong>: true/false — включение поиска (только v3)</li>
-  <li><strong>provider</strong>: "mistral" — для API v4</li>
+  <li><strong>need_search</strong>: true/false — включение поиска для API >=v3</li>
+  <li><strong>provider</strong>: "AI21"/"mistral" — выбор провайдера для API v4</li>
+  <li><strong>uncensored</strong>: true/false — отключение какой-либо цензуры для API v4</li>
 </ul>
 
 <h2 id="examples">Примеры</h2>
@@ -187,6 +203,10 @@ print(response.json())
 }
 </pre>
 
+<pre>
+FENST4R (он же @error_kill) не несёт ответственности за ответы нейросети NEIROST4R ТЕМ БОЛЕЕ с отключённой цензурой.
+</pre>
+  
 </div>
 
 <script>
