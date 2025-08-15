@@ -78,9 +78,19 @@ textarea { width: 80%; height: 60px; margin-top: 10px; background: #2e2e2e; colo
 </div>
 
 <div style="margin-top:10px;">
-<label>Цвет кисти: <input type="color" id="colorPicker" value="#ff4d6d"></label>
-<label>Цвет фона: <input type="color" id="bgPicker" value="#ffffff"></label>
-<button onclick="generateURL()">Сгенерировать URL</button>
+  <label>Цвет кисти: <input type="color" id="colorPicker" value="#ff4d6d"></label>
+  <label>Цвет фона: 
+    <select id="bgSelect" onchange="bgInput.value=this.value">
+      <option value="#ffffff">Белый</option>
+      <option value="#000000">Чёрный</option>
+      <option value="transparent">Прозрачный</option>
+      <option value="#ffcc00">Жёлтый</option>
+      <option value="#00ff7e">Зелёный</option>
+      <option value="#ff4d6d">Красный</option>
+    </select>
+    <input type="text" id="bgInput" value="#ffffff" placeholder="#hex или transparent" style="width:120px; margin-left:5px;">
+  </label>
+  <button onclick="generateURL()">Сгенерировать URL</button>
 </div>
 
 <div id="gridContainer"></div>
