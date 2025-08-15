@@ -24,12 +24,12 @@ a { color: #00ff7e; text-decoration: none; }
 <p>Генератор пиксельных изображений через URL.</p>
 
 <h2>Формат URL:</h2>
-<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}</pre>
+<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|#hex</pre>
 
 <h2>Примеры:</h2>
 <pre>
-https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d
-https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000
+https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d?bg=transparent
+https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000?bg=white
 </pre>
 
 <h2>Пресеты: (для теста)</h2>
@@ -39,23 +39,11 @@ smile
 </pre>
 
 <h2>Промт:</h2>
-<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d Нейронка должна генерировать корректный набор пикселей и возвращать полностью готовый URL.</pre>
+<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|#hex. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,#hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL.</pre>
 
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
 <a href="https://fenst4r.life/api/draw/create" target="_blank">https://fenst4r.life/api/draw/create</a></p>
-
-<p>Или можно создавать URL вручную, следуя этим шагам:</p>
-<ol>
-  <li>Определите размер холста в пикселях и логической сетки.</li>
-  <li>Вычислите координаты пикселей, которые хотите закрасить.</li>
-  <li>Запишите каждый пиксель как <code>x,y,#hex</code>, разделяя их точкой с запятой <code>;</code>.</li>
-  <li>Сформируйте URL в формате: 
-    <pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}</pre>
-  </li>
-  <li>Закодируйте набор пикселей через <code>encodeURIComponent</code> и откройте URL — получите PNG изображения.</li>
-</ol>
-
 </body>
 </html>`;
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
@@ -91,6 +79,7 @@ textarea { width: 80%; height: 60px; margin-top: 10px; background: #2e2e2e; colo
 
 <div style="margin-top:10px;">
 <label>Цвет кисти: <input type="color" id="colorPicker" value="#ff4d6d"></label>
+<label>Цвет фона: <input type="color" id="bgPicker" value="#ffffff"></label>
 <button onclick="generateURL()">Сгенерировать URL</button>
 </div>
 
@@ -167,7 +156,8 @@ function generateURL(){
     }
   }
   const pixelStr = encodeURIComponent(pixels.join(';'));
-  const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr;
+  const bg = encodeURIComponent(document.getElementById('bgPicker').value);
+  const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr + '?bg=' + bg;
   document.getElementById('url').innerText = url;
   document.getElementById('preview').src = url;
 }
@@ -180,7 +170,8 @@ function generateURLFromManual(){
   const text = document.getElementById('manualInput').value.trim();
   if(!text) { alert("Введите данные!"); return; }
   const pixelStr = encodeURIComponent(text);
-  const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr;
+  const bg = encodeURIComponent(document.getElementById('bgPicker').value);
+  const url = 'https://fenst4r.life/api/draw/' + canvasWidth + '/' + canvasHeight + '/' + logicalWidth + '/' + logicalHeight + '/' + pixelStr + '?bg=' + bg;
   document.getElementById('url').innerText = url;
   document.getElementById('preview').src = url;
 }
@@ -190,32 +181,39 @@ function generateURLFromManual(){
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
     }
 
-  // --- PNG генератор с ограничением пикселей ---
+  // --- PNG генератор с фоном и ограничением пикселей ---
   if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
     const canvasWidth = parseInt(pathParts[2]);
     const canvasHeight = parseInt(pathParts[3]);
     const logicalWidth = parseInt(pathParts[4]);
     const logicalHeight = parseInt(pathParts[5]);
     const pixelsStr = decodeURIComponent(pathParts.slice(6).join('/'));
-  
-    const image = new Jimp(canvasWidth, canvasHeight, 0xffffffff);
+
+    // Получаем bg-параметр из query string
+    const url = new URL(event.rawUrl || '', 'http://example.com');
+    const bgParam = url.searchParams.get('bg');
+    let bgColor;
+    if (!bgParam || bgParam.toLowerCase() === 'white') bgColor = 0xffffffff;
+    else if (bgParam.toLowerCase() === 'transparent') bgColor = 0x00000000;
+    else {
+      try { bgColor = Jimp.cssColorToHex(bgParam); } catch { bgColor = 0xffffffff; }
+    }
+
+    const image = new Jimp(canvasWidth, canvasHeight, bgColor);
     const pixelWidth = Math.floor(canvasWidth / logicalWidth);
     const pixelHeight = Math.floor(canvasHeight / logicalHeight);
-  
+
     pixelsStr.split(';').forEach(spec => {
       let [xStr, yStr, colorHex] = spec.split(',');
       let x = parseInt(xStr);
       let y = parseInt(yStr);
-  
-      // Ограничение координат в пределах сетки
       if (isNaN(x) || isNaN(y) || !colorHex) return;
       x = Math.max(0, Math.min(x, logicalWidth - 1));
       y = Math.max(0, Math.min(y, logicalHeight - 1));
-  
+
       const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
       const hexColor = Jimp.cssColorToHex(cleanColor);
 
-      // Заливаем прямоугольник блока пикселя
       const startX = x * pixelWidth;
       const startY = y * pixelHeight;
       for (let dx = 0; dx < pixelWidth; dx++) {
@@ -228,7 +226,7 @@ function generateURLFromManual(){
         }
       }
     });
-  
+
     const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
     return {
       statusCode: 200,
@@ -238,7 +236,7 @@ function generateURLFromManual(){
     };
   }
 
-    return { statusCode: 404, body: "Not Found" };
+  return { statusCode: 404, body: "Not Found" };
 
   } catch(err){
     console.error(err);
