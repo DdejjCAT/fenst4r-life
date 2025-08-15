@@ -47,7 +47,7 @@ async function universalChatApi(messages, flags) {
 }
 
 async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
-  const API_KEY = process.env.AI21_API_KEY || 'YOUR_AI21_KEY';
+  const API_KEY = process.env.AI21_API_KEY || '	6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
@@ -59,7 +59,7 @@ async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 
 }
 
 async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
-  const API_KEY = process.env.MISTRAL_API_KEY || 'YOUR_MISTRAL_KEY';
+  const API_KEY = process.env.MISTRAL_API_KEY || '	d3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
   const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
@@ -74,7 +74,7 @@ async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_t
 async function searchPexelsPhoto(query) {
   try {
     const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1`, {
-      headers: { Authorization: process.env.PEXELS_API_KEY || 'YOUR_PEXELS_KEY' }
+      headers: { Authorization: process.env.PEXELS_API_KEY || '	OXvlrY1G7PU3o1zGZhIalaNZ6heCUUhyca1nv7bVKcL46mM96vTZmBww' }
     });
     if (!res.ok) return null;
     const data = await res.json();
