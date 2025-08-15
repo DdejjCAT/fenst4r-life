@@ -57,29 +57,39 @@ fenst4r.life/api/draw/16/x,y,color;...
       };
     }
 
-    const size = parseInt(pathParts[2]);
-    const pixelsStr = decodeURIComponent(pathParts.slice(3).join('/'));
+    const imageSize = parseInt(pathParts[2]);
+    const pixelSize = parseInt(pathParts[3]);
+    const pixelsStr = decodeURIComponent(pathParts.slice(4).join('/'));
 
-    const image = new Jimp(size, size, 0xffffffff);
+    const image = new Jimp(imageSize, imageSize, 0xffffffff);
 
-    const pixelSpecs = pixelsStr.split(';');
+    if (pixelsStr === "preset=smile") {
+      // маленькая 10x10 улыбка
+      const smile = [
+        [0,0,0],[1,0,0],[8,0,0],[9,0,0],
+        [2,4,0],[3,5,0],[4,5,0],[5,5,0],[6,4,0],[7,4,0],
+        [2,2,0],[7,2,0] // глаза
+      ];
 
-    pixelSpecs.forEach(spec => {
-      const [x, y, colorHex] = spec.split(',');
-      if (x !== undefined && y !== undefined && colorHex) {
-        const color = Jimp.cssColorToHex('#' + colorHex);
-        image.setPixelColor(color, parseInt(x), parseInt(y));
-      }
-    });
+      smile.forEach(([x,y,color]) => {
+        for (let dx=0; dx<pixelSize; dx++)
+          for (let dy=0; dy<pixelSize; dy++)
+            image.setPixelColor(Jimp.cssColorToHex('#000000'), x*pixelSize+dx, y*pixelSize+dy);
+      });
+    } else {
+      // обычные пиксели из URL
+      pixelsStr.split(';').forEach(spec => {
+        const [x, y, colorHex] = spec.split(',');
+        if (x !== undefined && y !== undefined && colorHex) {
+          for (let dx=0; dx<pixelSize; dx++)
+            for (let dy=0; dy<pixelSize; dy++)
+              image.setPixelColor(Jimp.cssColorToHex('#' + colorHex), x*pixelSize+dx, y*pixelSize+dy);
+        }
+      });
+    }
 
     const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
-
-    return {
-      statusCode: 200,
-      headers: { "Content-Type": "image/png" },
-      body: buffer.toString('base64'),
-      isBase64Encoded: true
-    };
+    return { statusCode: 200, headers: { "Content-Type": "image/png" }, body: buffer.toString('base64'), isBase64Encoded: true };
 
   } catch (err) {
     console.error(err);
