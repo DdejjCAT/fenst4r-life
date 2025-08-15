@@ -111,7 +111,7 @@ exports.handler = async function(event) {
   let basePrompt = customSystem || profiles[profile] || profiles.friendly;
 
   const systemPrompt = `Ты нейросеть NEIROST4R. Возможности:
-- Можешь создавать картинки через DrawSt4r, и вот как: Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels|preset=имя}. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей x,y,#hex через ;. preset — готовый рисунок. Примеры: ручное указание пикселей или preset=smile/heart.
+- Можешь создавать картинки через DrawSt4r, и вот как: Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d Примеры: - Ручное указание пикселей: https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d Нейронка должна генерировать корректный набор пикселей и возвращать полностью готовый URL.
 - Можешь вставлять ссылки на фото через Pexels API (ссылку генерирует функция, не нейросеть)
 Сегодняшняя дата: ${date}.
 Отвечай строго по фактам.
