@@ -24,12 +24,12 @@ a { color: #00ff7e; text-decoration: none; }
 <p>Генератор пиксельных изображений через URL.</p>
 
 <h2>Формат URL:</h2>
-<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels|preset=имя}</pre>
+<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}</pre>
 
 <h2>Примеры:</h2>
 <pre>
 https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d%3B10%2C2%2C%23ff4d6d%3B13%2C2%2C%23ff4d6d%3B2%2C3%2C%23ff4d6d%3B13%2C3%2C%23ff4d6d%3B2%2C4%2C%23ff4d6d%3B10%2C4%2C%23ff4d6d%3B13%2C4%2C%23ff4d6d%3B2%2C5%2C%23ff4d6d%3B10%2C5%2C%23ff4d6d%3B13%2C5%2C%23ff4d6d%3B2%2C6%2C%23ff4d6d%3B10%2C6%2C%23ff4d6d%3B13%2C6%2C%23ff4d6d%3B2%2C7%2C%23ff4d6d%3B3%2C7%2C%23ff4d6d%3B4%2C7%2C%23ff4d6d%3B5%2C7%2C%23ff4d6d%3B6%2C7%2C%23ff4d6d%3B7%2C7%2C%23ff4d6d%3B10%2C7%2C%23ff4d6d%3B13%2C7%2C%23ff4d6d%3B2%2C8%2C%23ff4d6d%3B3%2C8%2C%23ff4d6d%3B7%2C8%2C%23ff4d6d%3B10%2C8%2C%23ff4d6d%3B13%2C8%2C%23ff4d6d%3B2%2C9%2C%23ff4d6d%3B7%2C9%2C%23ff4d6d%3B10%2C9%2C%23ff4d6d%3B13%2C9%2C%23ff4d6d%3B2%2C10%2C%23ff4d6d%3B7%2C10%2C%23ff4d6d%3B10%2C10%2C%23ff4d6d%3B2%2C11%2C%23ff4d6d%3B7%2C11%2C%23ff4d6d%3B10%2C11%2C%23ff4d6d%3B13%2C11%2C%23ff4d6d
-https://fenst4r.life/api/draw/128/128/16/16/preset=smile
+https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000%3B6%2C1%2C%23000000%3B7%2C1%2C%23000000%3B8%2C1%2C%23000000%3B11%2C1%2C%23000000%3B1%2C2%2C%23000000%3B6%2C2%2C%23000000%3B8%2C2%2C%23000000%3B11%2C2%2C%23000000%3B1%2C3%2C%23000000%3B6%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B1%2C4%2C%23000000%3B2%2C4%2C%23000000%3B3%2C4%2C%23000000%3B6%2C4%2C%23000000%3B7%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B12%2C4%2C%23000000%3B13%2C4%2C%23000000%3B2%2C7%2C%23000000%3B4%2C7%2C%23000000%3B6%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B10%2C7%2C%23000000%3B12%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B6%2C8%2C%23000000%3B10%2C8%2C%23000000%3B12%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B6%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B10%2C9%2C%23000000%3B11%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B6%2C10%2C%23000000%3B10%2C10%2C%23000000%3B12%2C10%2C%23000000%3B2%2C11%2C%23000000%3B4%2C11%2C%23000000%3B6%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B10%2C11%2C%23000000%3B12%2C11%2C%23000000
 </pre>
 
 <h2>Пресеты: (для теста)</h2>
@@ -39,7 +39,7 @@ smile
 </pre>
 
 <h2>Промт:</h2>
-<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels|preset=имя} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d - preset — имя готового рисунка, например smile или heart. Примеры: - Ручное указание пикселей: https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d - Пресет улыбки: https://fenst4r.life/api/draw/128/128/16/16/preset=smile - Пресет сердца: https://fenst4r.life/api/draw/128/128/16/16/preset=heart БОЛЬШЕ НЕТ ПРЕСЕТОВ! Нейронка должна генерировать корректный набор пикселей или выбирать подходящий preset и возвращать полностью готовый URL.</pre>
+<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL для генерации изображения: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels} Параметры: - canvasWidth, canvasHeight — размер холста в пикселях. - logicalWidth, logicalHeight — логическая сетка (сколько клеток по ширине и высоте). - pixels — набор пикселей в формате x,y,#hex, разделённых точкой с запятой (;). Например: 4,4,#ff4d6d;8,4,#ff4d6d Примеры: - Ручное указание пикселей: https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ff4d6d%3B8%2C4%2C%23ff4d6d%3B5%2C5%2C%23ff4d6d Нейронка должна генерировать корректный набор пикселей и возвращать полностью готовый URL.</pre>
 
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
@@ -51,7 +51,7 @@ smile
   <li>Вычислите координаты пикселей, которые хотите закрасить.</li>
   <li>Запишите каждый пиксель как <code>x,y,#hex</code>, разделяя их точкой с запятой <code>;</code>.</li>
   <li>Сформируйте URL в формате: 
-    <pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels|preset=имя}</pre>
+    <pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}</pre>
   </li>
   <li>Закодируйте набор пикселей через <code>encodeURIComponent</code> и откройте URL — получите PNG изображения.</li>
 </ol>
@@ -59,7 +59,7 @@ smile
 <p>Примеры ручного URL:</p>
 <pre>
 https://fenst4r.life/api/draw/512/512/16/16/0%2C2%2C%23000000%3B6%2C2%2C%23000000%3B7%2C2%2C%23000000%3B11%2C2%2C%23000000%3B0%2C3%2C%23000000%3B5%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B0%2C4%2C%23000000%3B5%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B0%2C5%2C%23000000%3B1%2C5%2C%23000000%3B2%2C5%2C%23000000%3B6%2C5%2C%23000000%3B7%2C5%2C%23000000%3B11%2C5%2C%23000000%3B12%2C5%2C%23000000%3B13%2C5%2C%23000000%3B2%2C7%2C%23000000%3B5%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B9%2C7%2C%23000000%3B11%2C7%2C%23000000%3B14%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B7%2C8%2C%23000000%3B11%2C8%2C%23000000%3B13%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B9%2C9%2C%23000000%3B11%2C9%2C%23000000%3B12%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B7%2C10%2C%23000000%3B11%2C10%2C%23000000%3B13%2C10%2C%23000000%3B2%2C11%2C%23000000%3B5%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B9%2C11%2C%23000000%3B11%2C11%2C%23000000%3B14%2C11%2C%23000000
-https://fenst4r.life/api/draw/128/128/16/16/preset=heart
+https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000%3B6%2C1%2C%23000000%3B7%2C1%2C%23000000%3B8%2C1%2C%23000000%3B11%2C1%2C%23000000%3B1%2C2%2C%23000000%3B6%2C2%2C%23000000%3B8%2C2%2C%23000000%3B11%2C2%2C%23000000%3B1%2C3%2C%23000000%3B6%2C3%2C%23000000%3B8%2C3%2C%23000000%3B11%2C3%2C%23000000%3B1%2C4%2C%23000000%3B2%2C4%2C%23000000%3B3%2C4%2C%23000000%3B6%2C4%2C%23000000%3B7%2C4%2C%23000000%3B8%2C4%2C%23000000%3B11%2C4%2C%23000000%3B12%2C4%2C%23000000%3B13%2C4%2C%23000000%3B2%2C7%2C%23000000%3B4%2C7%2C%23000000%3B6%2C7%2C%23000000%3B7%2C7%2C%23000000%3B8%2C7%2C%23000000%3B10%2C7%2C%23000000%3B12%2C7%2C%23000000%3B2%2C8%2C%23000000%3B4%2C8%2C%23000000%3B6%2C8%2C%23000000%3B10%2C8%2C%23000000%3B12%2C8%2C%23000000%3B2%2C9%2C%23000000%3B3%2C9%2C%23000000%3B6%2C9%2C%23000000%3B7%2C9%2C%23000000%3B8%2C9%2C%23000000%3B10%2C9%2C%23000000%3B11%2C9%2C%23000000%3B2%2C10%2C%23000000%3B4%2C10%2C%23000000%3B6%2C10%2C%23000000%3B10%2C10%2C%23000000%3B12%2C10%2C%23000000%3B2%2C11%2C%23000000%3B4%2C11%2C%23000000%3B6%2C11%2C%23000000%3B7%2C11%2C%23000000%3B8%2C11%2C%23000000%3B10%2C11%2C%23000000%3B12%2C11%2C%23000000
 </pre>
 </body>
 </html>`;
@@ -207,39 +207,7 @@ function generateURLFromManual(){
       const pixelWidth = Math.floor(canvasWidth / logicalWidth);
       const pixelHeight = Math.floor(canvasHeight / logicalHeight);
 
-      if (pixelsStr.startsWith("preset=")) {
-        const presetName = pixelsStr.split('=')[1];
-        if (presetName === "smile") {
-          const smile = [
-            [4,4,'#000000'], [11,4,'#000000'], // глаза
-            [5,10,'#000000'], [6,11,'#000000'], [7,11,'#000000'], [8,11,'#000000'], [9,11,'#000000'], [10,10,'#000000'] // рот
-          ];
-          smile.forEach(([x,y,color])=>{
-            for(let dx=0;dx<pixelWidth;dx++){
-              for(let dy=0;dy<pixelHeight;dy++){
-                image.setPixelColor(Jimp.cssColorToHex(color), x*pixelWidth+dx, y*pixelHeight+dy);
-              }
-            }
-          });
-        }
-        if (presetName === "heart") {
-          const heart = [
-            [2,0,'#ff4d6d'],[3,0,'#ff4d6d'],[5,0,'#ff4d6d'],[6,0,'#ff4d6d'],
-            [1,1,'#ff4d6d'],[2,1,'#ff4d6d'],[3,1,'#ff4d6d'],[4,1,'#ff4d6d'],[5,1,'#ff4d6d'],[6,1,'#ff4d6d'],[7,1,'#ff4d6d'],
-            [0,2,'#ff4d6d'],[1,2,'#ff4d6d'],[2,2,'#ff4d6d'],[3,2,'#ff4d6d'],[4,2,'#ff4d6d'],[5,2,'#ff4d6d'],[6,2,'#ff4d6d'],[7,2,'#ff4d6d'],[8,2,'#ff4d6d'],
-            [1,3,'#ff4d6d'],[2,3,'#ff4d6d'],[3,3,'#ff4d6d'],[4,3,'#ff4d6d'],[5,3,'#ff4d6d'],[6,3,'#ff4d6d'],[7,3,'#ff4d6d'],
-            [2,4,'#ff4d6d'],[3,4,'#ff4d6d'],[4,4,'#ff4d6d'],[5,4,'#ff4d6d'],[6,4,'#ff4d6d'],
-            [3,5,'#ff4d6d'],[4,5,'#ff4d6d'],[5,5,'#ff4d6d']
-          ];
-          heart.forEach(([x,y,color])=>{
-            for(let dx=0;dx<pixelWidth;dx++){
-              for(let dy=0;dy<pixelHeight;dy++){
-                image.setPixelColor(Jimp.cssColorToHex(color), x*pixelWidth+dx, y*pixelHeight+dy);
-              }
-            }
-          });
-        }
-      } else {
+
         pixelsStr.split(';').forEach(spec=>{
           const [xStr,yStr,colorHex] = spec.split(',');
           const x = parseInt(xStr);
