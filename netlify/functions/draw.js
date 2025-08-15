@@ -190,8 +190,7 @@ function generateURLFromManual(){
       return { statusCode: 200, headers: { "Content-Type": "text/html" }, body: html };
     }
 
-    // --- PNG генератор ---
-// --- PNG генератор с ограничением пикселей ---
+  // --- PNG генератор с ограничением пикселей ---
   if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
     const canvasWidth = parseInt(pathParts[2]);
     const canvasHeight = parseInt(pathParts[3]);
@@ -215,7 +214,7 @@ function generateURLFromManual(){
   
       const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
       const hexColor = Jimp.cssColorToHex(cleanColor);
-  
+
       // Заливаем прямоугольник блока пикселя
       const startX = x * pixelWidth;
       const startY = y * pixelHeight;
@@ -238,7 +237,6 @@ function generateURLFromManual(){
       isBase64Encoded: true
     };
   }
-
 
     return { statusCode: 404, body: "Not Found" };
 
