@@ -32,12 +32,6 @@ https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d
 https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000?bg=white
 </pre>
 
-<h2>Пресеты: (для теста)</h2>
-<pre>
-heart
-smile
-</pre>
-
 <h2>Промт:</h2>
 <pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|#hex. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,#hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL.</pre>
 
