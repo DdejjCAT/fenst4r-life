@@ -191,39 +191,54 @@ function generateURLFromManual(){
     }
 
     // --- PNG генератор ---
-    if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
-      const canvasWidth = parseInt(pathParts[2]);
-      const canvasHeight = parseInt(pathParts[3]);
-      const logicalWidth = parseInt(pathParts[4]);
-      const logicalHeight = parseInt(pathParts[5]);
-      const pixelsStr = decodeURIComponent(pathParts.slice(6).join('/'));
-
-      const image = new Jimp(canvasWidth, canvasHeight, 0xffffffff);
-      const pixelWidth = Math.floor(canvasWidth / logicalWidth);
-      const pixelHeight = Math.floor(canvasHeight / logicalHeight);
-
-      pixelsStr.split(';').forEach(spec=>{
-        const [xStr,yStr,colorHex] = spec.split(',');
-        const x = parseInt(xStr);
-        const y = parseInt(yStr);
-        if(!isNaN(x) && !isNaN(y) && colorHex){
-          const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
-          for(let dx=0;dx<pixelWidth;dx++){
-            for(let dy=0;dy<pixelHeight;dy++){
-              image.setPixelColor(Jimp.cssColorToHex(cleanColor), x*pixelWidth+dx, y*pixelHeight+dy);
-            }
+// --- PNG генератор с ограничением пикселей ---
+  if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
+    const canvasWidth = parseInt(pathParts[2]);
+    const canvasHeight = parseInt(pathParts[3]);
+    const logicalWidth = parseInt(pathParts[4]);
+    const logicalHeight = parseInt(pathParts[5]);
+    const pixelsStr = decodeURIComponent(pathParts.slice(6).join('/'));
+  
+    const image = new Jimp(canvasWidth, canvasHeight, 0xffffffff);
+    const pixelWidth = Math.floor(canvasWidth / logicalWidth);
+    const pixelHeight = Math.floor(canvasHeight / logicalHeight);
+  
+    pixelsStr.split(';').forEach(spec => {
+      let [xStr, yStr, colorHex] = spec.split(',');
+      let x = parseInt(xStr);
+      let y = parseInt(yStr);
+  
+      // Ограничение координат в пределах сетки
+      if (isNaN(x) || isNaN(y) || !colorHex) return;
+      x = Math.max(0, Math.min(x, logicalWidth - 1));
+      y = Math.max(0, Math.min(y, logicalHeight - 1));
+  
+      const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
+      const hexColor = Jimp.cssColorToHex(cleanColor);
+  
+      // Заливаем прямоугольник блока пикселя
+      const startX = x * pixelWidth;
+      const startY = y * pixelHeight;
+      for (let dx = 0; dx < pixelWidth; dx++) {
+        for (let dy = 0; dy < pixelHeight; dy++) {
+          const px = startX + dx;
+          const py = startY + dy;
+          if (px < canvasWidth && py < canvasHeight) {
+            image.setPixelColor(hexColor, px, py);
           }
         }
-      });
+      }
+    });
+  
+    const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "image/png" },
+      body: buffer.toString('base64'),
+      isBase64Encoded: true
+    };
+  }
 
-      const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "image/png" },
-        body: buffer.toString('base64'),
-        isBase64Encoded: true
-      };
-    }
 
     return { statusCode: 404, body: "Not Found" };
 
