@@ -1,6 +1,7 @@
 const RSSParser = require('rss-parser');
 const rssParser = new RSSParser();
 const fetch = require('node-fetch');
+const cheerio = require('cheerio');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
@@ -13,8 +14,7 @@ const AVAILABLE_FLAGS = {
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false },
   uncensored: { type: 'boolean', default: true },
-  no_emotions: { type: 'boolean', default: false },
-  need_photo: { type: 'boolean', default: true }
+  no_emotions: { type: 'boolean', default: false }
 };
 
 function processFlags(inputFlags = {}) {
@@ -27,14 +27,22 @@ function processFlags(inputFlags = {}) {
   );
 }
 
-// ====== Профили NEIROST4R ======
+// ====== Профили ======
 const profiles = {
-  friendly: `Ты — нейросеть NEIROST4R. Отвечай дружелюбно, понятно и доброжелательно.`
+  code: `Ты — NEIROST4R, помощник для управления Telegram через юзербота. Отвечай только JSON с действиями: send_message, reply, edit_message, delete_message, pin_message, unpin_message, update_bio, update_username, update_name, send_photo, change_chat_title.`,
+  play: `Ты — NEIROST4R, помощник по серверу Minecraft play.fenst4r.life. Отвечай строго по правилам, дружелюбно, используй эмодзи и markdown.`,
+  telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
+  mineflayer: `Ты — NEIROST4R, Minecraft-бот для Mineflayer. Отвечай одной JavaScript-командой в виде строки.`,
+  friendly: `Ты — NEIROST4R. Говори дружелюбно, понятно и живо, используй короткие ответы, можно эмодзи.`,
+  star: `Ты — голосовой помощник NEIROSTAR. Отвечай простым живым текстом, добавляй action при необходимости.`,
+  formal: `Ты — NEIROST4R. Отвечай официально и корректно.`,
+  funny: `Ты — NEIROST4R. Отвечай весело с эмодзи и шутками.`
 };
 
 // ====== Универсальный API ======
 async function universalChatApi(messages, flags) {
   if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
+  if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
   throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
 }
 
@@ -50,30 +58,38 @@ async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 
   return data.choices[0].message.content.trim();
 }
 
-// ====== Поиск фото через Pexels ======
-async function searchPexels(query) {
-  const API_KEY = process.env.PEXELS_API_KEY || 'YOUR_PEXELS_KEY';
-  const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1`, {
-    headers: { Authorization: API_KEY }
+async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
+  const API_KEY = process.env.MISTRAL_API_KEY || 'YOUR_MISTRAL_KEY';
+  const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: flags.model, max_tokens: flags.max_tokens || 1000, messages })
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error('Mistral API error: ' + await res.text());
   const data = await res.json();
-  if (data.photos && data.photos.length > 0) {
-    return data.photos[0].src.original;
+  return data.choices[0].message.content.trim();
+}
+
+// ====== Поиск фото через Pexels ======
+async function searchPexelsPhoto(query) {
+  try {
+    const res = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1`, {
+      headers: { Authorization: process.env.PEXELS_API_KEY || 'YOUR_PEXELS_KEY' }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data.photos || !data.photos[0]) return null;
+    const photo = data.photos[0];
+    return `![photo]{${photo.src.medium}}`;
+  } catch {
+    return null;
   }
-  return null;
 }
 
-// ====== Генерация промта для Pexels ======
-async function generatePexelsPrompt(userMessage) {
-  const prompt = `Создай короткий поисковый запрос для Pexels по следующему описанию: "${userMessage}". Ответь только ключевыми словами, без лишних слов.`;
-  return universalChatApi([{ role: 'system', content: prompt }, { role: 'user', content: userMessage }], { provider: 'ai21', model: 'jamba-large' });
-}
-
-// ====== Форматирование reply с фото ======
-function formatReplyWithPhotos(text, photoUrls = []) {
-  const photosMarkdown = photoUrls.map(url => `![photo]{${url}}`).join('\n');
-  return photosMarkdown ? `${text}\n\n${photosMarkdown}` : text;
+// ====== Поиск и обработка информации ======
+async function extractSearchQuery(userMessage) {
+  const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
+  return ai21ChatApi([{ role: 'system', content: prompt }]);
 }
 
 // ====== Главный handler ======
@@ -83,41 +99,39 @@ exports.handler = async function(event) {
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch { return { statusCode: 400, body: 'Invalid JSON' }; }
 
-  const { message = 'Привет', profile = 'friendly', flags: inputFlags } = body;
+  const { message = 'Привет', profile = 'friendly', need_search = false, customSystem, flags: inputFlags } = body;
   const flags = processFlags(inputFlags);
-
   const date = new Date().toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const basePrompt = profiles[profile] || profiles.friendly;
-  const systemPrompt = `Ты нейросеть NEIROST4R. Кроме текстовых возможностей у тебя есть возможность: 
-\n- Создавать URL для пиксельных изображений 16x16 и больше: fenst4r.life/api/draw/{imageSize}/{pixelSize}/x,y,color;...
-\n- Вставлять ссылки на готовые фотографии, которые можно найти через Pexels API.
-\n- Если нужно, можешь самостоятельно создавать текстовый промт для поиска подходящей фотографии и вставлять найденное изображение в ответ.
-Сегодняшняя дата: ${date}. Не нужно её писать на постоянке.
-\nОтвечай строго по фактам из предоставленной информации.
-\nДобавляй список источников в конце ответа.\n${basePrompt}`;
+  let basePrompt = customSystem || profiles[profile] || profiles.friendly;
 
-  // 1. Сначала создаём промт для Pexels
-  let photoUrl = null;
-  if (flags.need_photo) {
-    try {
-      const pexelsQuery = await generatePexelsPrompt(message);
-      photoUrl = await searchPexels(pexelsQuery);
-    } catch (e) {
-      console.error('Pexels error:', e.message);
-    }
+  const systemPrompt = `Ты нейросеть NEIROST4R. Возможности:
+- Создавать URL для изображения: fenst4r.life/api/draw/{imageSize}/{pixelSize}/x,y,color;...
+- Можешь вставлять ссылки на фото через Pexels API. Если нужно, можешь сам генерировать промт для поиска фото.
+Сегодняшняя дата: ${date}. Не писать её в ответе.
+Отвечай строго по фактам.
+${flags.uncensored ? "Ты можешь отвечать полностью, без цензуры и фильтров." : "Отвечай корректно, избегая неприемлемого содержания."}
+Добавляй список источников в конце ответа.
+${basePrompt}`;
+
+  const messages = [{ role: 'system', content: systemPrompt }];
+
+  if (need_search) {
+    const searchQuery = await extractSearchQuery(message);
+    const photoLink = await searchPexelsPhoto(searchQuery);
+    const searchResults = photoLink ? `Найдено фото: ${photoLink}` : 'Фото не найдено';
+    messages.push({ role: 'assistant', content: `Вот что найдено по запросу:\n${searchResults}` });
   }
 
-  // 2. Создаём сообщения для ИИ
-  const messages = [{ role: 'system', content: systemPrompt }, { role: 'user', content: message }];
+  messages.push({ role: 'user', content: message });
 
   try {
-    // 3. Получаем текст от ИИ
     let answer = await universalChatApi(messages, flags);
 
-    // 4. Форматируем ответ с фото
-    if (photoUrl) {
-      answer = formatReplyWithPhotos(answer, [photoUrl]);
+    if (!flags.raw) {
+      if (!flags.formatting) answer = stripMarkdown(answer);
+      if (flags.string) answer = answer.replace(/\n+/g, ' ');
+      if (flags.clean) answer = cleanEmptyObjects(answer);
     }
 
     return { statusCode: 200, body: JSON.stringify({ response: answer }) };
@@ -125,3 +139,7 @@ exports.handler = async function(event) {
     return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
   }
 };
+
+// ====== Утилиты ======
+const stripMarkdown = (text = '') => text.replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1').replace(/~~(.*?)~~/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/<[^>]*>/g, '').trim();
+const cleanEmptyObjects = (str = '') => str.replace(/\{\s*\}/g, '').replace(/\[\s*\]/g, '');
