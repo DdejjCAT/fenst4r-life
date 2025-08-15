@@ -32,8 +32,25 @@ https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d
 https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000?bg=white
 </pre>
 
+<h2>Фон изображения:</h2>
+<p>Чтобы задать цвет фона или сделать его прозрачным, добавьте к URL параметр <code>?bg=цвет</code>.</p>
+<p>Примеры:</p>
+<pre>
+bg=transparent   → прозрачный фон
+bg=white         → белый фон
+bg=black         → черный фон
+bg=#ff4d6d       → любой hex-цвет (# заменяется на %23 в URL)
+</pre>
+<p>Пример полного URL с фоном:</p>
+<pre>
+https://fenst4r.life/api/draw/512/512/16/16/2%2C2%2C%23ff4d6d;10%2C2%2C%23ff4d6d?bg=transparent
+https://fenst4r.life/api/draw/512/512/16/16/1%2C1%2C%23000000;6%2C1%2C%23000000?bg=white
+https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ffcc00;8%2C4%2C%2300ff7e?bg=%23ff4d6d
+</pre>
+
+
 <h2>Промт:</h2>
-<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|#hex. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,#hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL.</pre>
+<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg={transparent (если прозрачный)} ИЛИ {white (белый)} ИЛИ {#(hex)}. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,#hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL.</pre>
 
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
