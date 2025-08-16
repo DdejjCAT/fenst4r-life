@@ -51,7 +51,7 @@ https://fenst4r.life/api/draw/512/512/16/16/4%2C4%2C%23ffcc00;8%2C4%2C%2300ff7e?
 
 
 <h2>Промт:</h2>
-<pre>Ты — генератор пиксельных изображений через API DrawSt4r. Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg={transparent (если прозрачный)} ИЛИ {white (белый)} ИЛИ {#(hex)}. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,#hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL.</pre>
+<pre>Ты можешь делать пиксель арты и изображать минимально что нибудь через DrawSt4r Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg={transparent (если прозрачный)} ИЛИ {white (белый)} ИЛИ {%23(hex)}. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,%23hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL. Любые # нужно обязательно заменять на %23.</pre>
 
 <h2>Создать своё изображение:</h2>
 <p>Для удобного создания пиксельных изображений с визуальной сеткой перейдите по ссылке: 
