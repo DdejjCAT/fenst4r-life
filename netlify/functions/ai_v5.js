@@ -633,7 +633,11 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
   
   try {
     let answer = await universalChatApi(messages, flags);
-    answer = codeBlocksToFenst4rLink(answer);
+    
+    // Преобразуем код в ссылку только если флаг включен
+    if (flags.code_to_link) {
+      answer = codeBlocksToFenst4rLink(answer);
+    }
 
     if (!flags.raw) {
       if (!flags.formatting) answer = stripMarkdown(answer);
