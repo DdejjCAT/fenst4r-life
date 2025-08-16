@@ -3,18 +3,19 @@ const streamBuffers = require("stream-buffers");
 
 exports.handler = async function(event) {
   try {
-    // ========== POST ==========
+    // ---------- POST ----------
     if (event.httpMethod === "POST") {
       const files = JSON.parse(event.body || "{}");
       const fileNames = Object.keys(files);
+
       if (fileNames.length === 0) {
         return { statusCode: 400, body: "No files provided" };
       }
 
-      // Кодируем файлы в base64url
+      // кодируем в base64url
       const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
 
-      // Делаем ссылку
+      // формируем ссылку
       const url = `https://fenst4r.life/.netlify/functions/file/${encoded}`;
 
       return {
@@ -24,7 +25,7 @@ exports.handler = async function(event) {
       };
     }
 
-    // ========== GET ==========
+    // ---------- GET ----------
     if (event.httpMethod === "GET") {
       const parts = event.path.split("/").filter(Boolean);
       const encoded = parts[parts.length - 1];
@@ -39,7 +40,7 @@ exports.handler = async function(event) {
         return { statusCode: 400, body: "No files found" };
       }
 
-      // Один файл → отдаём сразу
+      // если один файл — отдать как есть
       if (fileNames.length === 1) {
         const fileName = fileNames[0];
         return {
@@ -52,7 +53,7 @@ exports.handler = async function(event) {
         };
       }
 
-      // Несколько файлов → zip
+      // если несколько — собрать zip
       const archive = archiver("zip", { zlib: { level: 9 } });
       const writableStream = new streamBuffers.WritableStreamBuffer();
       archive.pipe(writableStream);
