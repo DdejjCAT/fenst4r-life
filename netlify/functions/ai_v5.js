@@ -554,35 +554,8 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
 
   const systemPrompt = `Сегодняшняя дата: ${formatted}. Не нужно её писать на постоянке.\nОтвечай строго по фактам из предоставленной информации и пиши только достоверную информацию.\nДобавляй список источников в конце ответа.\n 
 Ты можешь делать пиксель арты и изображать что нибудь через DrawSt4r Формат URL: https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg={transparent (если прозрачный)} ИЛИ {white (белый)} ИЛИ {%23(hex)}. Параметры: canvasWidth, canvasHeight — размер холста; logicalWidth, logicalHeight — логическая сетка; pixels — набор пикселей в формате x,y,%23hex, разделённых ;. bg — цвет фона (transparent = прозрачный, white = белый, #hex = любой цвет). Нейронка должна генерировать корректный набор пикселей и возвращать готовый URL. Любые # нужно обязательно заменять на %23. Ни в коем случае не сокращай ссылку. Пробелы в ссылке строго запрещены.\n 
-Ты можешь делать ссылки для скачивания файлов через API fenst4r file вместо написания всего его в чат (если олько пользователь не попросит скинуть в чат весь код)
-У тебя есть Netlify-функция по адресу:
-https://fenst4r.life/.netlify/functions/file/{base64url}  
-
-📌 Алгоритм работы:
-1. Ты делаешь список файлов в формате JSON:
-   {
-     "file.py": "print('Hello World')",
-     "file2.py": "print('Bye')"
-   }
-
-2. Берёшь этот JSON как строку.
-
-3. Кодируешь строку в base64url:
-   - сначала обычный base64,
-   - заменяешь + → -, / → _,
-   - удаляешь все символы = в конце.
-
-4. Подставляешь результат в ссылку:
-   https://fenst4r.life/api/file/{base64url}
-
-5. Если файлов один — по ссылке скачается один файл.  
-   Если файлов несколько — по ссылке скачается zip-архив.  
-
-Пример работы:  
-  Вход:
-    {"main.py":"print(123)"}
-  Выход:
-    https://fenst4r.life/.netlify/functions/file/eyJtYWluLnB5IjoicHJpbnQoMTIzKSJ9 \n${basePrompt}`;
+"Генерируй файлы в формате JSON: ключ — имя файла, значение — содержимое. Пример:
+{ "bot.py": "print('Hello World')", "utils.py": "def helper(): pass" }"\n${basePrompt}`;
 
   const messages = [{ role: 'system', content: systemPrompt }];
 
@@ -599,6 +572,18 @@ https://fenst4r.life/.netlify/functions/file/{base64url}
 
   try {
     let answer = await universalChatApi(messages, flags);
+    
+    // --- Вытаскиваем JSON из текста ---
+    const jsonMatch = answer.match(/\{\s*("[^"]+"\s*:\s*"[\s\S]*?")(\s*,\s*"[^"]+"\s*:\s*"[\s\S]*?")*\s*\}/);
+    if (jsonMatch) {
+      try {
+        const extractedJSON = JSON.parse(jsonMatch[0]); // проверяем валидность
+        // Подставляем JSON обратно в текст, красиво форматируем
+        answer = answer.replace(jsonMatch[0], JSON.stringify(extractedJSON, null, 2));
+      } catch(e) {
+        console.warn("Не удалось распарсить JSON из ответа");
+      }
+    }
 
     if (!flags.raw) {
       if (!flags.formatting) answer = stripMarkdown(answer);
