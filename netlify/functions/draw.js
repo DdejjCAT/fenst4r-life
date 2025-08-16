@@ -205,13 +205,13 @@ function generateURLFromManual(){
     }
 
   // --- PNG генератор с фоном и ограничением пикселей ---
-  if (pathParts.length >= 7 && pathParts[0] === "api" && pathParts[1] === "draw") {
+  if (pathParts.length >= 6 && pathParts[0] === "api" && pathParts[1] === "draw") {  
     const canvasWidth = parseInt(pathParts[2]);
     const canvasHeight = parseInt(pathParts[3]);
     const logicalWidth = parseInt(pathParts[4]);
     const logicalHeight = parseInt(pathParts[5]);
-    const pixelsStr = decodeURIComponent(pathParts.slice(6).join('/'));
-
+    const pixelsStr = pathParts.length > 6 ? decodeURIComponent(pathParts.slice(6).join('/')) : '';
+  
     // Получаем bg-параметр из query string
     const url = new URL(event.rawUrl || '', 'http://example.com');
     const bgParam = url.searchParams.get('bg');
@@ -221,34 +221,45 @@ function generateURLFromManual(){
     else {
       try { bgColor = Jimp.cssColorToHex(bgParam); } catch { bgColor = 0xffffffff; }
     }
-
+  
     const image = new Jimp(canvasWidth, canvasHeight, bgColor);
     const pixelWidth = Math.floor(canvasWidth / logicalWidth);
     const pixelHeight = Math.floor(canvasHeight / logicalHeight);
-
-    pixelsStr.split(';').forEach(spec => {
-      let [xStr, yStr, colorHex] = spec.split(',');
-      let x = parseInt(xStr);
-      let y = parseInt(yStr);
-      if (isNaN(x) || isNaN(y) || !colorHex) return;
-      x = Math.max(0, Math.min(x, logicalWidth - 1));
-      y = Math.max(0, Math.min(y, logicalHeight - 1));
-
-      const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
-      const hexColor = Jimp.cssColorToHex(cleanColor);
-
-      const startX = x * pixelWidth;
-      const startY = y * pixelHeight;
-      for (let dx = 0; dx < pixelWidth; dx++) {
-        for (let dy = 0; dy < pixelHeight; dy++) {
-          const px = startX + dx;
-          const py = startY + dy;
-          if (px < canvasWidth && py < canvasHeight) {
-            image.setPixelColor(hexColor, px, py);
+  
+    if (pixelsStr) {
+      pixelsStr.split(';').forEach(spec => {
+        let [xStr, yStr, colorHex] = spec.split(',');
+        let x = parseInt(xStr);
+        let y = parseInt(yStr);
+        if (isNaN(x) || isNaN(y) || !colorHex) return;
+        x = Math.max(0, Math.min(x, logicalWidth - 1));
+        y = Math.max(0, Math.min(y, logicalHeight - 1));
+  
+        const cleanColor = colorHex.startsWith('#') ? colorHex : '#' + colorHex;
+        const hexColor = Jimp.cssColorToHex(cleanColor);
+  
+        const startX = x * pixelWidth;
+        const startY = y * pixelHeight;
+        for (let dx = 0; dx < pixelWidth; dx++) {
+          for (let dy = 0; dy < pixelHeight; dy++) {
+            const px = startX + dx;
+            const py = startY + dy;
+            if (px < canvasWidth && py < canvasHeight) {
+              image.setPixelColor(hexColor, px, py);
+            }
           }
         }
-      }
-    });
+      });
+    }
+  
+    const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "image/png" },
+      body: buffer.toString('base64'),
+      isBase64Encoded: true
+    };
+  }
 
     const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
     return {
