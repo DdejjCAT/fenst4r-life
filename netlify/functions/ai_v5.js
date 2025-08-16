@@ -12,7 +12,11 @@ const AVAILABLE_FLAGS = {
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false },
-  uncensored: { type: 'boolean', default: true }
+  uncensored: { type: 'boolean', default: true },
+  max_tokens: { type: 'number', default: 1000 },      // максимальное кол-во токенов
+  temperature: { type: 'number', default: 0.7 },     // креативность/разброс
+  top_p: { type: 'number', default: 0.9 },           // сэмплинг
+  stop_sequences: { type: 'string', default: '' }    // последовательности остановки
 };
 
 function processFlags(inputFlags = {}) {
@@ -20,7 +24,11 @@ function processFlags(inputFlags = {}) {
     Object.entries(AVAILABLE_FLAGS).map(([key, { type, default: def }]) => {
       let value = inputFlags[key];
       if (value == null) return [key, def];
-      return [key, type === 'boolean' ? value === true || value === 'true' : String(value)];
+      switch(type) {
+        case 'boolean': return [key, value === true || value === 'true'];
+        case 'number': return [key, Number(value)];
+        default: return [key, String(value)];
+      }
     })
   );
 }
@@ -382,25 +390,45 @@ async function universalChatApi(messages, flags) {
   throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
 }
 
-async function ai21ChatApi(messages, flags = { model: 'jamba-large', maxTokens: 1000 }) {
+async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
+  const body = {
+    model: flags.model,
+    messages,
+    maxTokens: flags.max_tokens,
+    temperature: flags.temperature,
+    topP: flags.top_p,
+    stopSequences: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+  };
+
   const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: flags.model, maxTokens: flags.maxTokens, messages })
+    body: JSON.stringify(body)
   });
+
   if (!res.ok) throw new Error('AI21 API error: ' + await res.text());
   const data = await res.json();
   return data.choices[0].message.content.trim();
 }
 
-async function mistralChatApi(messages, flags = { model: 'mistral-medium', max_tokens: 1000 }) {
+async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
+  const body = {
+    model: flags.model,
+    messages,
+    max_tokens: flags.max_tokens,
+    temperature: flags.temperature,
+    top_p: flags.top_p,
+    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+  };
+
   const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: flags.model, max_tokens: flags.max_tokens || 1000, messages })
+    body: JSON.stringify(body)
   });
+
   if (!res.ok) throw new Error('Mistral API error: ' + await res.text());
   const data = await res.json();
   return data.choices[0].message.content.trim();
