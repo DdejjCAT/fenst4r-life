@@ -16,7 +16,8 @@ const AVAILABLE_FLAGS = {
   max_tokens: { type: 'number', default: 1000 },      // максимальное кол-во токенов
   temperature: { type: 'number', default: 0.1 },     // креативность/разброс
   top_p: { type: 'number', default: 0.9 },           // сэмплинг
-  stop_sequences: { type: 'string', default: '' }    // последовательности остановки
+  stop_sequences: { type: 'string', default: '' },    // последовательности остановки
+  code_to_link: { type: 'boolean', default: false } // преобразование блоков кода в ссылки
 };
 
 function processFlags(inputFlags = {}) {
