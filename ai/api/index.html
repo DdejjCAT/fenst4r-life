@@ -39,16 +39,7 @@
 <body>
 <div class="sidebar" id="sidebar">
   <h2>Содержание</h2>
-  <ul>
-    <li><a href="#introduction">Введение</a></li>
-    <li><a href="#api_legacy">API версия 1</a></li>
-    <li><a href="#api_v2">API версия 2</a></li>
-    <li><a href="#api_v3">API версия 3</a></li>
-    <li><a href="#api_v4">API версия 4</a></li>
-    <li><a href="#profiles">Профили</a></li>
-    <li><a href="#flags">Флаги</a></li>
-    <li><a href="#examples">Примеры</a></li>
-    <li><a href="#errors">Обработка ошибок</a></li>
+  <ul id="sidebarList">
   </ul>
 <p>
   <a href="https://t.me/error_kill_bio" target="_blank" style="font-size: 12px;">
@@ -172,7 +163,8 @@ POST "http://fenst4r.life/api/ai_v5"
       "max_tokens": 500,
       "temperature": 0.7,
       "top_p": 0.9,
-      "stop_sequences": ""
+      "stop_sequences": "",
+      "code_to_link:": false
     }
   }'
 </pre>
@@ -192,15 +184,7 @@ data = {
     "flags": {
         "provider": "mistral",
         "model": "mistral-medium",
-        "formatting": True,
-        "raw": False,
-        "string": True,
-        "clean": False,
-        "uncensored": True,
-        "max_tokens": 500,
-        "temperature": 0.7,
-        "top_p": 0.9,
-        "stop_sequences": ""
+        "formatting": True
     }
 }
 
@@ -227,7 +211,7 @@ print(response.json())
   <li><strong>clean</strong>: true/false — удаление пустых объектов и массивов</li>
   <li><strong>model</strong>: название модели (по умолчанию jamba-large)</li>
   <li><strong>need_search</strong>: true/false — включение поиска для API ≥v3</li>
-  <li><strong>provider</strong>: "AI21"/"mistral" — выбор провайдера для API ≥v4</li>
+  <li><strong>provider</strong>: "AI21"/"mistral"/"llama" — выбор провайдера для API ≥v4</li>
   <li><strong>uncensored</strong>: true/false — отключение какой-либо цензуры для API ≥v4</li>
   <li><strong>max_tokens</strong>: число — максимальное количество токенов в ответе для API ≥v5</li>
   <li><strong>temperature</strong>: число 0–1 — креативность/рандомность генерации для API ≥v5</li>
@@ -262,6 +246,17 @@ response = requests.post(url, headers=headers, data=json.dumps(data))
 print(response.json())
 </pre>
 
+  
+<h2 id="models">Провайдеры и модели</h2>
+<ul>
+  <li><strong>ai21</strong>Поддерживает различные jamba модели, а также gpt-4o. Поддержка: ≥v1</li>  
+  <p>Самый первый провайдер. Кратко говоря: БАЗА</p>
+  <li><strong>mistral</strong>Поддерживает различные mistral модели. Поддержка: ≥v4</li>
+  <p>Работает немного быстрее и качественнее.</p>
+  <li><strong>llama</strong>Поддерживает llama3.2:1b, gemma3:4b, qwen2.5:3b. Поддержка ≥v5</li>
+  <p>(beta) Работает медленно, часто 504. Хост: <a href="https://t.me/dragonfire0159x" target="_blank">thelittlepony</a>(thx за тест перед релизом neblora)</p>
+</ul>
+
 <h2 id="errors">Обработка ошибок</h2>
 <p>В случае ошибки API возвращает JSON с ключом <code>error</code>:</p>
 <pre>
@@ -273,6 +268,31 @@ print(response.json())
 </div>
 
 <script>
+  const sidebar = document.getElementById('sidebar');
+  const content = document.getElementById('content');
+  const toggleBtn = document.getElementById('toggleSidebarBtn');
+  toggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    content.classList.toggle('collapsed');
+  });
+</script>
+
+<script>
+  const sidebarList = document.getElementById('sidebarList');
+  const headers = document.querySelectorAll('.content h1, .content h2, .content h3');
+
+  headers.forEach(header => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    const id = header.id || header.textContent.trim().replace(/\s+/g, '_').toLowerCase();
+    header.id = id; // Добавляем id, если нет
+    a.href = '#' + id;
+    a.textContent = header.textContent;
+    li.appendChild(a);
+    sidebarList.appendChild(li);
+  });
+
+  // Существующий код toggle sidebar
   const sidebar = document.getElementById('sidebar');
   const content = document.getElementById('content');
   const toggleBtn = document.getElementById('toggleSidebarBtn');
