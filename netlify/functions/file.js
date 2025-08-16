@@ -16,7 +16,7 @@ exports.handler = async function(event) {
       const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
 
       // формируем ссылку
-      const url = `https://fenst4r.life/.netlify/functions/file/${encoded}`;
+      const url = `https://fenst4r.life/api/file/${encoded}`;
 
       return {
         statusCode: 200,
