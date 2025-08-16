@@ -5,125 +5,120 @@
   <title>Выбор проекта — FENST4R</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      background: linear-gradient(to right, #2b1055, #6a3093);
-      color: #e0d0ff;
-      font-family: 'Poppins', 'Segoe UI', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
-    }
+<style>
+body {
+  background: linear-gradient(to right, #2b1055, #6a3093);
+  color: #e0d0ff;
+  font-family: 'Poppins', 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+}
 
-    h1 {
-      font-size: 2.3em;
-      margin-bottom: 1em;
-      text-shadow: 0 0 20px #c78aff;
-      text-align: center;
-    }
+h1 {
+  font-size: 2.3em;
+  margin-bottom: 1em;
+  text-shadow: 0 0 20px #c78aff;
+  text-align: center;
+}
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
-      width: 100%;
-      max-width: 1000px;
-    }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  width: 100%;
+  max-width: 1000px;
+}
 
-    .card-btn {
-      background: linear-gradient(135deg, #6a3093, #9c27b0);
-      border: none;
-      border-radius: 14px;
-      padding: 16px;
-      color: white;
-      font-size: 0.95em;
-      font-weight: 500;
-      cursor: pointer;
-      box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      transition: all 0.3s ease;
-      text-align: left;
-    }
+.card-btn {
+  background: linear-gradient(135deg, #6a3093, #9c27b0);
+  border: none;
+  border-radius: 14px;
+  padding: 16px;
+  color: white;
+  font-size: 0.95em;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transition: all 0.3s ease;
+  text-align: left;
+}
 
-    .card-btn:hover {
-      background: linear-gradient(135deg, #8e44ad, #c78aff);
-      box-shadow: 0 0 20px rgba(199, 138, 255, 0.5);
-      transform: scale(1.03);
-    }
+.card-btn:hover {
+  background: linear-gradient(135deg, #8e44ad, #c78aff);
+  box-shadow: 0 0 20px rgba(199, 138, 255, 0.5);
+  transform: scale(1.03);
+}
 
-    .card-btn span {
-      font-size: 1.3em;
-      margin-bottom: 6px;
-    }
+.card-btn span {
+  font-size: 1.3em;
+  margin-bottom: 6px;
+}
 
-    .back {
-      margin-top: 2em;
-      font-size: 0.9em;
-      opacity: 0.8;
-      text-align: center;
-    }
+.back {
+  margin-top: 2em;
+  font-size: 0.9em;
+  opacity: 0.8;
+  text-align: center;
+}
 
-    .back a {
-      color: #e0d0ff;
-      text-decoration: underline;
-    }
-    
-  .card-btn-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    font-family: sans-serif;
-  }
-  
-  .split-btn {
-    display: flex;
-    width: 350px; /* ширина кнопки */
-    height: 50px;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
-    font-weight: bold;
-  }
-  
-  .split-btn a {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-decoration: none;
-    color: white;
-    transition: background 0.2s;
-  }
-  
-  .split-btn .left {
-    background-color: #4a90e2;
-  }
-  
-  .split-btn .left:hover {
-    background-color: #357ABD;
-  }
-  
-  .split-btn .right {
-    background-color: #50e3c2;
-  }  
-  
-  .split-btn .right:hover {
-    background-color: #38b8a2;
-  }
-  
-  .btn-description {
-    text-align: center;
-    font-size: 14px;
-    color: #333;
-    max-width: 350px;
-  }
+.back a {
+  color: #e0d0ff;
+  text-decoration: underline;
+}
+
+/* ===== Разделённая кнопка для NEIROST4R ===== */
+.split-btn {
+  display: flex;
+  width: 100%;           /* под размер карточки */
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 12px rgba(199, 138, 255, 0.3);
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+.split-btn a {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+  color: #e0d0ff;
+  padding: 12px 0;
+  font-size: 0.95em;
+  transition: all 0.3s ease;
+}
+
+.split-btn .left {
+  background: linear-gradient(135deg, #6a3093, #9c27b0);
+}
+
+.split-btn .left:hover {
+  background: linear-gradient(135deg, #8e44ad, #c78aff);
+}
+
+.split-btn .right {
+  background: linear-gradient(135deg, #9c27b0, #6a3093);
+}
+
+.split-btn .right:hover {
+  background: linear-gradient(135deg, #c78aff, #8e44ad);
+}
+
+.btn-description {
+  font-size: 0.9em;
+  color: #e0d0ff;
+  margin-top: 4px;
+}
 </style>
+
 </head>
 <body>
   <h1>Выберите проект</h1>
