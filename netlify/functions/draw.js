@@ -24,7 +24,8 @@ a { color: #00ff7e; text-decoration: none; }
 <p>Генератор пиксельных изображений через URL.</p>
 
 <h2>Формат URL:</h2>
-<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|#hex</pre>
+<p>В URL ОБЯЗАТЕЛЬНО нужно заменять любые # на %23!!!</p>
+<pre>https://fenst4r.life/api/draw/{canvasWidth}/{canvasHeight}/{logicalWidth}/{logicalHeight}/{pixels}?bg=transparent|white|%23hex</pre>
 
 <h2>Примеры:</h2>
 <pre>
