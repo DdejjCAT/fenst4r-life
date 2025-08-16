@@ -4,21 +4,16 @@ const streamBuffers = require('stream-buffers');
 
 exports.handler = async function(event) {
   try {
-    if (event.httpMethod !== "GET") {
+    if (event.httpMethod !== "POST") {
       return { statusCode: 405, body: "Method Not Allowed" };
     }
 
-    // URL вида: /.netlify/functions/file/<base64url>
-    const parts = event.path.split('/').filter(Boolean); 
-    const encoded = parts[2];
-    if (!encoded) return { statusCode: 400, body: "Missing file data" };
-
-    // Декодируем Base64URL → JSON
-    const json = Buffer.from(encoded, 'base64url').toString('utf-8');
-    const files = JSON.parse(json);
-
-    const fileNames = Object.keys(files);
-    if (fileNames.length === 0) return { statusCode: 400, body: "No files found" };
+    // Парсим JSON с файлами
+    const files = JSON.parse(event.body);
+    const fileNames = Object.keys(files || {});
+    if (fileNames.length === 0) {
+      return { statusCode: 400, body: "No files provided" };
+    }
 
     // Если один файл — отдаём напрямую
     if (fileNames.length === 1) {
