@@ -592,11 +592,9 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
 
   if (flags.sources) messages.push({ role: 'user', content: message + '\nПожалуйста, добавь список источников.' });
 
-
-  // --- Функция конвертации блоков кода в ссылки fenst4r ---
   function codeBlocksToFenst4rLink(text) {
     let fileCounter = 1;
-
+  
     return text.replace(/```(\w+)?\s*([\s\S]*?)```/g, (_, lang, code) => {
       code = code.trim();
   
