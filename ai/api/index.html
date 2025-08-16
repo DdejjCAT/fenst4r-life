@@ -235,20 +235,6 @@ print(response.json())
   <li><strong>stop_sequences</strong>: строка — последовательности, на которых генерация остановится для API ≥v5</li>
 </ul>
 
-<h3>Описание флагов API v5</h3>
-<ul>
-  <li><strong>provider</strong>: "AI21"/"mistral" — выбор провайдера</li>
-  <li><strong>model</strong>: название модели (по умолчанию "jamba-large")</li>
-  <li><strong>formatting</strong>: true/false — сохранять markdown форматирование</li>
-  <li><strong>raw</strong>: true/false — вернуть ответ без постобработки</li>
-  <li><strong>string</strong>: true/false — вернуть ответ одной строкой без переносов</li>
-  <li><strong>clean</strong>: true/false — удалить пустые объекты и массивы</li>
-  <li><strong>uncensored</strong>: true/false — отключить цензуру</li>
-  <li><strong>max_tokens</strong>: число — максимальное количество токенов в ответе</li>
-  <li><strong>temperature</strong>: число 0–1 — креативность/рандомность генерации</li>
-  <li><strong>top_p</strong>: число 0–1 — управление вероятностью выбора токенов</li>
-  <li><strong>stop_sequences</strong>: строка — последовательности, на которых генерация остановится</li>
-</ul>
   
 <h2 id="examples">Примеры</h2>
 <h3>Пример 1: curl API v4</h3>
