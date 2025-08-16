@@ -596,33 +596,38 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
   // --- Функция конвертации блоков кода в ссылки fenst4r ---
   function codeBlocksToFenst4rLink(text) {
     let fileCounter = 1;
-    return text.replace(/```(\w+)?\s*([\s\S]*?)```/g, (_, lang, code) => {
-      let extension = 'txt'; // по умолчанию
 
+    return text.replace(/```(\w+)?\s*([\s\S]*?)```/g, (_, lang, code) => {
+      code = code.trim();
+  
+      // Определяем расширение
+      let ext = 'txt';
       if (lang) {
-        const l = lang.toLowerCase();
-        if (l === 'python') extension = 'py';
-        else if (l === 'javascript' || l === 'js') extension = 'js';
-        else if (l === 'json') extension = 'json';
-        else if (l === 'html') extension = 'html';
-        else if (l === 'css') extension = 'css';
-        else if (l === 'bash' || l === 'sh') extension = 'sh';
+        lang = lang.toLowerCase();
+        if (lang === 'python') ext = 'py';
+        else if (lang === 'javascript' || lang === 'js') ext = 'js';
+        else if (lang === 'json') ext = 'json';
+        else if (lang === 'bash' || lang === 'sh') ext = 'sh';
+        else if (lang === 'html') ext = 'html';
+        else if (lang === 'css') ext = 'css';
       }
   
       let files;
       try {
-        const parsed = JSON.parse(code);
-        if (typeof parsed === 'object' && parsed !== null) {
-          files = parsed; // если это JSON, сохраняем ключи как имена файлов
+        if (code.startsWith('{') && code.endsWith('}')) {
+          const parsed = JSON.parse(code);
+          if (typeof parsed === 'object' && parsed !== null) files = parsed;
+          else files = { [`file${fileCounter}.${ext}`]: code };
         } else {
-          files = { [`file${fileCounter}.${extension}`]: code.trim() };
+          files = { [`file${fileCounter}.${ext}`]: code };
         }
       } catch {
-        files = { [`file${fileCounter}.${extension}`]: code.trim() };
+        files = { [`file${fileCounter}.${ext}`]: code };
       }
   
       const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
       fileCounter++;
+  
       return `Скачать файл: https://fenst4r.life/api/file/${encoded}`;
     });
   }
