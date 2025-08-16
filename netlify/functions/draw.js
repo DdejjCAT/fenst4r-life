@@ -261,15 +261,6 @@ function generateURLFromManual(){
     };
   }
 
-    const buffer = await image.getBufferAsync(Jimp.MIME_PNG);
-    return {
-      statusCode: 200,
-      headers: { "Content-Type": "image/png" },
-      body: buffer.toString('base64'),
-      isBase64Encoded: true
-    };
-  }
-
   return { statusCode: 404, body: "Not Found" };
 
   } catch(err){
