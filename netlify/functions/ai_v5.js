@@ -596,19 +596,31 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
   // --- Функция конвертации блоков кода в ссылки fenst4r ---
   function codeBlocksToFenst4rLink(text) {
     let fileCounter = 1;
-    return text.replace(/```(?:\w+)?\s*([\s\S]*?)```/g, (_, code) => {
+    return text.replace(/```(\w+)?\s*([\s\S]*?)```/g, (_, lang, code) => {
+      let extension = 'txt'; // по умолчанию
+
+      if (lang) {
+        const l = lang.toLowerCase();
+        if (l === 'python') extension = 'py';
+        else if (l === 'javascript' || l === 'js') extension = 'js';
+        else if (l === 'json') extension = 'json';
+        else if (l === 'html') extension = 'html';
+        else if (l === 'css') extension = 'css';
+        else if (l === 'bash' || l === 'sh') extension = 'sh';
+      }
+  
       let files;
       try {
         const parsed = JSON.parse(code);
         if (typeof parsed === 'object' && parsed !== null) {
-          files = parsed;
+          files = parsed; // если это JSON, сохраняем ключи как имена файлов
         } else {
-          files = { [`file${fileCounter}.txt`]: code.trim() };
+          files = { [`file${fileCounter}.${extension}`]: code.trim() };
         }
       } catch {
-        files = { [`file${fileCounter}.txt`]: code.trim() };
+        files = { [`file${fileCounter}.${extension}`]: code.trim() };
       }
-
+  
       const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
       fileCounter++;
       return `Скачать файл: https://fenst4r.life/api/file/${encoded}`;
