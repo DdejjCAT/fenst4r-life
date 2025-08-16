@@ -64,7 +64,13 @@
 <p>Для NEIROST4R не нужно никакого Bearer [API_KEY]. Регистрация не требуется. Я уважаю вашу анонимность.</p>
 
 <h2 id="quick_start">Быстрый старт</h2>
-<p><strong>Самый лёгкий способ обратиться к ии - отправить curl с message и редиректом на (условно) https://fenst4r.life/api/ai_v5 по типу:</strong></p>
+<p>
+  <strong>Самый лёгкий способ обратиться к ИИ — отправить curl с message и редиректом на (условно) </strong>
+  <a href="https://fenst4r.life/api/ai_v5" target="_blank">
+    https://fenst4r.life/api/ai_v5
+  </a>
+  <strong> по типу:</strong>
+</p>
 <pre>
 curl -L https://fenst4r.life/api/ai_v5 -d '{"message":"Что ты умеешь?"}''
 </pre>
@@ -235,7 +241,7 @@ print(response.json())
   <li><strong>model</strong>: название модели (по умолчанию jamba-large)</li>
   <li><strong>need_search</strong>: true/false — включение поиска для API ≥v3</li>
   <li><strong>provider</strong>: "AI21"/"mistral"/"llama" — выбор провайдера для API ≥v4</li>
-  <li><strong>uncensored</strong>: true/false — отключение какой-либо цензуры для API ≥v4</li>
+  <li><strong>uncensored</strong>: true/false — отключение какой-либо цензуры для API ≥v4 (при включённом флаге использование команды /er в начале запроса отключит фильтры насколько это технически возможно)</li>
   <li><strong>max_tokens</strong>: число — максимальное количество токенов в ответе для API ≥v5</li>
   <li><strong>temperature</strong>: число 0–1 — креативность/рандомность генерации для API ≥v5</li>
   <li><strong>top_p</strong>: число 0–1 — управление вероятностью выбора токенов для API ≥v5</li>
