@@ -280,25 +280,22 @@ print(response.json())
 <script>
   const sidebarList = document.getElementById('sidebarList');
   const headers = document.querySelectorAll('.content h1, .content h2, .content h3');
-
+  
   headers.forEach(header => {
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    const id = header.id || header.textContent.trim().replace(/\s+/g, '_').toLowerCase();
-    header.id = id; // Добавляем id, если нет
-    a.href = '#' + id;
-    a.textContent = header.textContent;
-    li.appendChild(a);
-    sidebarList.appendChild(li);
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      const id = header.id || header.textContent.trim().replace(/\s+/g, '_').toLowerCase();
+      header.id = id;
+      a.href = '#' + id;
+      a.textContent = header.textContent;
+      li.appendChild(a);
+      sidebarList.appendChild(li);
   });
-
-  // Существующий код toggle sidebar
-  const sidebar = document.getElementById('sidebar');
-  const content = document.getElementById('content');
-  const toggleBtn = document.getElementById('toggleSidebarBtn');
+  
+  // toggle уже объявлен выше, просто оставляем обработчик
   toggleBtn.addEventListener('click', () => {
-    sidebar.classList.toggle('collapsed');
-    content.classList.toggle('collapsed');
+      sidebar.classList.toggle('collapsed');
+      content.classList.toggle('collapsed');
   });
 </script>
 </body>
