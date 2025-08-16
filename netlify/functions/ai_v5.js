@@ -435,9 +435,6 @@ async function mistralChatApi(messages, flags) {
   return data.choices[0].message.content.trim();
 }
 
-// ====== Поиск и обработка информации ======
-const cheerio = require('cheerio');
-
 // Парсинг Searx
 async function searxSearch(query, limit = 5) {
   try {
