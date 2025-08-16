@@ -436,69 +436,88 @@ async function mistralChatApi(messages, flags) {
 }
 
 // ====== Поиск и обработка информации ======
-async function extractSearchQuery(userMessage) {
-  const prompt = `Выдели короткую ключевую фразу для поиска из этого запроса: "${userMessage}". Ответь только ключевую фразу без лишних слов.`;
-  return ai21ChatApi([{ role: 'system', content: prompt }]);
-}
+const cheerio = require('cheerio');
 
-async function openLibrarySearch(query) {
+// Парсинг Searx
+async function searxSearch(query, limit = 5) {
   try {
-    const encoded = encodeURIComponent(query);
-    const res = await fetch(`https://openlibrary.org/search/authors.json?q=${encoded}`);
+    const url = `https://searx.tiekoetter.com/search?q=${encodeURIComponent(query)}`;
+    const res = await fetch(url);
     if (!res.ok) return [];
-    const data = await res.json();
-    return (data.docs || []).slice(0, 3).map(doc => ({
-      title: doc.name,
-      snippet: `Родился: ${doc.birth_date || 'неизвестно'}, Умер: ${doc.death_date || 'неизвестно'}`,
-      link: `https://openlibrary.org${doc.key}`
-    }));
+    const html = await res.text();
+    const $ = cheerio.load(html);
+
+    const results = [];
+    $('div.result').each((i, el) => {
+      if (i >= limit) return false;
+      const title = $(el).find('h4.result__title a').text().trim();
+      const link = $(el).find('h4.result__title a').attr('href');
+      const snippet = $(el).find('p.result__content').text().trim();
+      if (title && link) results.push({ title, snippet, link });
+    });
+    return results;
   } catch {
     return [];
   }
 }
 
-const parseRSS = (url, query) =>
-  rssParser.parseURL(url)
-    .then(feed => feed.items.filter(item => (item.title + (item.contentSnippet || '')).toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 3)
-    .map(({ title, link, contentSnippet }) => ({ title, link, snippet: contentSnippet || '' })))
-    .catch(() => []);
-
-async function duckDuckGoSearch(query) {
+// Парсинг RSS
+async function parseRSS(urls, query, limit = 5) {
   try {
-    const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&skip_disambig=1&kl=ru-ru`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.AbstractText ? `DuckDuckGo: ${data.AbstractText}\nПодробнее: ${data.AbstractURL}` : null;
+    const rssPromises = urls.map(url => rssParser.parseURL(url));
+    const feeds = await Promise.all(rssPromises);
+    const results = [];
+    for (const feed of feeds) {
+      feed.items.forEach(item => {
+        if (results.length >= limit) return;
+        const content = (item.title + ' ' + (item.contentSnippet || '')).toLowerCase();
+        if (content.includes(query.toLowerCase())) {
+          results.push({ title: item.title, snippet: item.contentSnippet || '', link: item.link });
+        }
+      });
+    }
+    return results;
   } catch {
-    return null;
+    return [];
   }
 }
 
+// Wikipedia
 async function wikipediaSummary(query) {
   try {
     const res = await fetch(`https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`);
     if (!res.ok) return null;
     const data = await res.json();
-    return data.extract ? `Википедия: ${data.extract}\nСсылка: https://ru.wikipedia.org/wiki/${encodeURIComponent(query)}` : null;
+    if (!data.extract) return null;
+    return { title: 'Wikipedia', snippet: data.extract, link: `https://ru.wikipedia.org/wiki/${encodeURIComponent(query)}` };
   } catch {
     return null;
   }
 }
 
+// Универсальный поиск всех источников
 async function searchAllSources(query) {
-  const rssSources = [
-    parseRSS('https://habr.com/ru/rss/all/all/', query),
-    parseRSS('https://lenta.ru/rss/news', query),
-    parseRSS('https://ria.ru/export/rss2/archive/index.xml', query)
-  ];
-  const [habr, lenta, ria, openLib] = await Promise.all([...rssSources, openLibrarySearch(query)]);
-  const ddg = await duckDuckGoSearch(query);
-  const wiki = await wikipediaSummary(query);
-  let combined = [...habr, ...lenta, ...ria, ...openLib];
-  if (ddg) combined.push({ title: 'DuckDuckGo', snippet: ddg, link: '' });
-  if (wiki) combined.push({ title: 'Wikipedia', snippet: wiki, link: '' });
-  return Array.from(new Map(combined.map(i => [i.link || i.title, i])).values()).slice(0, 10);
+  const rssResults = await parseRSS([
+    'https://habr.com/ru/rss/all/all/',
+    'https://lenta.ru/rss/news',
+    'https://ria.ru/export/rss2/archive/index.xml'
+  ], query, 3);
+
+  const searxResults = await searxSearch(query, 3);
+  const wikiResult = await wikipediaSummary(query);
+
+  let combined = [...rssResults, ...searxResults];
+  if (wikiResult) combined.push(wikiResult);
+
+  // Уникализация по ссылке или заголовку
+  const unique = Array.from(new Map(combined.map(i => [i.link || i.title, i])).values());
+  return unique.slice(0, 10);
+}
+
+// Функция для извлечения ключевой фразы (можно оставить простую версию без вызова ИИ)
+function extractSearchQuery(userMessage) {
+  // Возьмем первые 3-4 слова запроса как ключевую фразу
+  return userMessage.split(' ').slice(0, 4).join(' ');
 }
 
 function convertCodeBlocksToFenst4rLinks(text) {
