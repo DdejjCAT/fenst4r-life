@@ -56,8 +56,6 @@
 </p>
 </div>
 
-<button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
-
 <div class="content markdown-body" id="content">
 <h1 id="introduction">Инструкция по API NEIROST4R</h1>
 <p>Этот документ описывает использование нейросети API NEIROST4R для генерации ответов.</p>
@@ -299,14 +297,6 @@ print(response.json())
 <script>
   const sidebar = document.getElementById('sidebar');
   const content = document.getElementById('content');
-  const toggleBtn = document.getElementById('toggleSidebarBtn');
-  toggleBtn.addEventListener('click', () => {
-    sidebar.classList.toggle('collapsed');
-    content.classList.toggle('collapsed');
-  });
-</script>
-
-<script>
   const sidebarList = document.getElementById('sidebarList');
   const headers = document.querySelectorAll('.content h1, .content h2, .content h3');
   
@@ -321,7 +311,6 @@ print(response.json())
       sidebarList.appendChild(li);
   });
   
-  // toggle уже объявлен выше, просто оставляем обработчик
   toggleBtn.addEventListener('click', () => {
       sidebar.classList.toggle('collapsed');
       content.classList.toggle('collapsed');
