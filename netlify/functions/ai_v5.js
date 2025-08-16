@@ -573,16 +573,19 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
   try {
     let answer = await universalChatApi(messages, flags);
     
-    // --- Вытаскиваем JSON из текста ---
-    const jsonMatch = answer.match(/\{\s*("[^"]+"\s*:\s*"[\s\S]*?")(\s*,\s*"[^"]+"\s*:\s*"[\s\S]*?")*\s*\}/);
-    if (jsonMatch) {
-      try {
-        const extractedJSON = JSON.parse(jsonMatch[0]); // проверяем валидность
-        // Подставляем JSON обратно в текст, красиво форматируем
-        answer = answer.replace(jsonMatch[0], JSON.stringify(extractedJSON, null, 2));
-      } catch(e) {
-        console.warn("Не удалось распарсить JSON из ответа");
-      }
+    // --- Вытаскиваем JSON из ответа и убираем ```json ---
+    let jsonText = answer;
+    
+    // Убираем ```json и ```
+    jsonText = jsonText.replace(/```json\s*/, '').replace(/```/g, '');
+    
+    // Пытаемся распарсить
+    try {
+      const extractedJSON = JSON.parse(jsonText);
+      // Подставляем обратно красиво форматированный JSON
+      answer = answer.replace(jsonText, JSON.stringify(extractedJSON, null, 2));
+    } catch(e) {
+      console.warn("Не удалось распарсить JSON из ответа");
     }
 
     if (!flags.raw) {
