@@ -72,7 +72,58 @@
       color: #e0d0ff;
       text-decoration: underline;
     }
-  </style>
+    
+  .card-btn-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-family: sans-serif;
+  }
+  
+  .split-btn {
+    display: flex;
+    width: 350px; /* ширина кнопки */
+    height: 50px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    font-weight: bold;
+  }
+  
+  .split-btn a {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-decoration: none;
+    color: white;
+    transition: background 0.2s;
+  }
+  
+  .split-btn .left {
+    background-color: #4a90e2;
+  }
+  
+  .split-btn .left:hover {
+    background-color: #357ABD;
+  }
+  
+  .split-btn .right {
+    background-color: #50e3c2;
+  }  
+  
+  .split-btn .right:hover {
+    background-color: #38b8a2;
+  }
+  
+  .btn-description {
+    text-align: center;
+    font-size: 14px;
+    color: #333;
+    max-width: 350px;
+  }
+</style>
 </head>
 <body>
   <h1>Выберите проект</h1>
@@ -122,17 +173,16 @@
       <span>😺 cat-tapper</span>
       Исходный код котика-тапалки
     </button>
-
-    <div class="card-btn">
-      <a href="https://fenst4r.life/ai" class="btn-main">
-        🤖 NEIROST4R
-      </a>
-      <a href="https://fenst4r.life/api-docs" class="btn-sub">
-        API (ai_v5)!!!
-      </a>
-      <p>Нейросеть написаная НА КОЛЕНКЕ (зато уже лучше чем ии в MAX)</p>
+    
+    <div class="card-btn-wrapper">
+      <div class="split-btn">
+        <a href="https://fenst4r.life/ai" class="left">🤖 NEIROST4R</a>
+        <a href="https://fenst4r.life/api-docs" class="right">Инструкция API</a>
+      </div>
+      <p class="btn-description">
+        Нейросеть сделанная на коленке и уже лучше чем в MAX)
+      </p>
     </div>
-
 
     <button class="card-btn" onclick="window.location.href='https://fenst4r.life/captcha'">
       <span>🛡️ frCAPTCHA</span>
