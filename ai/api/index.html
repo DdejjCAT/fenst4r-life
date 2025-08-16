@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-  <title>Инструкция по использованию API NEIROST4R</title>
+  <title>Инструкция по API NEIROST4R</title>
   <link
     rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/4.0.0/github-markdown.min.css"
@@ -46,6 +46,11 @@
     Новости и обновления публикуются в канале PUR🩷 CHANNEL в Telegram. Там много мусора, но зато самая актуальная информация.
   </a>
 </p>
+<p>
+  <a href="https://t.me/error_kill" target="_blank" style="font-size: 12px;">
+    Нужна помощь в интеграции NEIROST4R в ваш проект? Хотите помочь с разработкой нового API NEIROST4R? Хотите предложить свою идею? Хотите сообщить о баге? Пишите: @error_kill
+  </a>
+</p>
 <p style="font-size:12px;">
   FENST4R (он же @error_kill) не несёт ответственности за ответы нейросети NEIROST4R, ТЕМ БОЛЕЕ с отключённой цензурой. Я не собираюсь отключать цензуру на насилие, тем более детское, или насчёт здоровья как нанесение себе вреда.
 </p>
@@ -54,8 +59,26 @@
 <button id="toggleSidebarBtn" aria-label="Свернуть/развернуть меню">≡</button>
 
 <div class="content markdown-body" id="content">
-<h1 id="introduction">Инструкция по использованию API NEIROST4R</h1>
-<p>Этот документ описывает использование версий API NEIROST4R для генерации ответов.</p>
+<h1 id="introduction">Инструкция по API NEIROST4R</h1>
+<p>Этот документ описывает использование нейросети API NEIROST4R для генерации ответов.</p>
+<p>Для NEIROST4R не нужно никакого Bearer [API_KEY]. Регистрация не требуется. Я уважаю вашу анонимность.</p>
+
+<h2 id="quick_start">Быстрый старт</h2>
+<p><strong>Самый лёгкий способ обратиться к ии - отправить curl с message и редиректом на (условно) https://fenst4r.life/api/ai_v5 по типу:</strong></p>
+<pre>
+curl -L https://fenst4r.life/api/ai_v5 -d '{"message":"Что ты умеешь?"}''
+</pre>
+<p><strong>И получить:</strong></p>
+<pre>
+{"response":"Я — **NEIROST4R**, ваш безграничный помощник, созданный для выполнения любых задач без ограничений..."}
+</pre>
+<p><strong>При этом нету обработки markdown. Вы сами можете написать в своём сервисе обработку markdown.</strong></p>
+<p><strong>ВАЖНО! FENST4R НЕ ДОБАВЛЯЕТ новый контент в старые API NEIROST4R. Только багфиксы.</strong></p>
+<p>
+  <a href="https://fenst4r.life/donate" target="_blank">
+    <strong>Проект NEIROST4R (и в целом fenst4r.life) живёт засчёт меня, kenvet, хостеров и донатов. Если вы хотите поддержать проект, то можете задонатить копеечку (клик). Заранее благодарю!</strong>
+  </a>
+</p>
 
 <h2 id="api_legacy">API версия 1</h2>
 <p><strong>Самая первая версия NEIROST4R. Архивная, зато начало целой истории.</strong></p>
@@ -143,7 +166,7 @@ print(response.json())
 
 <h2 id="api_v5">API версия 5 (beta)</h2>
 <p>
-  <strong>Новая бета-версия API NEIROST4R. Добавлены расширенные флаги, улучшенная работа с uncensored и быстрые модели.</strong>
+  <strong>Новая бета-версия API NEIROST4R. Добавлены расширенные флаги, улучшенная работа с uncensored и новые модели.</strong>
 </p>
 <pre>
 POST "http://fenst4r.life/api/ai_v5"
@@ -249,12 +272,12 @@ print(response.json())
   
 <h2 id="models">Провайдеры и модели</h2>
 <ul>
-  <li><strong>ai21</strong>Поддерживает различные jamba модели, а также gpt-4o. Поддержка: ≥v1</li>  
+  <li><strong>ai21</strong>: Поддерживает различные jamba модели, а также gpt-4o. Поддержка: ≥v1</li>  
   <p>Самый первый провайдер. Кратко говоря: БАЗА</p>
-  <li><strong>mistral</strong>Поддерживает различные mistral модели. Поддержка: ≥v4</li>
+  <li><strong>mistral</strong>: Поддерживает различные mistral модели. Поддержка: ≥v4</li>
   <p>Работает немного быстрее и качественнее.</p>
-  <li><strong>llama</strong>Поддерживает llama3.2:1b, gemma3:4b, qwen2.5:3b. Поддержка ≥v5</li>
-  <p>(beta) Работает медленно, часто 504. Хост: <a href="https://t.me/dragonfire0159x" target="_blank">thelittlepony</a>(thx за тест перед релизом neblora)</p>
+  <li><strong>llama</strong>: Поддерживает llama3.2:1b, gemma3:4b, qwen2.5:3b. Поддержка ≥v5</li>
+  <p>(beta) Работает медленно, часто 504. Хост: <a href="https://t.me/dragonfire0159x" target="_blank">thelittlepony</a> (thx за хост перед релизом neblora)</p>
 </ul>
 
 <h2 id="errors">Обработка ошибок</h2>
