@@ -500,6 +500,25 @@ async function searchAllSources(query) {
   return Array.from(new Map(combined.map(i => [i.link || i.title, i])).values()).slice(0, 10);
 }
 
+function codeBlocksToFenst4rLink(answer) {
+  const regex = /```python\s*([\s\S]*?)```/g;
+  const files = {};
+  let match;
+  let i = 1;
+
+  while ((match = regex.exec(answer)) !== null) {
+    const code = match[1].trim();
+    const fileName = `file${i}.py`; // file1.py, file2.py ...
+    files[fileName] = code;
+    i++;
+  }
+
+  if (Object.keys(files).length === 0) return null;
+
+  const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
+  return `https://fenst4r.life/api/file/${encoded}`;
+}
+
 // ====== Утилиты ======
 const stripMarkdown = (text = '') => text.replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1').replace(/~~(.*?)~~/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/<[^>]*>/g, '').trim();
 const cleanEmptyObjects = (str = '') => str.replace(/\{\s*\}/g, '').replace(/\[\s*\]/g, '');
@@ -572,28 +591,30 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
 
   try {
     let answer = await universalChatApi(messages, flags);
-    
+      
     // --- Вытаскиваем JSON из ответа и убираем ```json ---
     let jsonText = answer;
-    
-    // Убираем ```json и ```
     jsonText = jsonText.replace(/```json\s*/, '').replace(/```/g, '');
-    
-    // Пытаемся распарсить
+      
     try {
       const extractedJSON = JSON.parse(jsonText);
-      // Подставляем обратно красиво форматированный JSON
       answer = answer.replace(jsonText, JSON.stringify(extractedJSON, null, 2));
     } catch(e) {
       console.warn("Не удалось распарсить JSON из ответа");
     }
-
+  
+    // --- Генерируем ссылку на файлы fenst4r ---
+    const fenst4rLink = codeBlocksToFenst4rLink(answer);
+    if (fenst4rLink) {
+      answer += `\n\nСкачать файлы: ${fenst4rLink}`;
+    }
+  
     if (!flags.raw) {
       if (!flags.formatting) answer = stripMarkdown(answer);
       if (flags.string) answer = answer.replace(/\n+/g, ' ');
       if (flags.clean) answer = cleanEmptyObjects(answer);
     }
-
+  
     return { statusCode: 200, body: JSON.stringify({ response: answer }) };
   } catch (error) {
     return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
