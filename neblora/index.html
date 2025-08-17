@@ -93,8 +93,8 @@
 
   <script>
     async function checkServerStatus() {
-      const ip = '147.185.221.30';
-      const port = 27114;
+      const ip = '90.156.219.8:';
+      const port = 8000;
       try {
         const response = await fetch(`http://${ip}:${port}`, { mode: 'no-cors' });
         document.getElementById('status').innerText = 'Сервер онлайн';
