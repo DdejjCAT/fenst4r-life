@@ -63,14 +63,14 @@
 
 <h2 id="quick_start">Быстрый старт</h2>
 <p>
-  <strong>Самый лёгкий способ обратиться к ИИ — отправить curl с message и редиректом на (условно) </strong>
+  <strong>Самый лёгкий способ обратиться к ИИ — отправить curl с message, редиректом и application/json на (условно) </strong>
   <a href="https://fenst4r.life/api/ai_v5" target="_blank">
     https://fenst4r.life/api/ai_v5
   </a>
   <strong> по типу:</strong>
 </p>
 <pre>
-curl -L https://fenst4r.life/api/ai_v5 -d '{"message":"Что ты умеешь?"}''
+curl -L "https://fenst4r.life/api/ai_v5" -d '{"message":"Что ты умеешь?"}' -H "Content-Type: application/json"
 </pre>
 <p><strong>И получить:</strong></p>
 <pre>
