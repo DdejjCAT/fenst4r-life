@@ -421,11 +421,12 @@ action: {type: open_url, url: https://youtube.com}
 async function universalChatApi(messages, flags) {
   if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
   if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
-  if (flags.provider === 'llama') return llamaChatApi(messages, flags);
+  if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
+  if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
   throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
 }
 
-async function llamaChatApi(messages, flags) {
+async function llamatlpChatApi(messages, flags) {
   const model = flags.model || 'gemma3:4b';
 
   const body = {
@@ -440,7 +441,29 @@ async function llamaChatApi(messages, flags) {
     body: JSON.stringify(body)
   });
 
-  if (!res.ok) throw new Error('LLaMA API error: ' + await res.text());
+  if (!res.ok) throw new Error('LLaMA TLP API error: ' + await res.text());
+  const data = await res.json();
+
+  // Вернем только текст ассистента
+  return data.message?.content?.trim() || '';
+}
+
+async function llamanebloraChatApi(messages, flags) {
+  const model = flags.model || 'gemma3:4b';
+
+  const body = {
+    model,
+    messages,
+    stream: false
+  };
+
+  const res = await fetch('http://37.79.203.238:11434/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) throw new Error('LLaMA neblora API error: ' + await res.text());
   const data = await res.json();
 
   // Вернем только текст ассистента
