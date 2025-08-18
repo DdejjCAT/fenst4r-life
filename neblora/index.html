@@ -84,28 +84,12 @@
 
     <div class="info">Хостинг проекта: <b>fenst4r.life</b></div>
     <div class="info">Прямой айпи: <a href="http://neblora.fenst4r.life:8000" target="_blank">neblora.fenst4r.life</a></div>
-    <div class="online-status" id="status">Проверка статуса сервера...</div>
+    <div class="info">Желаем вам комфортной работы с нашими сервисами!</div>
   </div>
 
   <div class="footer">
-    by FENST4R (разработчик), SWLG (помощник), kenvet (финанс)
+    by FENST4R (разработчик), SWLG (помощник), АВП (тех. поддержка), kenvet (финанс)
   </div>
-
-<script>
-async function checkServerStatus() {
-  try {
-    const res = await fetch("http://neblora.fenst4r.life:3000/status");
-    const data = await res.json();
-    document.getElementById("status").innerText =
-      data.status === "online" ? "🟢 Сервер онлайн" : "🔴 Сервер недоступен";
-  } catch (e) {
-    document.getElementById("status").innerText = "⚠️ Ошибка проверки";
-  }
-}
-
-checkServerStatus();
-setInterval(checkServerStatus, 10000); // проверять каждые 10 сек
-</script>
 
 </body>
 </html>
