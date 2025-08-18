@@ -90,23 +90,22 @@
   <div class="footer">
     by FENST4R (разработчик), SWLG (помощник), kenvet (финанс)
   </div>
-  <script>
-  async function checkServerStatus() {
-    const ip = '90.156.219.81';
-    const port = 8000;  // допустимый порт
-    try {
-      const response = await fetch(`http://${ip}:${port}`);
-      if (response.ok) {
-        document.getElementById('status').innerText = 'Сервер онлайн';
-      } else {
-        document.getElementById('status').innerText = 'Сервер недоступен';
-      }
-    } catch (e) {
-      document.getElementById('status').innerText = 'Сервер недоступен';
-    }
+
+<script>
+async function checkServerStatus() {
+  try {
+    const res = await fetch("http://90.156.219.81:3000/status");
+    const data = await res.json();
+    document.getElementById("status").innerText =
+      data.status === "online" ? "🟢 Сервер онлайн" : "🔴 Сервер недоступен";
+  } catch (e) {
+    document.getElementById("status").innerText = "⚠️ Ошибка проверки";
   }
-  
-  checkServerStatus();
+}
+
+checkServerStatus();
+setInterval(checkServerStatus, 10000); // проверять каждые 10 сек
 </script>
+
 </body>
 </html>
