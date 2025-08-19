@@ -64,13 +64,13 @@ export async function handler(event) {
 
   // NEIROST4R API
   try {
-    const aiRes = await fetch("https://fenst4r.life/api/ai_v2", {
+    const aiRes = await fetch("https://fenst4r.life/api/ai_v5", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        profile: "Alice",
+        profile: "Friendly",
         message: userMessageRaw,
-        model: "jamba-large",
+        uncensored: false
       }),
     });
 
@@ -80,7 +80,7 @@ export async function handler(event) {
     }
 
     const data = await aiRes.json();
-    const aiAnswerRaw = data.reply;
+    const aiAnswerRaw = data.response;
 
     if (!aiAnswerRaw) {
       console.error("Нет поля reply в ответе AI");
