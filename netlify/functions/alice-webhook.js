@@ -64,15 +64,17 @@ export async function handler(event) {
 
   // NEIROST4R API
   try {
-    const aiRes = await fetch("https://fenst4r.life/api/ai_v5", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        profile: "Friendly",
-        message: userMessageRaw,
-        uncensored: false
-      }),
-    });
+    const userMessageWithPrompt = `НЕ ДЕЛАЙ ПИКСЕЛЬ АРТЫ. ЗАБУДЬ ПРО НИХ.\n\nВопрос: ${userMessageRaw}`;
+
+const aiRes = await fetch("https://fenst4r.life/api/ai_v5", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    profile: "Friendly",
+    message: userMessageWithPrompt,  // Промт + вопрос пользователя
+    uncensored: false
+  }),
+});
 
     if (!aiRes.ok) {
       console.error("Ошибка от нейросети:", aiRes.status);
