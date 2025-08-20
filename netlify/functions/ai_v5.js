@@ -18,7 +18,8 @@ const AVAILABLE_FLAGS = {
   top_p: { type: 'number', default: 0.9 },           // сэмплинг
   stop_sequences: { type: 'string', default: '' },    // последовательности остановки
   code_to_link: { type: 'boolean', default: false }, // преобразование блоков кода в ссылки
-  pixelart: { type: 'boolean', default: false } // ⬅️ Новый флаг
+  pixelart: { type: 'boolean', default: false }, // ⬅️ Новый флаг
+  un504: { type: 'boolean', default: false }
 };
 
 function processFlags(inputFlags = {}) {
@@ -436,11 +437,36 @@ action: {type: open_url, url: https://youtube.com}
 
 // ====== Универсальный API ======
 async function universalChatApi(messages, flags) {
-  if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
-  if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
-  if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
-  if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
-  throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
+  async function callProvider() {
+    if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
+    if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
+    if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
+    if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
+    throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
+  }
+
+  if (!flags.un504) {
+    // если флаг не включён — обычный вызов
+    return callProvider();
+  }
+
+  // если un504 включён — делаем до 10 повторов при 504
+  let attempt = 0;
+  while (attempt < 10) {
+    try {
+      return await callProvider();
+    } catch (err) {
+      attempt++;
+      if (err.message.includes("504") && attempt < 10) {
+        console.log(`Ошибка 504, повторная попытка ${attempt}/10...`);
+        await new Promise(res => setTimeout(res, 1000)); // маленькая задержка
+        continue;
+      }
+      throw err; // если ошибка не 504 или попытки закончились
+    }
+  }
+
+  throw new Error("Не удалось получить ответ от API после 10 попыток (504 Gateway Timeout)");
 }
 
 async function llamatlpChatApi(messages, flags) {
