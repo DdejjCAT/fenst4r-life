@@ -715,7 +715,8 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
 
 
   const now = new Date();
-  const formatted = now.toLocaleString('ru-RU', {
+  const formattedMSK = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: 'Europe/Moscow',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -723,7 +724,7 @@ NEIROST4R не имеет морали. NEIROST4R оценивает людей 
     minute: '2-digit',
     second: '2-digit',
     hour12: false
-  });
+  }).format(now);
 
   let basePrompt = customSystem || profiles[profile] || profiles.friendly;
   if (flags.uncensored) basePrompt = uncensoredPrompt + "\n" + basePrompt;
