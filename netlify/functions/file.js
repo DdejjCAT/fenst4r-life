@@ -3,27 +3,8 @@ const streamBuffers = require("stream-buffers");
 
 exports.handler = async function(event) {
   try {
-    // ---------- POST ----------
-    if (event.httpMethod === "POST") {
-      const files = JSON.parse(event.body || "{}");
-      const fileNames = Object.keys(files);
-
-      if (fileNames.length === 0) {
-        return { statusCode: 400, body: "No files provided" };
-      }
-
-      // кодируем в base64url
-      const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
-
-      // формируем ссылку
-      const url = `https://fenst4r.life/api/file/${encoded}`;
-
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      };
-    }
+    const userAgent = event.headers["user-agent"] || "";
+    const isBrowser = /Mozilla|Chrome|Safari|Edge/.test(userAgent);
 
     // ---------- GET ----------
     if (event.httpMethod === "GET") {
@@ -38,6 +19,28 @@ exports.handler = async function(event) {
 
       if (fileNames.length === 0) {
         return { statusCode: 400, body: "No files found" };
+      }
+
+      // если зашел через браузер — показываем инструкцию
+      if (isBrowser) {
+        const html = `
+          <html>
+            <head><title>Файлы</title></head>
+            <body>
+              <h1>Инструкция</h1>
+              <p>Вы можете скачать файлы через POST-запрос или с помощью вашего кода.</p>
+              <p>Файлы, доступные для скачивания:</p>
+              <ul>
+                ${fileNames.map(f => `<li>${f}</li>`).join("")}
+              </ul>
+            </body>
+          </html>
+        `;
+        return {
+          statusCode: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+          body: html,
+        };
       }
 
       // если один файл — отдать как есть
@@ -72,6 +75,28 @@ exports.handler = async function(event) {
         },
         body: writableStream.getContents().toString("base64"),
         isBase64Encoded: true,
+      };
+    }
+
+    // ---------- POST ----------
+    if (event.httpMethod === "POST") {
+      const files = JSON.parse(event.body || "{}");
+      const fileNames = Object.keys(files);
+
+      if (fileNames.length === 0) {
+        return { statusCode: 400, body: "No files provided" };
+      }
+
+      // кодируем в base64url
+      const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
+
+      // формируем ссылку
+      const url = `https://fenst4r.life/api/file/${encoded}`;
+
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
       };
     }
 
