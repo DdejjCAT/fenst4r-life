@@ -6,33 +6,50 @@ exports.handler = async function(event) {
     const userAgent = event.headers["user-agent"] || "";
     const isBrowser = /Mozilla|Chrome|Safari|Edge/.test(userAgent);
 
+    // ---------- POST ----------
+    if (event.httpMethod === "POST") {
+      const files = JSON.parse(event.body || "{}");
+      const fileNames = Object.keys(files);
+
+      if (fileNames.length === 0) {
+        return { statusCode: 400, body: "No files provided" };
+      }
+
+      // кодируем в base64url
+      const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
+
+      // формируем ссылку
+      const url = `https://fenst4r.life/api/file/${encoded}`;
+
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      };
+    }
+
     // ---------- GET ----------
     if (event.httpMethod === "GET") {
       const parts = event.path.split("/").filter(Boolean);
       const encoded = parts[parts.length - 1];
 
-      if (!encoded) return { statusCode: 400, body: "Missing file data" };
-
-      const json = Buffer.from(encoded, "base64url").toString("utf-8");
-      const files = JSON.parse(json);
-      const fileNames = Object.keys(files);
-
-      if (fileNames.length === 0) {
-        return { statusCode: 400, body: "No files found" };
-      }
-
-      // если зашел через браузер — показываем инструкцию
-      if (isBrowser) {
+      // если зашли через браузер без encoded — показываем инструкцию
+      if (!encoded) {
         const html = `
           <html>
             <head><title>Файлы</title></head>
             <body>
-              <h1>Инструкция</h1>
-              <p>Вы можете скачать файлы через POST-запрос или с помощью вашего кода.</p>
-              <p>Файлы, доступные для скачивания:</p>
-              <ul>
-                ${fileNames.map(f => `<li>${f}</li>`).join("")}
-              </ul>
+              <h1>Инструкция по использованию API</h1>
+              <p>Вы можете использовать POST-запрос на этот эндпоинт, чтобы получить ссылку для скачивания файлов.</p>
+              <pre>
+POST /api/file
+Content-Type: application/json
+
+{
+  "file1.txt": "Hello world",
+  "file2.txt": "Пример второго файла"
+}
+              </pre>
             </body>
           </html>
         `;
@@ -41,6 +58,15 @@ exports.handler = async function(event) {
           headers: { "Content-Type": "text/html; charset=utf-8" },
           body: html,
         };
+      }
+
+      // декодируем файлы
+      const json = Buffer.from(encoded, "base64url").toString("utf-8");
+      const files = JSON.parse(json);
+      const fileNames = Object.keys(files);
+
+      if (fileNames.length === 0) {
+        return { statusCode: 400, body: "No files found" };
       }
 
       // если один файл — отдать как есть
@@ -75,28 +101,6 @@ exports.handler = async function(event) {
         },
         body: writableStream.getContents().toString("base64"),
         isBase64Encoded: true,
-      };
-    }
-
-    // ---------- POST ----------
-    if (event.httpMethod === "POST") {
-      const files = JSON.parse(event.body || "{}");
-      const fileNames = Object.keys(files);
-
-      if (fileNames.length === 0) {
-        return { statusCode: 400, body: "No files provided" };
-      }
-
-      // кодируем в base64url
-      const encoded = Buffer.from(JSON.stringify(files)).toString("base64url");
-
-      // формируем ссылку
-      const url = `https://fenst4r.life/api/file/${encoded}`;
-
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
       };
     }
 
