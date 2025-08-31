@@ -13,7 +13,7 @@ const AVAILABLE_FLAGS = {
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false },
   uncensored: { type: 'boolean', default: true },
-  max_tokens: { type: 'number', default: 1000 },      // максимальное кол-во токенов
+  max_tokens: { type: 'number', default: 10000 },      // максимальное кол-во токенов
   temperature: { type: 'number', default: 0.1 },     // креативность/разброс
   top_p: { type: 'number', default: 0.9 },           // сэмплинг
   stop_sequences: { type: 'string', default: '' },    // последовательности остановки
