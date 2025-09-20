@@ -515,7 +515,7 @@ async function llamanebloraChatApi(messages, flags) {
 }
 
 async function geminiChatApi(messages, flags) {
-  const API_KEY = process.env.GEMINI_API_KEY || 'YOUR_GEMINI_API_KEY_HERE';
+  const API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyB4_VcEMKioYNz-r-8H0vfFvMdzHkheZzc';
   const model = flags.model || 'gemini-1.5-flash'; // дефолтная модель
 
   // Google Gemini ждёт в теле "contents", а не "messages"
