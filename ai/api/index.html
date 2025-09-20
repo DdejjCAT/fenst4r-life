@@ -219,6 +219,42 @@ response = requests.post(url, headers=headers, data=json.dumps(data))
 print(response.json())
 </pre>
 
+<h2 id="python_library">Python библиотека neirost4r</h2>
+<p>Для удобного обращения к API NEIROST4R можно использовать официальную Python-библиотеку <strong>neirost4r</strong>.</p>
+
+<h3>Установка</h3>
+<pre>
+pip install neirost4r
+</pre>
+
+<h3>Пример использования</h3>
+<pre>
+from neirost4r import Neirost4r
+
+client = Neirost4r()  # по умолчанию использует api_url=http://fenst4r.life/api/ai_v5
+
+message = "Привет, расскажи последние новости технологий"
+flags = {
+    "provider": "mistral",
+    "model": "mistral-medium",
+    "formatting": True,
+    "uncensored": True,
+    "max_tokens": 500,
+    "temperature": 0.7,
+    "top_p": 0.9
+}
+
+answer = client.chat(message=message, profile="friendly", flags=flags)
+print(answer)
+</pre>
+
+<h3>Описание</h3>
+<ul>
+  <li><strong>Neirost4r.chat()</strong> — отправляет сообщение на API и возвращает текст ответа.</li>
+  <li><strong>Параметры:</strong> message (str), profile (str), flags (dict)</li>
+  <li>Поддерживаются все флаги, как для v5 API: provider, model, formatting, uncensored и др.</li>
+</ul>
+
 <h2 id="profiles">Профили</h2>
 <ul>
   <li><strong>formal</strong> — официальный стиль</li>
