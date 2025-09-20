@@ -442,6 +442,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
     if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
+    if (flags.provider === 'gemini') return geminiChatApi(messages, flags); // 🔥 добавили
     throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
   }
 
@@ -511,6 +512,39 @@ async function llamanebloraChatApi(messages, flags) {
 
   // Вернем только текст ассистента
   return data.message?.content?.trim() || '';
+}
+
+async function geminiChatApi(messages, flags) {
+  const API_KEY = process.env.GEMINI_API_KEY || 'YOUR_GEMINI_API_KEY_HERE';
+  const model = flags.model || 'gemini-1.5-flash'; // дефолтная модель
+
+  // Google Gemini ждёт в теле "contents", а не "messages"
+  const contents = messages.map(m => ({
+    role: m.role === "user" ? "user" : "model",
+    parts: [{ text: m.content }]
+  }));
+
+  const body = {
+    contents,
+    generationConfig: {
+      temperature: flags.temperature ?? 0.7,
+      topP: flags.top_p ?? 0.9,
+      maxOutputTokens: flags.max_tokens ?? 1000,
+      stopSequences: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+    }
+  };
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) throw new Error('Gemini API error: ' + await res.text());
+  const data = await res.json();
+
+  // Gemini кладёт текст в candidates[0].content.parts[0].text
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
 async function ai21ChatApi(messages, flags) {
