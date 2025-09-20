@@ -221,13 +221,16 @@ print(response.json())
 
 <h2 id="python_library">Python библиотека neirost4r</h2>
 <p>Для удобного обращения к API NEIROST4R можно использовать официальную Python-библиотеку <strong>neirost4r</strong>.</p>
-
-<h3>Установка</h3>
+<p>
+    <strong>Установка</strong>
+</p>
 <pre>
 pip install neirost4r
 </pre>
 
-<h3>Пример использования</h3>
+<p>
+    <strong>Пример использования</strong>
+</p>
 <pre>
 from neirost4r import Neirost4r
 
@@ -248,7 +251,9 @@ answer = client.chat(message=message, profile="friendly", flags=flags)
 print(answer)
 </pre>
 
-<h3>Описание</h3>
+<p>
+    <strong>Описания и параметры</strong>
+</p>
 <ul>
   <li><strong>Neirost4r.chat()</strong> — отправляет сообщение на API и возвращает текст ответа.</li>
   <li><strong>Параметры:</strong> message (str), profile (str), flags (dict)</li>
