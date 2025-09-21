@@ -622,7 +622,7 @@ async function сohereChatApi(messages, flags = {}) {
 }
 
 
-async function gradioChatApi(message) {
+async function chatgptChatApi(message) {
   const sessionHash = uuidv4().replace(/-/g, '');
   const triggerId = Math.floor(Math.random() * 1_000_000);
 
