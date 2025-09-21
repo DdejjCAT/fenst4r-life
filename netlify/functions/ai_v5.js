@@ -699,7 +699,7 @@ for (let line of lines) {
 }
 
 return finalMessage.trim();
-
+}
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
