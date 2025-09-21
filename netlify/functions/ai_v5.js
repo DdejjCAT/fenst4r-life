@@ -3,6 +3,7 @@ const rssParser = new RSSParser();
 const fetch = require('node-fetch');
 const cheerio = require('cheerio');
 const { v4: uuidv4 } = require('uuid');
+const EventSource = require('eventsource');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
