@@ -17,6 +17,7 @@
     "jimp": "^0.22.10",
     "jsonwebtoken": "^9.0.0",
     "archiver": "^7.0.1",
-    "stream-buffers": "^3.0.2"
+    "stream-buffers": "^3.0.2",
+    "eventsource": "^2.0.0"
   }
 }
