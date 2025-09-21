@@ -623,76 +623,104 @@ async function сohereChatApi(messages, flags = {}) {
 
 // ====== ChatGPT через HF Gradio ======
 async function chatgptChatApi(messages, flags = {}) {
-  const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
-  const GRADIO_JOIN_URL = "https://umint-searchgpt.hf.space/gradio_api/queue/join?";
-  const GRADIO_DATA_URL = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${SESSION_HASH}`;
+  // SESSION_HASH должен быть уникальным для каждой сессии или пользователя
+  // Для простоты можно генерировать его динамически, как вы уже делаете для других ID
+  const SESSION_HASH = flags.session_hash || Math.random().toString(36).substring(2, 15);
+  const GRADIO_BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
 
-  const HEADERS_JOIN = {
-    "accept": "*/*",
-    "content-type": "application/json",
-    "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": '"Windows"',
-  };
-
-  const HEADERS_DATA = {
-    "accept": "text/event-stream",
-    "content-type": "application/json",
-  };
-
+  // Берем последнее сообщение пользователя
   const userMessage = messages[messages.length - 1]?.content || "";
 
-  // Join-запрос
+  // 1️⃣ Join-запрос (создание сессии/отправка сообщения)
   const joinPayload = {
     data: [userMessage, null],
     event_data: null,
-    fn_index: 3,
-    trigger_id: 12,
+    fn_index: 3, // Этот индекс важен и может меняться для разных Gradio apps
+    // trigger_id может быть любым числом, не обязательно 12
+    trigger_id: Math.floor(Math.random() * 1000000), 
     session_hash: SESSION_HASH
   };
 
-  const joinRes = await fetch(GRADIO_JOIN_URL, {
+  const joinRes = await fetch(`${GRADIO_BASE_URL}/queue/join?`, {
     method: 'POST',
-    headers: HEADERS_JOIN,
+    headers: {
+      "accept": "*/*",
+      "content-type": "application/json"
+      // Дополнительные заголовки, как в Python, могут помочь, но не всегда критичны
+      // "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
+      // "sec-ch-ua-mobile": "?0",
+      // "sec-ch-ua-platform": '"Windows"',
+    },
     body: JSON.stringify(joinPayload)
   });
 
-  if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
+  if (!joinRes.ok) {
+    throw new Error('ChatGPT join API error: ' + await joinRes.text());
+  }
 
-  // Получение ответа
-  const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
-  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
+  // Gradio теперь возвращает JSON с `session_hash` и `queue_status`
+  // Нам нужно дождаться, пока запрос попадет в очередь
+  // В Python-примере `poll_gradio` вызывается после `send_to_gradio`,
+  // что соответствует подходу "сначала отправляем, потом ждем ответа по session_hash".
 
-  const text = await dataRes.text();
-  const lines = text.split('\n');
-  let finalMessage = '';
-
-  for (let line of lines) {
-    line = line.trim();
-    if (!line.startsWith('data: ')) continue;
-    try {
-      const data = JSON.parse(line.replace('data: ', ''));
-      const msgType = data.msg;
-
-      if (msgType === 'process_generating') {
-        const outputData = data.output?.data || [];
-        if (outputData.length > 1 && outputData[1].length > 0) {
-          const updates = outputData[1][0];
-          if (Array.isArray(updates) && updates[0] === 'append') {
-            finalMessage += updates[2] || '';
-          }
-        }
-      } else if (msgType === 'process_completed') {
-        const outputData = data.output?.data || [];
-        if (outputData.length > 1 && outputData[1].length > 1) {
-          const contentItem = outputData[1][1];
-          if (contentItem && contentItem.content) finalMessage = contentItem.content;
-        }
-        break;
-      }
-    } catch (err) {
-      console.error('Ошибка парсинга JSON:', err);
+  // 2️⃣ Получение ответа (стриминг)
+  // Мы должны установить connection: keep-alive для node-fetch, чтобы поток оставался открытым
+  const dataRes = await fetch(`${GRADIO_BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
+    method: 'GET',
+    headers: {
+      "accept": "text/event-stream",
+      // "connection": "keep-alive" // node-fetch обычно делает это сам для stream
     }
+  });
+
+  if (!dataRes.ok) {
+    throw new Error('ChatGPT data API error: ' + await dataRes.text());
+  }
+
+  let finalMessage = '';
+  const reader = dataRes.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value, { stream: true });
+    const lines = chunk.split('\n');
+
+    for (let line of lines) {
+      line = line.trim();
+      if (!line.startsWith('data: ')) continue;
+
+      try {
+        const data = JSON.parse(line.slice('data: '.length));
+        const msg_type = data.get("msg"); // Использование .get() как в Python для большей надежности
+
+        if (msg_type === 'process_generating') {
+          const output = data.output;
+          const output_data = output?.data;
+          if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 0) {
+            const updates = output_data[1][0];
+            if (Array.isArray(updates) && updates.length >= 3 && updates[0] === 'append') {
+              finalMessage += updates[2] || '';
+            }
+          }
+        } else if (msg_type === 'process_completed') {
+          const output = data.output;
+          const output_data = output?.data;
+          if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
+            const content_item = output_data[1][1];
+            if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
+              finalMessage = content_item.content;
+            }
+          }
+          break; // Завершаем чтение, когда получаем 'process_completed'
+        }
+      } catch (err) {
+        console.error('Ошибка парсинга строки Gradio:', err);
+      }
+    }
+    if (data.msg === 'process_completed') break; // Если 'process_completed' был обработан, выходим из цикла
   }
 
   return finalMessage.trim();
