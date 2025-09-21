@@ -621,9 +621,6 @@ async function сohereChatApi(messages, flags = {}) {
   return finalText;
 }
 
-// ====== ChatGPT через HF Gradio ======
-const fetch = require('node-fetch');
-
 // === ChatGPT через HF Gradio ===
 async function chatgptChatApi(messages, flags = {}) {
   const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
@@ -631,7 +628,6 @@ async function chatgptChatApi(messages, flags = {}) {
 
   const userMessage = messages[messages.length - 1]?.content || "";
 
-  // Join-запрос
   const joinPayload = {
     data: [userMessage, null],
     event_data: null,
@@ -650,10 +646,9 @@ async function chatgptChatApi(messages, flags = {}) {
     throw new Error('ChatGPT join API error: ' + await joinRes.text());
   }
 
-  // Получение ответа
   const dataRes = await fetch(`${BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
     method: 'GET',
-    headers: { "Accept": "text/event-stream", "Content-Type": "application/json" }
+    headers: { "Accept": "text/event-stream" }
   });
 
   if (!dataRes.ok) {
@@ -723,6 +718,7 @@ exports.handler = async function(event, context) {
     };
   }
 };
+
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
