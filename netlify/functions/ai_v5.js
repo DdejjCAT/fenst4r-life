@@ -553,6 +553,35 @@ async function geminiChatApi(messages, flags) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
+async function chatgptChatApi(text) {
+  const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
+  
+  const body = { text };
+
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    throw new Error('ChatGPT Nano API error: ' + await res.text());
+  }
+
+  const data = await res.json();
+  return data.response; // возвращаем только текст ответа
+}
+
+// Пример использования
+(async () => {
+  try {
+    const reply = await chatGptNanoApi('Привет, как дела?');
+    console.log(reply); // Привет! У меня всё хорошо, спасибо за вопрос.
+  } catch (err) {
+    console.error(err);
+  }
+})();
+
 async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const body = {
@@ -620,71 +649,6 @@ async function сohereChatApi(messages, flags = {}) {
   }
 
   return finalText;
-}
-
-async function chatgptChatApi(messages, flags = {}) {
-  const sessionHash = uuidv4().replace(/-/g, '');
-  const triggerId = Math.floor(Math.random() * 1_000_000);
-
-  const headers = {
-    "accept": "*/*",
-    "accept-language": "ru,en;q=0.9",
-    "content-type": "application/json",
-    "priority": "u=1, i",
-    "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-    "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": '"Windows"'
-  };
-
-  const predictPayload = {
-    data: [messages[messages.length - 1].content],
-    event_data: null,
-    fn_index: 1,
-    trigger_id: triggerId,
-    session_hash: sessionHash
-  };
-
-  const predictRes = await fetch('https://umint-searchgpt.hf.space/gradio_api/run/predict', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(predictPayload)
-  });
-
-  if (!predictRes.ok) throw new Error('chatgptChatApi error: ' + await predictRes.text());
-
-  // Подключаемся к SSE
-  const queuePayload = {
-    data: [null, null],
-    event_data: null,
-    fn_index: 3,
-    trigger_id: triggerId,
-    session_hash: sessionHash
-  };
-  await fetch('https://umint-searchgpt.hf.space/gradio_api/queue/join?', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(queuePayload)
-  });
-
-  const url = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`;
-  return new Promise((resolve, reject) => {
-    const es = new EventSource(url, { headers });
-    es.onmessage = (event) => {
-      if (!event.data) return;
-      try {
-        const data = JSON.parse(event.data);
-        if (data.msg === "process_completed") {
-          es.close();
-          // ✅ Просто возвращаем полностью массив данных без обработки
-          resolve(data.output?.data || data.output || '');
-        }
-      } catch (err) { /* игнорируем ошибки парсинга */ }
-    };
-    es.onerror = (err) => {
-      es.close();
-      reject(err);
-    };
-  });
 }
 
 async function mistralChatApi(messages, flags) {
