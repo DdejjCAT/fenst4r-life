@@ -556,11 +556,10 @@ async function geminiChatApi(messages, flags) {
 async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
-  // ====== 1) Безопасно извлекаем последнее user-сообщение (fallbacks) ======
+  // ==== 1) Последнее user-сообщение ====
   let userMessage = null;
-  if (typeof messages === 'string') {
-    userMessage = messages;
-  } else if (Array.isArray(messages)) {
+  if (typeof messages === 'string') userMessage = messages;
+  else if (Array.isArray(messages)) {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
       if (m && m.role === 'user' && (m.content || m.text)) {
@@ -571,24 +570,21 @@ async function chatgptChatApi(messages, flags = {}) {
   } else if (messages && (messages.message || messages.text)) {
     userMessage = messages.message ?? messages.text;
   }
-  // фолбек — если совсем ничего нет
   if (!userMessage) userMessage = flags.default_text ?? 'Привет';
 
   const body = { text: String(userMessage) };
 
-  // ====== 2) AbortController для таймаута (если доступен) ======
+  // ==== 2) AbortController для таймаута ====
   let controller = null;
   let timeoutId = null;
   try {
     if (typeof AbortController !== 'undefined') {
       controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 15000); // 15s
+      timeoutId = setTimeout(() => controller.abort(), 15000);
     }
-  } catch (e) {
-    controller = null;
-  }
+  } catch {}
 
-  // ====== 3) Выполняем запрос ======
+  // ==== 3) fetch ====
   let res;
   try {
     res = await fetch(API_URL, {
@@ -598,125 +594,42 @@ async function chatgptChatApi(messages, flags = {}) {
       ...(controller ? { signal: controller.signal } : {})
     });
   } catch (err) {
-    // сетевые ошибки / таймаут
     const msg = err.name === 'AbortError' ? 'timeout' : err.message;
     throw new Error('ChatGPT Nano API network error: ' + msg);
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
   }
 
-  // ====== 4) Читаем тело ответа аккуратно ======
+  // ==== 4) Парсим тело безопасно ====
   const ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
   const isJson = ct.toLowerCase().includes('application/json');
 
+  let data;
+  try {
+    data = isJson ? await res.json() : await res.text();
+  } catch (err) {
+    throw new Error('ChatGPT Nano API parse error: ' + err.message);
+  }
+
+  // ==== 5) Проверяем ошибки HTTP ====
   if (!res.ok) {
-    // пытаемся достать тело для понятной ошибки
-    let errBody = '';
+    let errBody;
     try {
-      errBody = isJson ? JSON.stringify(await res.json()) : await res.text();
+      errBody = isJson ? JSON.stringify(data) : String(data);
     } catch (e) {
       errBody = `<could not read response body: ${e.message}>`;
     }
     throw new Error(`ChatGPT Nano API error: ${res.status} ${res.statusText} — ${errBody}`);
   }
 
-  // ====== 5) Возвращаем наиболее подходующее поле из ответа ======
-  try {
-    if (isJson) {
-      const data = await res.json();
-      // возможные структуры: { response: "..."} или { answer: "..."} и т.д.
-      if (data == null) return '';
-      return data.response ?? data.answer ?? data.text ?? data.message ?? JSON.stringify(data);
-    } else {
-      // если не json — возвращаем чистый текст
-      return await res.text();
-    }
-  } catch (err) {
-    throw new Error('ChatGPT Nano API parse error: ' + err.message);
+  // ==== 6) Возвращаем ответ ====
+  if (isJson && typeof data === 'object') {
+    return data.response ?? data.answer ?? data.text ?? data.message ?? JSON.stringify(data);
+  } else {
+    return String(data);
   }
 }
-async function chatgptChatApi(messages, flags = {}) {
-  const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
-  // ====== 1) Безопасно извлекаем последнее user-сообщение (fallbacks) ======
-  let userMessage = null;
-  if (typeof messages === 'string') {
-    userMessage = messages;
-  } else if (Array.isArray(messages)) {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (m && m.role === 'user' && (m.content || m.text)) {
-        userMessage = m.content ?? m.text;
-        break;
-      }
-    }
-  } else if (messages && (messages.message || messages.text)) {
-    userMessage = messages.message ?? messages.text;
-  }
-  // фолбек — если совсем ничего нет
-  if (!userMessage) userMessage = flags.default_text ?? 'Привет';
-
-  const body = { text: String(userMessage) };
-
-  // ====== 2) AbortController для таймаута (если доступен) ======
-  let controller = null;
-  let timeoutId = null;
-  try {
-    if (typeof AbortController !== 'undefined') {
-      controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 15000); // 15s
-    }
-  } catch (e) {
-    controller = null;
-  }
-
-  // ====== 3) Выполняем запрос ======
-  let res;
-  try {
-    res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      ...(controller ? { signal: controller.signal } : {})
-    });
-  } catch (err) {
-    // сетевые ошибки / таймаут
-    const msg = err.name === 'AbortError' ? 'timeout' : err.message;
-    throw new Error('ChatGPT Nano API network error: ' + msg);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-
-  // ====== 4) Читаем тело ответа аккуратно ======
-  const ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
-  const isJson = ct.toLowerCase().includes('application/json');
-
-  if (!res.ok) {
-    // пытаемся достать тело для понятной ошибки
-    let errBody = '';
-    try {
-      errBody = isJson ? JSON.stringify(await res.json()) : await res.text();
-    } catch (e) {
-      errBody = `<could not read response body: ${e.message}>`;
-    }
-    throw new Error(`ChatGPT Nano API error: ${res.status} ${res.statusText} — ${errBody}`);
-  }
-
-  // ====== 5) Возвращаем наиболее подходующее поле из ответа ======
-  try {
-    if (isJson) {
-      const data = await res.json();
-      // возможные структуры: { response: "..."} или { answer: "..."} и т.д.
-      if (data == null) return '';
-      return data.response ?? data.answer ?? data.text ?? data.message ?? JSON.stringify(data);
-    } else {
-      // если не json — возвращаем чистый текст
-      return await res.text();
-    }
-  } catch (err) {
-    throw new Error('ChatGPT Nano API parse error: ' + err.message);
-  }
-}
 
 async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
