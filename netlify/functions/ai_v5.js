@@ -572,16 +572,6 @@ async function chatgptChatApi(text) {
   return data.response; // возвращаем только текст ответа
 }
 
-// Пример использования
-(async () => {
-  try {
-    const reply = await chatGptNanoApi('Привет, как дела?');
-    console.log(reply); // Привет! У меня всё хорошо, спасибо за вопрос.
-  } catch (err) {
-    console.error(err);
-  }
-})();
-
 async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
   const body = {
