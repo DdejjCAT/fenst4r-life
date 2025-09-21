@@ -640,7 +640,6 @@ async function chatgptChatApi(messages, flags = {}) {
     "content-type": "application/json",
   };
 
-  // Берем последний пользовательский ввод
   const userMessage = messages[messages.length - 1]?.content || "";
 
   // Join-запрос
