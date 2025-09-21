@@ -625,6 +625,8 @@ async function сohereChatApi(messages, flags = {}) {
 async function chatgptChatApi(messages, flags = {}) {
   const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
   const BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
+  const JOIN_URL = `${BASE_URL}/queue/join?`;
+  const DATA_URL = `${BASE_URL}/queue/data?session_hash=${SESSION_HASH}`;
 
   const userMessage = messages[messages.length - 1]?.content || "";
 
@@ -636,24 +638,28 @@ async function chatgptChatApi(messages, flags = {}) {
     session_hash: SESSION_HASH
   };
 
-  const joinRes = await fetch(`${BASE_URL}/queue/join?`, {
+  // POST /queue/join
+  const joinRes = await fetch(JOIN_URL, {
     method: 'POST',
-    headers: { "Accept": "*/*", "Content-Type": "application/json" },
+    headers: {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": '"Windows"'
+    },
     body: JSON.stringify(joinPayload)
   });
 
-  if (!joinRes.ok) {
-    throw new Error('ChatGPT join API error: ' + await joinRes.text());
-  }
+  if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
 
-  const dataRes = await fetch(`${BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
+  // GET /queue/data?session_hash=…
+  const dataRes = await fetch(DATA_URL, {
     method: 'GET',
-    headers: { "Accept": "text/event-stream" }
+    headers: { "accept": "text/event-stream", "content-type": "application/json" }
   });
 
-  if (!dataRes.ok) {
-    throw new Error('ChatGPT data API error: ' + await dataRes.text());
-  }
+  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
 
   const text = await dataRes.text();
   const lines = text.split('\n');
@@ -661,20 +667,19 @@ async function chatgptChatApi(messages, flags = {}) {
 
   for (const line of lines) {
     if (!line.startsWith('data: ')) continue;
-    const jsonStr = line.slice('data: '.length).trim();
-    if (!jsonStr) continue;
 
     try {
-      const data = JSON.parse(jsonStr);
+      const data = JSON.parse(line.slice('data: '.length).trim());
+      const msg_type = data.msg;
 
-      if (data.msg === 'process_generating') {
+      if (msg_type === 'process_generating') {
         const updates = data.output?.data?.[1]?.[0];
         if (Array.isArray(updates) && updates[0] === 'append') {
           finalMessage += updates[2] || '';
         }
-      } else if (data.msg === 'process_completed') {
-        const output = data.output?.data?.[1]?.[1];
-        if (output?.content) finalMessage = output.content;
+      } else if (msg_type === 'process_completed') {
+        const contentItem = data.output?.data?.[1]?.[1];
+        if (contentItem?.content) finalMessage = contentItem.content;
         break;
       }
     } catch (err) {
@@ -684,41 +689,6 @@ async function chatgptChatApi(messages, flags = {}) {
 
   return finalMessage.trim();
 }
-
-// === Netlify Function Handler ===
-exports.handler = async function(event, context) {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Only POST allowed' }) };
-  }
-
-  let body;
-  try {
-    body = JSON.parse(event.body);
-  } catch {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
-
-  const { message = 'Привет', profile = 'friendly', flags = {} } = body;
-
-  const messages = [
-    { role: 'system', content: `Профиль: ${profile}` },
-    { role: 'user', content: message }
-  ];
-
-  try {
-    const response = await chatgptChatApi(messages, flags);
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ response })
-    };
-  } catch (err) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: err.message })
-    };
-  }
-};
-
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
