@@ -641,9 +641,12 @@ async function chatgptChatApi(messages, flags) {
   };
 
   // Берем последний пользовательский ввод
-  const userMessage = encodeURIComponent(messages[messages.length - 1]?.content || '');
+  let userMessage = messages[messages.length - 1]?.content || '';
 
-  // 1️⃣ Join-запрос к Gradio
+  // 🔹 Заменяем пробелы на дефис
+  userMessage = userMessage.replace(/ /g, '-');
+
+  // Join-запрос к Gradio
   const payload = {
     data: [userMessage, null],
     event_data: null,
@@ -660,45 +663,45 @@ async function chatgptChatApi(messages, flags) {
 
   if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
 
-// 2️⃣ Получение ответа без потока
-const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
-if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
+  // Получение ответа
+  const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
+  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
 
-const text = await dataRes.text();
-const lines = text.split('\n');
-let finalMessage = '';
+  const text = await dataRes.text();
+  const lines = text.split('\n');
+  let finalMessage = '';
 
-for (let line of lines) {
-  line = line.trim();
-  if (!line || !line.startsWith('data: ')) continue;
-  try {
-    const data = JSON.parse(line.replace('data: ', ''));
-    const msgType = data.msg;
+  for (let line of lines) {
+    line = line.trim();
+    if (!line || !line.startsWith('data: ')) continue;
+    try {
+      const data = JSON.parse(line.replace('data: ', ''));
+      const msgType = data.msg;
 
-    if (msgType === 'process_generating') {
-      const outputData = data.output?.data || [];
-      if (outputData.length > 1 && outputData[1].length > 0) {
-        const updates = outputData[1][0];
-        if (Array.isArray(updates) && updates[0] === 'append') {
-          finalMessage += updates[2] || '';
+      if (msgType === 'process_generating') {
+        const outputData = data.output?.data || [];
+        if (outputData.length > 1 && outputData[1].length > 0) {
+          const updates = outputData[1][0];
+          if (Array.isArray(updates) && updates[0] === 'append') {
+            finalMessage += updates[2] || '';
+          }
         }
-      }
-    } else if (msgType === 'process_completed') {
-      const outputData = data.output?.data || [];
-      if (outputData.length > 1 && outputData[1].length > 1) {
-        const contentItem = data.output?.data[1][1];
-        if (contentItem && contentItem.content) {
-          finalMessage = contentItem.content;
+      } else if (msgType === 'process_completed') {
+        const outputData = data.output?.data || [];
+        if (outputData.length > 1 && outputData[1].length > 1) {
+          const contentItem = data.output?.data[1][1];
+          if (contentItem && contentItem.content) {
+            finalMessage = contentItem.content;
+          }
         }
+        break;
       }
-      break;
+    } catch (err) {
+      console.error('Ошибка парсинга JSON Gradio:', err);
     }
-  } catch (err) {
-    console.error('Ошибка парсинга JSON Gradio:', err);
   }
-}
 
-return finalMessage.trim();
+  return finalMessage.trim();
 }
 
 async function mistralChatApi(messages, flags) {
