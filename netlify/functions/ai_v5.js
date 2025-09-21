@@ -622,8 +622,7 @@ async function сohereChatApi(messages, flags = {}) {
   return finalText;
 }
 
-
-async function chatgptChatApi(message) {
+async function chatgptChatApi(messages, flags = {}) {
   const sessionHash = uuidv4().replace(/-/g, '');
   const triggerId = Math.floor(Math.random() * 1_000_000);
 
@@ -634,15 +633,12 @@ async function chatgptChatApi(message) {
     "priority": "u=1, i",
     "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
     "sec-ch-ua-mobile": "?0",
-    "sec-ch-ua-platform": '"Windows"',
-    "sec-fetch-dest": "empty",
-    "sec-fetch-mode": "cors",
-    "sec-fetch-site": "same-origin"
+    "sec-ch-ua-platform": '"Windows"'
   };
 
-  // 1️⃣ Отправляем сообщение
+  // 1️⃣ Отправка запроса в очередь
   const predictPayload = {
-    data: [message],
+    data: [messages[messages.length - 1].content], // только последнее сообщение
     event_data: null,
     fn_index: 1,
     trigger_id: triggerId,
@@ -654,9 +650,11 @@ async function chatgptChatApi(message) {
     headers,
     body: JSON.stringify(predictPayload)
   });
+
+  if (!predictRes.ok) throw new Error('chatgptChatApi error: ' + await predictRes.text());
   const predictData = await predictRes.json();
 
-  // 2️⃣ Присоединяемся к очереди
+  // 2️⃣ Присоединяемся к очереди SSE
   const queuePayload = {
     data: [null, null],
     event_data: null,
@@ -664,24 +662,28 @@ async function chatgptChatApi(message) {
     trigger_id: triggerId,
     session_hash: sessionHash
   };
-
   await fetch('https://umint-searchgpt.hf.space/gradio_api/queue/join?', {
     method: 'POST',
     headers,
     body: JSON.stringify(queuePayload)
   });
 
-  // 3️⃣ Получаем результат через SSE
+  // 3️⃣ Чтение результата через SSE
   const url = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`;
   return new Promise((resolve, reject) => {
     const es = new EventSource(url, { headers });
     es.onmessage = (event) => {
       if (!event.data) return;
-      const data = JSON.parse(event.data);
-      if (data.msg === "process_completed") {
-        es.close();
-        resolve(data.output.data);
-      }
+      try {
+        const data = JSON.parse(event.data);
+        if (data.msg === "process_completed") {
+          es.close();
+          // Возвращаем только текст ассистента
+          let output = data.output?.data;
+          if (Array.isArray(output)) output = output.join(' ');
+          resolve(output || '');
+        }
+      } catch (err) { /* игнорируем ошибки парсинга */ }
     };
     es.onerror = (err) => {
       es.close();
