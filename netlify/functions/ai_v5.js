@@ -516,9 +516,8 @@ async function llamanebloraChatApi(messages, flags) {
 
 async function geminiChatApi(messages, flags) {
   const API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyB4_VcEMKioYNz-r-8H0vfFvMdzHkheZzc';
-  const model = flags.model || 'gemini-1.5-flash'; // дефолтная модель
-
-  // Google Gemini ждёт в теле "contents", а не "messages"
+  const model = flags.model || 'gemini-1.5-flash';
+  
   const contents = messages.map(m => ({
     role: m.role === "user" ? "user" : "model",
     parts: [{ text: m.content }]
@@ -534,18 +533,29 @@ async function geminiChatApi(messages, flags) {
     }
   };
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`, {
+  // если uncensored === true, используем прокси
+  const url = flags.uncensored
+    ? 'https://lorebary.sophiamccarty.com/aistudio'
+    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (!flags.uncensored) headers['Authorization'] = `Bearer ${API_KEY}`; // ключ нужен только для прямого запроса
+
+  const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body)
   });
 
   if (!res.ok) throw new Error('Gemini API error: ' + await res.text());
   const data = await res.json();
 
-  // Gemini кладёт текст в candidates[0].content.parts[0].text
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  // в прокси ответ может быть немного другой — проверим оба варианта
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() 
+      || data?.text?.trim() 
+      || '';
 }
+
 
 async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
