@@ -443,8 +443,9 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
     if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
-    if (flags.provider === 'gemini') return geminiChatApi(messages, flags); // 🔥 добавили
-    if (flags.provider === 'cohere') return сohereChatApi(messages, flags); // 🔥 добавили
+    if (flags.provider === 'gemini') return geminiChatApi(messages, flags);
+    if (flags.provider === 'cohere') return сohereChatApi(messages, flags);
+    if (flags.provider === 'chatgpt') return сhatgptChatApi(messages, flags);
     throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
   }
 
@@ -470,6 +471,76 @@ async function universalChatApi(messages, flags) {
   }
 
   throw new Error("Не удалось получить ответ от API после 10 попыток (504 Gateway Timeout)");
+}
+
+export async function chatgptChatApi(messages, flags = {}) {
+  const sessionHash = "t4s4dn76cy"; // можно динамически генерировать
+  const message = messages[messages.length - 1]?.content || "";
+
+  // 1. Отправляем запрос на join
+  await fetch("https://umint-searchgpt.hf.space/gradio_api/queue/join?", {
+    method: "POST",
+    headers: {
+      "accept": "*/*",
+      "content-type": "application/json",
+      "sec-ch-ua": "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"YaBrowser\";v=\"25.8\", \"Yowser\";v=\"2.5\"",
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": "\"Windows\""
+    },
+    body: JSON.stringify({
+      data: [message, null],
+      event_data: null,
+      fn_index: 3,
+      trigger_id: 12,
+      session_hash: sessionHash
+    })
+  });
+
+  // 2. Получаем поток событий
+  const res = await fetch(`https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`, {
+    method: "GET",
+    headers: {
+      "accept": "text/event-stream",
+      "content-type": "application/json"
+    }
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let partial = "";
+  let finalMessage = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    partial += decoder.decode(value, { stream: true });
+
+    const lines = partial.split("\n");
+    for (let line of lines) {
+      if (line.startsWith("data: ")) {
+        try {
+          const data = JSON.parse(line.replace("data: ", ""));
+
+          if (data.msg === "process_generating" && data.output?.data) {
+            const outputData = data.output.data[1];
+            if (Array.isArray(outputData) && outputData[0] && outputData[0][0] === "append") {
+              finalMessage += outputData[0][2] || "";
+            }
+          } else if (data.msg === "process_completed") {
+            const outputData = data.output?.data?.[1];
+            if (Array.isArray(outputData) && outputData[1]?.content) {
+              finalMessage = outputData[1].content;
+            }
+            break;
+          }
+        } catch (e) {
+          console.error("Ошибка парсинга JSON:", e);
+        }
+      }
+    }
+  }
+
+  return finalMessage.trim();
 }
 
 async function llamatlpChatApi(messages, flags) {
