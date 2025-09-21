@@ -445,7 +445,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'gemini') return geminiChatApi(messages, flags);
     if (flags.provider === 'cohere') return сohereChatApi(messages, flags);
-    if (flags.provider === 'chatgpt') return сhatgptChatApi(messages, flags);
+    if (flags.provider === 'chatgpt') return chatgptChatApi(messages, flags);
     throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
   }
 
@@ -473,75 +473,7 @@ async function universalChatApi(messages, flags) {
   throw new Error("Не удалось получить ответ от API после 10 попыток (504 Gateway Timeout)");
 }
 
-export async function chatgptChatApi(messages, flags = {}) {
-  const sessionHash = "t4s4dn76cy"; // можно динамически генерировать
-  const message = messages[messages.length - 1]?.content || "";
 
-  // 1. Отправляем запрос на join
-  await fetch("https://umint-searchgpt.hf.space/gradio_api/queue/join?", {
-    method: "POST",
-    headers: {
-      "accept": "*/*",
-      "content-type": "application/json",
-      "sec-ch-ua": "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"YaBrowser\";v=\"25.8\", \"Yowser\";v=\"2.5\"",
-      "sec-ch-ua-mobile": "?0",
-      "sec-ch-ua-platform": "\"Windows\""
-    },
-    body: JSON.stringify({
-      data: [message, null],
-      event_data: null,
-      fn_index: 3,
-      trigger_id: 12,
-      session_hash: sessionHash
-    })
-  });
-
-  // 2. Получаем поток событий
-  const res = await fetch(`https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`, {
-    method: "GET",
-    headers: {
-      "accept": "text/event-stream",
-      "content-type": "application/json"
-    }
-  });
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let partial = "";
-  let finalMessage = "";
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    partial += decoder.decode(value, { stream: true });
-
-    const lines = partial.split("\n");
-    for (let line of lines) {
-      if (line.startsWith("data: ")) {
-        try {
-          const data = JSON.parse(line.replace("data: ", ""));
-
-          if (data.msg === "process_generating" && data.output?.data) {
-            const outputData = data.output.data[1];
-            if (Array.isArray(outputData) && outputData[0] && outputData[0][0] === "append") {
-              finalMessage += outputData[0][2] || "";
-            }
-          } else if (data.msg === "process_completed") {
-            const outputData = data.output?.data?.[1];
-            if (Array.isArray(outputData) && outputData[1]?.content) {
-              finalMessage = outputData[1].content;
-            }
-            break;
-          }
-        } catch (e) {
-          console.error("Ошибка парсинга JSON:", e);
-        }
-      }
-    }
-  }
-
-  return finalMessage.trim();
-}
 
 async function llamatlpChatApi(messages, flags) {
   const model = flags.model || 'gemma3:4b';
@@ -687,6 +619,96 @@ async function сohereChatApi(messages, flags = {}) {
   }
 
   return finalText;
+}
+
+// ====== ChatGPT через HF Gradio ======
+async function chatgptChatApi(messages, flags) {
+  const SESSION_HASH = flags.session_hash || 't4s4dn76cy';
+  const GRADIO_JOIN_URL = 'https://umint-searchgpt.hf.space/gradio_api/queue/join?';
+  const GRADIO_DATA_URL = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${SESSION_HASH}`;
+
+  const HEADERS_JOIN = {
+    "accept": "*/*",
+    "content-type": "application/json",
+    "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
+  };
+
+  const HEADERS_DATA = {
+    "accept": "text/event-stream",
+    "content-type": "application/json",
+  };
+
+  // Берем последний пользовательский ввод
+  const userMessage = messages[messages.length - 1]?.content || '';
+
+  // 1️⃣ Join-запрос к Gradio
+  const payload = {
+    data: [userMessage, null],
+    event_data: null,
+    fn_index: 3,
+    trigger_id: 12,
+    session_hash: SESSION_HASH
+  };
+
+  const joinRes = await fetch(GRADIO_JOIN_URL, {
+    method: 'POST',
+    headers: HEADERS_JOIN,
+    body: JSON.stringify(payload)
+  });
+
+  if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
+
+  // 2️⃣ Потоковое получение ответа
+  const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
+  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
+
+  const reader = dataRes.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let finalMessage = '';
+  let done = false;
+
+  while (!done) {
+    const { value, done: streamDone } = await reader.read();
+    done = streamDone;
+    if (!value) continue;
+    const chunk = decoder.decode(value, { stream: true });
+    const lines = chunk.split('\n');
+
+    for (let line of lines) {
+      line = line.trim();
+      if (!line || !line.startsWith('data: ')) continue;
+      try {
+        const data = JSON.parse(line.replace('data: ', ''));
+        const msgType = data.msg;
+
+        if (msgType === 'process_generating') {
+          const outputData = data.output?.data || [];
+          if (outputData.length > 1 && outputData[1].length > 0) {
+            const updates = outputData[1][0];
+            if (Array.isArray(updates) && updates[0] === 'append') {
+              finalMessage += updates[2] || '';
+            }
+          }
+        } else if (msgType === 'process_completed') {
+          const outputData = data.output?.data || [];
+          if (outputData.length > 1 && outputData[1].length > 1) {
+            const contentItem = outputData[1][1];
+            if (contentItem && contentItem.content) {
+              finalMessage = contentItem.content;
+            }
+          }
+          done = true; // Завершение потока
+          break;
+        }
+      } catch (err) {
+        console.error('Ошибка парсинга JSON Gradio:', err);
+      }
+    }
+  }
+
+  return finalMessage.trim();
 }
 
 async function mistralChatApi(messages, flags) {
