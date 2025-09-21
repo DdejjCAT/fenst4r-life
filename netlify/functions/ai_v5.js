@@ -636,7 +636,6 @@ async function chatgptChatApi(messages, flags = {}) {
     "sec-ch-ua-platform": '"Windows"'
   };
 
-  // 1️⃣ Отправка запроса в очередь
   const predictPayload = {
     data: [messages[messages.length - 1].content],
     event_data: null,
@@ -652,9 +651,8 @@ async function chatgptChatApi(messages, flags = {}) {
   });
 
   if (!predictRes.ok) throw new Error('chatgptChatApi error: ' + await predictRes.text());
-  const predictData = await predictRes.json();
 
-  // 2️⃣ Присоединяемся к очереди SSE
+  // Подключаемся к SSE
   const queuePayload = {
     data: [null, null],
     event_data: null,
@@ -668,7 +666,6 @@ async function chatgptChatApi(messages, flags = {}) {
     body: JSON.stringify(queuePayload)
   });
 
-  // 3️⃣ Чтение результата через SSE
   const url = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`;
   return new Promise((resolve, reject) => {
     const es = new EventSource(url, { headers });
@@ -678,17 +675,8 @@ async function chatgptChatApi(messages, flags = {}) {
         const data = JSON.parse(event.data);
         if (data.msg === "process_completed") {
           es.close();
-          // ✅ Достаем текст из массива объектов
-          let output = data.output?.data;
-          if (Array.isArray(output)) {
-            output = output.map(item => {
-              if (typeof item === 'string') return item;
-              if (item && typeof item === 'object' && 'text' in item) return item.text;
-              if (item && typeof item === 'object' && 'content' in item) return item.content;
-              return '';
-            }).join(' ');
-          }
-          resolve(output || '');
+          // ✅ Просто возвращаем полностью массив данных без обработки
+          resolve(data.output?.data || data.output || '');
         }
       } catch (err) { /* игнорируем ошибки парсинга */ }
     };
