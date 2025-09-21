@@ -638,7 +638,7 @@ async function chatgptChatApi(messages, flags = {}) {
 
   // 1️⃣ Отправка запроса в очередь
   const predictPayload = {
-    data: [messages[messages.length - 1].content], // только последнее сообщение
+    data: [messages[messages.length - 1].content],
     event_data: null,
     fn_index: 1,
     trigger_id: triggerId,
@@ -678,9 +678,16 @@ async function chatgptChatApi(messages, flags = {}) {
         const data = JSON.parse(event.data);
         if (data.msg === "process_completed") {
           es.close();
-          // Возвращаем только текст ассистента
+          // ✅ Достаем текст из массива объектов
           let output = data.output?.data;
-          if (Array.isArray(output)) output = output.join(' ');
+          if (Array.isArray(output)) {
+            output = output.map(item => {
+              if (typeof item === 'string') return item;
+              if (item && typeof item === 'object' && 'text' in item) return item.text;
+              if (item && typeof item === 'object' && 'content' in item) return item.content;
+              return '';
+            }).join(' ');
+          }
           resolve(output || '');
         }
       } catch (err) { /* игнорируем ошибки парсинга */ }
