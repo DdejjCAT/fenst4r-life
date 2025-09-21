@@ -553,7 +553,7 @@ async function geminiChatApi(messages, flags) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
-async function chatgptChatApi(messages, flags) { // Изменил параметры на messages и flags
+async function chatgptChatApi(messages, flags) { // <-- Эта функция в вашем JavaScript
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
   
   // Извлекаем последнее сообщение пользователя
