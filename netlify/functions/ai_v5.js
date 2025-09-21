@@ -628,29 +628,42 @@ async function chatgptChatApi(messages, flags = {}) {
 
   const userMessage = messages[messages.length - 1]?.content || "";
 
+  console.log(`[ChatGPT API] Starting session for message: "${userMessage}" with session_hash: ${SESSION_HASH}`);
+
   // 1️⃣ Join-запрос (создание сессии/отправка сообщения)
   const joinPayload = {
     data: [userMessage, null],
     event_data: null,
-    fn_index: 3,
+    fn_index: 3, // Проверьте этот индекс! Он может меняться.
     trigger_id: Math.floor(Math.random() * 1000000), 
     session_hash: SESSION_HASH
   };
 
-  const joinRes = await fetch(`${GRADIO_BASE_URL}/queue/join?`, {
-    method: 'POST',
-    headers: {
-      "accept": "*/*",
-      "content-type": "application/json"
-    },
-    body: JSON.stringify(joinPayload)
-  });
+  try {
+    const joinRes = await fetch(`${GRADIO_BASE_URL}/queue/join?`, {
+      method: 'POST',
+      headers: {
+        "accept": "*/*",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(joinPayload)
+    });
 
-  if (!joinRes.ok) {
-    throw new Error('ChatGPT join API error: ' + await joinRes.text());
+    if (!joinRes.ok) {
+      const errorText = await joinRes.text();
+      console.error(`[ChatGPT API] Join API error status: ${joinRes.status}, body: ${errorText}`);
+      throw new Error('ChatGPT join API error: ' + errorText);
+    }
+    const joinData = await joinRes.json();
+    console.log('[ChatGPT API] Join response:', JSON.stringify(joinData, null, 2));
+
+  } catch (error) {
+    console.error('[ChatGPT API] Error during join request:', error.message);
+    throw error;
   }
 
   // 2️⃣ Получение ответа (стриминг)
+  console.log(`[ChatGPT API] Polling for data with session_hash: ${SESSION_HASH}`);
   const dataRes = await fetch(`${GRADIO_BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
     method: 'GET',
     headers: {
@@ -659,27 +672,29 @@ async function chatgptChatApi(messages, flags = {}) {
   });
 
   if (!dataRes.ok) {
-    throw new Error('ChatGPT data API error: ' + await dataRes.text());
+    const errorText = await dataRes.text();
+    console.error(`[ChatGPT API] Data API error status: ${dataRes.status}, body: ${errorText}`);
+    throw new Error('ChatGPT data API error: ' + errorText);
   }
 
   let finalMessage = '';
-  let buffer = ''; // Буфер для накопления неполных строк
+  let buffer = ''; 
   
-  // Создаем промис, который будет разрешен, когда стрим закончится или когда получим process_completed
   await new Promise((resolve, reject) => {
     dataRes.body.on('data', chunk => {
-      // Преобразуем буфер в строку
       buffer += chunk.toString('utf-8');
       const lines = buffer.split('\n');
 
-      // Обрабатываем все полные строки, кроме последней (которая может быть неполной)
       for (let i = 0; i < lines.length - 1; i++) {
         const line = lines[i].trim();
+        // console.log(`[ChatGPT API] Processing line: ${line}`); // Лог каждой строки для дебага
         if (!line.startsWith('data: ')) continue;
 
         try {
           const data = JSON.parse(line.slice('data: '.length));
           const msg_type = data.msg;
+
+          // console.log(`[ChatGPT API] Parsed event: ${msg_type}`, JSON.stringify(data, null, 2)); // Лог parsed data
 
           if (msg_type === 'process_generating') {
             const output = data.output;
@@ -688,53 +703,85 @@ async function chatgptChatApi(messages, flags = {}) {
               const updates = output_data[1][0];
               if (Array.isArray(updates) && updates.length >= 3 && updates[0] === 'append') {
                 finalMessage += updates[2] || '';
+                // console.log(`[ChatGPT API] Generating: Current message part: "${updates[2]}", Total: "${finalMessage}"`);
               }
             }
           } else if (msg_type === 'process_completed') {
             const output = data.output;
             const output_data = output?.data;
-            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
-              const content_item = output_data[1][1];
-              if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
-                finalMessage = content_item.content;
+            // console.log(`[ChatGPT API] Process completed. Full output data:`, JSON.stringify(output_data, null, 2));
+
+            // Попытка извлечь контент из разных возможных мест
+            if (Array.isArray(output_data) && output_data.length > 1) {
+              // Вариант 1: content находится в output_data[1][1].content (как в вашем Python)
+              const contentItem = output_data[1][1];
+              if (typeof contentItem === 'object' && contentItem !== null && 'content' in contentItem) {
+                finalMessage = contentItem.content;
+              } 
+              // Вариант 2: content может быть в output_data[1][0] если это просто строка
+              else if (typeof output_data[1][0] === 'string') {
+                finalMessage = output_data[1][0];
+              }
+              // Вариант 3: если output_data[1] - массив из двух элементов, где первый - чат-история, второй - финальное сообщение
+              else if (Array.isArray(output_data[1]) && output_data[1].length > 0) {
+                 // Последний элемент chat-истории может быть финальным сообщением
+                 const lastChatEntry = output_data[1][output_data[1].length - 1];
+                 if (Array.isArray(lastChatEntry) && lastChatEntry.length === 2 && typeof lastChatEntry[1] === 'string') {
+                    finalMessage = lastChatEntry[1];
+                 } else if (typeof output_data[1][1] === 'string') { // Иногда это просто строка
+                    finalMessage = output_data[1][1];
+                 }
               }
             }
-            resolve(); // Разрешаем промис, завершая чтение стрима
-            return; // Выходим из обработчика 'data'
+
+            console.log(`[ChatGPT API] Final message on process_completed: "${finalMessage}"`);
+            resolve();
+            return; 
           }
         } catch (err) {
-          console.error('Ошибка парсинга строки Gradio:', err);
+          console.error('[ChatGPT API] Error parsing Gradio stream line:', err.message, 'Line:', line);
         }
       }
-      // Сохраняем последнюю (потенциально неполную) строку в буфере
       buffer = lines[lines.length - 1];
     });
 
     dataRes.body.on('end', () => {
-      // Обрабатываем оставшуюся часть буфера, если она есть
+      // Попытка обработать последнюю строку в буфере, если она была 'process_completed'
       if (buffer.trim().startsWith('data: ')) {
         try {
           const data = JSON.parse(buffer.trim().slice('data: '.length));
           if (data.msg === 'process_completed') {
+            // Повторная попытка извлечь контент из process_completed
             const output = data.output;
             const output_data = output?.data;
-            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
-              const content_item = output_data[1][1];
-              if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
-                finalMessage = content_item.content;
+            if (Array.isArray(output_data) && output_data.length > 1) {
+              const contentItem = output_data[1][1];
+              if (typeof contentItem === 'object' && contentItem !== null && 'content' in contentItem) {
+                finalMessage = contentItem.content;
+              } else if (typeof output_data[1][0] === 'string') {
+                finalMessage = output_data[1][0];
+              } else if (Array.isArray(output_data[1]) && output_data[1].length > 0) {
+                 const lastChatEntry = output_data[1][output_data[1].length - 1];
+                 if (Array.isArray(lastChatEntry) && lastChatEntry.length === 2 && typeof lastChatEntry[1] === 'string') {
+                    finalMessage = lastChatEntry[1];
+                 } else if (typeof output_data[1][1] === 'string') {
+                    finalMessage = output_data[1][1];
+                 }
               }
             }
+            console.log(`[ChatGPT API] Final message on stream end (from process_completed in buffer): "${finalMessage}"`);
           }
         } catch (err) {
-          console.error('Ошибка парсинга последней строки Gradio:', err);
+          console.error('[ChatGPT API] Error parsing last buffer line on stream end:', err.message);
         }
       }
-      resolve(); // Разрешаем промис, если стрим закончился естественным путем
+      resolve();
     });
 
-    dataRes.body.on('error', reject); // Отклоняем промис при ошибке стрима
+    dataRes.body.on('error', reject);
   });
 
+  console.log(`[ChatGPT API] Final returned message: "${finalMessage.trim()}"`);
   return finalMessage.trim();
 }
 
