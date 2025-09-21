@@ -622,8 +622,6 @@ async function сohereChatApi(messages, flags = {}) {
 }
 
 // ====== ChatGPT через HF Gradio ======
-import fetch from 'node-fetch';
-
 async function chatgptChatApi(messages, flags = {}) {
   const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
   const GRADIO_JOIN_URL = "https://umint-searchgpt.hf.space/gradio_api/queue/join?";
