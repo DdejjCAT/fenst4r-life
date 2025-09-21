@@ -439,6 +439,24 @@ action: {type: open_url, url: https://youtube.com}
 
 // ====== Универсальный API ======
 async function universalChatApi(messages, flags) {
+  const provider = flags.provider || 'chatgpt';
+
+  // Если сообщения массив, объединяем их в одну строку
+  let textInput;
+  if (Array.isArray(messages)) {
+    textInput = messages.map(m => `[${m.role.toUpperCase()}]: ${m.content}`).join("\n\n");
+  } else {
+    textInput = messages; // если уже строка
+  }
+
+  // Вызов конкретного API
+  if (provider === 'chatgpt') {
+    return await chatgptChatApi(textInput);
+  }
+
+  // Здесь можно добавить поддержку других провайдеров
+  throw new Error(`Provider ${provider} not implemented`);
+}
   async function callProvider() {
     if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
     if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
@@ -555,7 +573,7 @@ async function geminiChatApi(messages, flags) {
 
 async function chatgptChatApi(text) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
-  
+
   const body = { text };
 
   const res = await fetch(API_URL, {
@@ -565,11 +583,12 @@ async function chatgptChatApi(text) {
   });
 
   if (!res.ok) {
-    throw new Error('ChatGPT Nano API error: ' + await res.text());
+    const errText = await res.text();
+    throw new Error(`ChatGPT Nano API error: ${errText}`);
   }
 
   const data = await res.json();
-  return data.response; // возвращаем только текст ответа
+  return data;
 }
 
 async function ai21ChatApi(messages, flags) {
