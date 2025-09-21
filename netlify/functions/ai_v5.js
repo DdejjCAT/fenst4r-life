@@ -622,168 +622,107 @@ async function сohereChatApi(messages, flags = {}) {
 }
 
 // ====== ChatGPT через HF Gradio ======
+const fetch = require('node-fetch');
+
+// === ChatGPT через HF Gradio ===
 async function chatgptChatApi(messages, flags = {}) {
-  const SESSION_HASH = flags.session_hash || Math.random().toString(36).substring(2, 15);
-  const GRADIO_BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
+  const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
+  const BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
 
   const userMessage = messages[messages.length - 1]?.content || "";
 
-  console.log(`[ChatGPT API] Starting session for message: "${userMessage}" with session_hash: ${SESSION_HASH}`);
-
-  // 1️⃣ Join-запрос (создание сессии/отправка сообщения)
+  // Join-запрос
   const joinPayload = {
     data: [userMessage, null],
     event_data: null,
-    fn_index: 3, // Проверьте этот индекс! Он может меняться.
-    trigger_id: Math.floor(Math.random() * 1000000), 
+    fn_index: 3,
+    trigger_id: Math.floor(Math.random() * 1e6),
     session_hash: SESSION_HASH
   };
 
-  try {
-    const joinRes = await fetch(`${GRADIO_BASE_URL}/queue/join?`, {
-      method: 'POST',
-      headers: {
-        "accept": "*/*",
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(joinPayload)
-    });
+  const joinRes = await fetch(`${BASE_URL}/queue/join?`, {
+    method: 'POST',
+    headers: { "Accept": "*/*", "Content-Type": "application/json" },
+    body: JSON.stringify(joinPayload)
+  });
 
-    if (!joinRes.ok) {
-      const errorText = await joinRes.text();
-      console.error(`[ChatGPT API] Join API error status: ${joinRes.status}, body: ${errorText}`);
-      throw new Error('ChatGPT join API error: ' + errorText);
-    }
-    const joinData = await joinRes.json();
-    console.log('[ChatGPT API] Join response:', JSON.stringify(joinData, null, 2));
-
-  } catch (error) {
-    console.error('[ChatGPT API] Error during join request:', error.message);
-    throw error;
+  if (!joinRes.ok) {
+    throw new Error('ChatGPT join API error: ' + await joinRes.text());
   }
 
-  // 2️⃣ Получение ответа (стриминг)
-  console.log(`[ChatGPT API] Polling for data with session_hash: ${SESSION_HASH}`);
-  const dataRes = await fetch(`${GRADIO_BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
+  // Получение ответа
+  const dataRes = await fetch(`${BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
     method: 'GET',
-    headers: {
-      "accept": "text/event-stream"
-    }
+    headers: { "Accept": "text/event-stream", "Content-Type": "application/json" }
   });
 
   if (!dataRes.ok) {
-    const errorText = await dataRes.text();
-    console.error(`[ChatGPT API] Data API error status: ${dataRes.status}, body: ${errorText}`);
-    throw new Error('ChatGPT data API error: ' + errorText);
+    throw new Error('ChatGPT data API error: ' + await dataRes.text());
   }
 
+  const text = await dataRes.text();
+  const lines = text.split('\n');
   let finalMessage = '';
-  let buffer = ''; 
-  
-  await new Promise((resolve, reject) => {
-    dataRes.body.on('data', chunk => {
-      buffer += chunk.toString('utf-8');
-      const lines = buffer.split('\n');
 
-      for (let i = 0; i < lines.length - 1; i++) {
-        const line = lines[i].trim();
-        // console.log(`[ChatGPT API] Processing line: ${line}`); // Лог каждой строки для дебага
-        if (!line.startsWith('data: ')) continue;
+  for (const line of lines) {
+    if (!line.startsWith('data: ')) continue;
+    const jsonStr = line.slice('data: '.length).trim();
+    if (!jsonStr) continue;
 
-        try {
-          const data = JSON.parse(line.slice('data: '.length));
-          const msg_type = data.msg;
+    try {
+      const data = JSON.parse(jsonStr);
 
-          // console.log(`[ChatGPT API] Parsed event: ${msg_type}`, JSON.stringify(data, null, 2)); // Лог parsed data
-
-          if (msg_type === 'process_generating') {
-            const output = data.output;
-            const output_data = output?.data;
-            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 0) {
-              const updates = output_data[1][0];
-              if (Array.isArray(updates) && updates.length >= 3 && updates[0] === 'append') {
-                finalMessage += updates[2] || '';
-                // console.log(`[ChatGPT API] Generating: Current message part: "${updates[2]}", Total: "${finalMessage}"`);
-              }
-            }
-          } else if (msg_type === 'process_completed') {
-            const output = data.output;
-            const output_data = output?.data;
-            // console.log(`[ChatGPT API] Process completed. Full output data:`, JSON.stringify(output_data, null, 2));
-
-            // Попытка извлечь контент из разных возможных мест
-            if (Array.isArray(output_data) && output_data.length > 1) {
-              // Вариант 1: content находится в output_data[1][1].content (как в вашем Python)
-              const contentItem = output_data[1][1];
-              if (typeof contentItem === 'object' && contentItem !== null && 'content' in contentItem) {
-                finalMessage = contentItem.content;
-              } 
-              // Вариант 2: content может быть в output_data[1][0] если это просто строка
-              else if (typeof output_data[1][0] === 'string') {
-                finalMessage = output_data[1][0];
-              }
-              // Вариант 3: если output_data[1] - массив из двух элементов, где первый - чат-история, второй - финальное сообщение
-              else if (Array.isArray(output_data[1]) && output_data[1].length > 0) {
-                 // Последний элемент chat-истории может быть финальным сообщением
-                 const lastChatEntry = output_data[1][output_data[1].length - 1];
-                 if (Array.isArray(lastChatEntry) && lastChatEntry.length === 2 && typeof lastChatEntry[1] === 'string') {
-                    finalMessage = lastChatEntry[1];
-                 } else if (typeof output_data[1][1] === 'string') { // Иногда это просто строка
-                    finalMessage = output_data[1][1];
-                 }
-              }
-            }
-
-            console.log(`[ChatGPT API] Final message on process_completed: "${finalMessage}"`);
-            resolve();
-            return; 
-          }
-        } catch (err) {
-          console.error('[ChatGPT API] Error parsing Gradio stream line:', err.message, 'Line:', line);
+      if (data.msg === 'process_generating') {
+        const updates = data.output?.data?.[1]?.[0];
+        if (Array.isArray(updates) && updates[0] === 'append') {
+          finalMessage += updates[2] || '';
         }
+      } else if (data.msg === 'process_completed') {
+        const output = data.output?.data?.[1]?.[1];
+        if (output?.content) finalMessage = output.content;
+        break;
       }
-      buffer = lines[lines.length - 1];
-    });
+    } catch (err) {
+      console.error('HF parsing error:', err);
+    }
+  }
 
-    dataRes.body.on('end', () => {
-      // Попытка обработать последнюю строку в буфере, если она была 'process_completed'
-      if (buffer.trim().startsWith('data: ')) {
-        try {
-          const data = JSON.parse(buffer.trim().slice('data: '.length));
-          if (data.msg === 'process_completed') {
-            // Повторная попытка извлечь контент из process_completed
-            const output = data.output;
-            const output_data = output?.data;
-            if (Array.isArray(output_data) && output_data.length > 1) {
-              const contentItem = output_data[1][1];
-              if (typeof contentItem === 'object' && contentItem !== null && 'content' in contentItem) {
-                finalMessage = contentItem.content;
-              } else if (typeof output_data[1][0] === 'string') {
-                finalMessage = output_data[1][0];
-              } else if (Array.isArray(output_data[1]) && output_data[1].length > 0) {
-                 const lastChatEntry = output_data[1][output_data[1].length - 1];
-                 if (Array.isArray(lastChatEntry) && lastChatEntry.length === 2 && typeof lastChatEntry[1] === 'string') {
-                    finalMessage = lastChatEntry[1];
-                 } else if (typeof output_data[1][1] === 'string') {
-                    finalMessage = output_data[1][1];
-                 }
-              }
-            }
-            console.log(`[ChatGPT API] Final message on stream end (from process_completed in buffer): "${finalMessage}"`);
-          }
-        } catch (err) {
-          console.error('[ChatGPT API] Error parsing last buffer line on stream end:', err.message);
-        }
-      }
-      resolve();
-    });
-
-    dataRes.body.on('error', reject);
-  });
-
-  console.log(`[ChatGPT API] Final returned message: "${finalMessage.trim()}"`);
   return finalMessage.trim();
 }
+
+// === Netlify Function Handler ===
+exports.handler = async function(event, context) {
+  if (event.httpMethod !== 'POST') {
+    return { statusCode: 405, body: JSON.stringify({ error: 'Only POST allowed' }) };
+  }
+
+  let body;
+  try {
+    body = JSON.parse(event.body);
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
+  }
+
+  const { message = 'Привет', profile = 'friendly', flags = {} } = body;
+
+  const messages = [
+    { role: 'system', content: `Профиль: ${profile}` },
+    { role: 'user', content: message }
+  ];
+
+  try {
+    const response = await chatgptChatApi(messages, flags);
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ response })
+    };
+  } catch (err) {
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ error: err.message })
+    };
+  }
+};
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
