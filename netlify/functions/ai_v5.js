@@ -443,7 +443,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'gemini') return geminiChatApi(messages, flags); // 🔥 добавили
-    if (flags.provider === 'сohere') return сohereChatApi(messages, flags); // 🔥 добавили
+    if (flags.provider === 'cohere') return сohereChatApi(messages, flags); // 🔥 добавили
     throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
   }
 
