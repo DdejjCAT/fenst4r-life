@@ -622,9 +622,11 @@ async function сohereChatApi(messages, flags = {}) {
 }
 
 // ====== ChatGPT через HF Gradio ======
-async function chatgptChatApi(messages, flags) {
-  const SESSION_HASH = flags.session_hash || 't4s4dn76cy';
-  const GRADIO_JOIN_URL = 'https://umint-searchgpt.hf.space/gradio_api/queue/join?';
+import fetch from 'node-fetch';
+
+async function chatgptChatApi(messages, flags = {}) {
+  const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
+  const GRADIO_JOIN_URL = "https://umint-searchgpt.hf.space/gradio_api/queue/join?";
   const GRADIO_DATA_URL = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${SESSION_HASH}`;
 
   const HEADERS_JOIN = {
@@ -641,13 +643,10 @@ async function chatgptChatApi(messages, flags) {
   };
 
   // Берем последний пользовательский ввод
-  let userMessage = messages[messages.length - 1]?.content || '';
+  const userMessage = messages[messages.length - 1]?.content || "";
 
-  // 🔹 Заменяем пробелы на дефис
-  userMessage = userMessage.replace(/ /g, '-');
-
-  // Join-запрос к Gradio
-  const payload = {
+  // Join-запрос
+  const joinPayload = {
     data: [userMessage, null],
     event_data: null,
     fn_index: 3,
@@ -658,7 +657,7 @@ async function chatgptChatApi(messages, flags) {
   const joinRes = await fetch(GRADIO_JOIN_URL, {
     method: 'POST',
     headers: HEADERS_JOIN,
-    body: JSON.stringify(payload)
+    body: JSON.stringify(joinPayload)
   });
 
   if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
@@ -673,7 +672,7 @@ async function chatgptChatApi(messages, flags) {
 
   for (let line of lines) {
     line = line.trim();
-    if (!line || !line.startsWith('data: ')) continue;
+    if (!line.startsWith('data: ')) continue;
     try {
       const data = JSON.parse(line.replace('data: ', ''));
       const msgType = data.msg;
@@ -689,15 +688,13 @@ async function chatgptChatApi(messages, flags) {
       } else if (msgType === 'process_completed') {
         const outputData = data.output?.data || [];
         if (outputData.length > 1 && outputData[1].length > 1) {
-          const contentItem = data.output?.data[1][1];
-          if (contentItem && contentItem.content) {
-            finalMessage = contentItem.content;
-          }
+          const contentItem = outputData[1][1];
+          if (contentItem && contentItem.content) finalMessage = contentItem.content;
         }
         break;
       }
     } catch (err) {
-      console.error('Ошибка парсинга JSON Gradio:', err);
+      console.error('Ошибка парсинга JSON:', err);
     }
   }
 
