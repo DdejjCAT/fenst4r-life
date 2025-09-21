@@ -660,56 +660,46 @@ async function chatgptChatApi(messages, flags) {
 
   if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
 
-  // 2️⃣ Потоковое получение ответа
-  const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
-  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
+// 2️⃣ Получение ответа без потока
+const dataRes = await fetch(GRADIO_DATA_URL, { headers: HEADERS_DATA });
+if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
 
-  const reader = dataRes.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let finalMessage = '';
-  let done = false;
+const text = await dataRes.text();
+const lines = text.split('\n');
+let finalMessage = '';
 
-  while (!done) {
-    const { value, done: streamDone } = await reader.read();
-    done = streamDone;
-    if (!value) continue;
-    const chunk = decoder.decode(value, { stream: true });
-    const lines = chunk.split('\n');
+for (let line of lines) {
+  line = line.trim();
+  if (!line || !line.startsWith('data: ')) continue;
+  try {
+    const data = JSON.parse(line.replace('data: ', ''));
+    const msgType = data.msg;
 
-    for (let line of lines) {
-      line = line.trim();
-      if (!line || !line.startsWith('data: ')) continue;
-      try {
-        const data = JSON.parse(line.replace('data: ', ''));
-        const msgType = data.msg;
-
-        if (msgType === 'process_generating') {
-          const outputData = data.output?.data || [];
-          if (outputData.length > 1 && outputData[1].length > 0) {
-            const updates = outputData[1][0];
-            if (Array.isArray(updates) && updates[0] === 'append') {
-              finalMessage += updates[2] || '';
-            }
-          }
-        } else if (msgType === 'process_completed') {
-          const outputData = data.output?.data || [];
-          if (outputData.length > 1 && outputData[1].length > 1) {
-            const contentItem = outputData[1][1];
-            if (contentItem && contentItem.content) {
-              finalMessage = contentItem.content;
-            }
-          }
-          done = true; // Завершение потока
-          break;
+    if (msgType === 'process_generating') {
+      const outputData = data.output?.data || [];
+      if (outputData.length > 1 && outputData[1].length > 0) {
+        const updates = outputData[1][0];
+        if (Array.isArray(updates) && updates[0] === 'append') {
+          finalMessage += updates[2] || '';
         }
-      } catch (err) {
-        console.error('Ошибка парсинга JSON Gradio:', err);
       }
+    } else if (msgType === 'process_completed') {
+      const outputData = data.output?.data || [];
+      if (outputData.length > 1 && outputData[1].length > 1) {
+        const contentItem = data.output?.data[1][1];
+        if (contentItem && contentItem.content) {
+          finalMessage = contentItem.content;
+        }
+      }
+      break;
     }
+  } catch (err) {
+    console.error('Ошибка парсинга JSON Gradio:', err);
   }
-
-  return finalMessage.trim();
 }
+
+return finalMessage.trim();
+
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
