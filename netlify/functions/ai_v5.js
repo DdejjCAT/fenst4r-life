@@ -443,6 +443,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'llamaneblora') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'gemini') return geminiChatApi(messages, flags); // 🔥 добавили
+    if (flags.provider === 'сohere') return сohereChatApi(messages, flags); // 🔥 добавили
     throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
   }
 
@@ -567,6 +568,53 @@ async function ai21ChatApi(messages, flags) {
   if (!res.ok) throw new Error('AI21 API error: ' + await res.text());
   const data = await res.json();
   return data.choices[0].message.content.trim();
+}
+
+async function сohereChatApi(messages, flags = {}) {
+  const lastMessage = messages[messages.length - 1]?.content || '';
+
+  const payload = {
+    message: lastMessage,
+    bot_msg_id: uuidv4(),
+    user_msg_id: uuidv4(),
+    temperature: flags.temperature ?? 0.3,
+    tools: flags.tools || []
+  };
+
+  if (flags.conversation_id) payload.conversation_id = flags.conversation_id;
+
+  const API_URL = "https://chatannotator.com/api/v1/chat-stream";
+
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) throw new Error('chatannotator API error: ' + await response.text());
+
+  const text = await response.text();
+  let finalText = '';
+
+  // Парсим строки в стиле Python stream, но берём только финальный текст
+  const lines = text.split('\n');
+  for (let line of lines) {
+    line = line.trim();
+    if (!line) continue;
+    if (line.startsWith('data: ')) line = line.slice('data: '.length);
+
+    try {
+      const eventJson = JSON.parse(line);
+      if (eventJson.event === 'stream-end') {
+        finalText = eventJson.data?.text || '';
+        break;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return finalText;
 }
 
 async function mistralChatApi(messages, flags) {
