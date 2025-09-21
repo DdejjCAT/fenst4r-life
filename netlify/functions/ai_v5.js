@@ -439,24 +439,6 @@ action: {type: open_url, url: https://youtube.com}
 
 // ====== Универсальный API ======
 async function universalChatApi(messages, flags) {
-  const provider = flags.provider || 'chatgpt';
-
-  // Если сообщения массив, объединяем их в одну строку
-  let textInput;
-  if (Array.isArray(messages)) {
-    textInput = messages.map(m => `[${m.role.toUpperCase()}]: ${m.content}`).join("\n\n");
-  } else {
-    textInput = messages; // если уже строка
-  }
-
-  // Вызов конкретного API
-  if (provider === 'chatgpt') {
-    return await chatgptChatApi(textInput);
-  }
-
-  // Здесь можно добавить поддержку других провайдеров
-  throw new Error(`Provider ${provider} not implemented`);
-}
   async function callProvider() {
     if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
     if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
@@ -571,11 +553,18 @@ async function geminiChatApi(messages, flags) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
-async function chatgptChatApi(text) {
+async function chatgptChatApi(messages, flags) { // Изменил параметры на messages и flags
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
+  
+  // Извлекаем последнее сообщение пользователя
+  const userMessage = messages.findLast(m => m.role === 'user')?.content;
 
-  const body = { text };
-
+  if (!userMessage) {
+    throw new Error('ChatGPT Nano API error: No user message found in input.');
+  }
+  
+  const body = { text: userMessage }; // Формируем body с полем 'text'
+  
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -583,12 +572,11 @@ async function chatgptChatApi(text) {
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`ChatGPT Nano API error: ${errText}`);
+    throw new Error('ChatGPT Nano API error: ' + await res.text());
   }
 
   const data = await res.json();
-  return data;
+  return data.response;
 }
 
 async function ai21ChatApi(messages, flags) {
