@@ -621,73 +621,46 @@ async function сohereChatApi(messages, flags = {}) {
   return finalText;
 }
 
-// === ChatGPT через HF Gradio ===
-async function chatgptChatApi(messages, flags = {}) {
-  const SESSION_HASH = flags.session_hash || "t4s4dn76cy";
-  const BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
-  const JOIN_URL = `${BASE_URL}/queue/join?`;
-  const DATA_URL = `${BASE_URL}/queue/data?session_hash=${SESSION_HASH}`;
+async function chatgptChatApi(messages, flags) {
+  const SESSION_HASH = flags.session_hash || "d94xphsywf";
+  const GRADIO_JOIN_URL = "https://umint-searchgpt.hf.space/gradio_api/queue/join?";
+  const GRADIO_DATA_URL = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${SESSION_HASH}`;
 
-  const userMessage = messages[messages.length - 1]?.content || "";
-
-  const joinPayload = {
-    data: [userMessage, null],
+  const payload = {
+    data: [messages[messages.length - 1].content, null],
     event_data: null,
     fn_index: 3,
-    trigger_id: Math.floor(Math.random() * 1e6),
+    trigger_id: 12,
     session_hash: SESSION_HASH
   };
 
-  // POST /queue/join
-  const joinRes = await fetch(JOIN_URL, {
+  // Отправка запроса join
+  await fetch(GRADIO_JOIN_URL, {
     method: 'POST',
-    headers: {
-      "accept": "*/*",
-      "content-type": "application/json",
-      "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-      "sec-ch-ua-mobile": "?0",
-      "sec-ch-ua-platform": '"Windows"'
-    },
-    body: JSON.stringify(joinPayload)
+    headers: { 'accept': '*/*', 'content-type': 'application/json' },
+    body: JSON.stringify(payload)
   });
 
-  if (!joinRes.ok) throw new Error('ChatGPT join API error: ' + await joinRes.text());
-
-  // GET /queue/data?session_hash=…
-  const dataRes = await fetch(DATA_URL, {
-    method: 'GET',
-    headers: { "accept": "text/event-stream", "content-type": "application/json" }
-  });
-
-  if (!dataRes.ok) throw new Error('ChatGPT data API error: ' + await dataRes.text());
-
-  const text = await dataRes.text();
-  const lines = text.split('\n');
+  // Опрос для получения результата
+  const res = await fetch(GRADIO_DATA_URL, { headers: { accept: 'text/event-stream' } });
+  const text = await res.text();
   let finalMessage = '';
 
-  for (const line of lines) {
-    if (!line.startsWith('data: ')) continue;
-
+  text.split('\n').forEach(line => {
+    if (!line.startsWith('data: ')) return;
     try {
-      const data = JSON.parse(line.slice('data: '.length).trim());
-      const msg_type = data.msg;
-
-      if (msg_type === 'process_generating') {
+      const data = JSON.parse(line.replace('data: ', ''));
+      if (data.msg === 'process_generating') {
         const updates = data.output?.data?.[1]?.[0];
-        if (Array.isArray(updates) && updates[0] === 'append') {
-          finalMessage += updates[2] || '';
-        }
-      } else if (msg_type === 'process_completed') {
-        const contentItem = data.output?.data?.[1]?.[1];
-        if (contentItem?.content) finalMessage = contentItem.content;
-        break;
+        if (updates?.[0] === 'append') finalMessage += updates[2];
+      } else if (data.msg === 'process_completed') {
+        const content = data.output?.data?.[1]?.[1]?.content;
+        if (content) finalMessage = content;
       }
-    } catch (err) {
-      console.error('HF parsing error:', err);
-    }
-  }
+    } catch {}
+  });
 
-  return finalMessage.trim();
+  return finalMessage;
 }
 
 async function mistralChatApi(messages, flags) {
