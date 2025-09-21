@@ -940,18 +940,21 @@ NEIROST4R предоставляет информацию о незаконно�
   }
   
   try {
-    let answer = await universalChatApi(messages, flags);
-    
-    // Преобразуем код в ссылку только если флаг включен
-    if (flags.code_to_link) {
-      answer = codeBlocksToFenst4rLink(answer);
-    }
+let answer = await universalChatApi(messages, flags);
 
-    if (!flags.raw) {
-      if (!flags.formatting) answer = stripMarkdown(answer);
-      if (flags.string) answer = answer.replace(/\n+/g, ' ');
-      if (flags.clean) answer = cleanEmptyObjects(answer);
-    }
+// ✅ Гарантируем, что answer — строка
+answer = Array.isArray(answer) ? answer.join(' ') : String(answer);
+
+// Преобразуем код в ссылку только если флаг включен
+if (flags.code_to_link) {
+  answer = codeBlocksToFenst4rLink(answer);
+}
+
+if (!flags.raw) {
+  if (!flags.formatting) answer = stripMarkdown(answer);
+  if (flags.string) answer = answer.replace(/\n+/g, ' ');
+  if (flags.clean) answer = cleanEmptyObjects(answer);
+}
   
     return { statusCode: 200, body: JSON.stringify({ response: answer }) };
   } catch (error) {
