@@ -2,7 +2,7 @@ const RSSParser = require('rss-parser');
 const rssParser = new RSSParser();
 const fetch = require('node-fetch');
 const cheerio = require('cheerio');
-import { v4 as uuidv4 } from 'uuid';
+const { v4: uuidv4 } = require('uuid');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
