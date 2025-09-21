@@ -621,17 +621,16 @@ async function сohereChatApi(messages, flags = {}) {
   return finalText;
 }
 
-async function chatgptChatApi(messages, flags = {}) {
-  const fetch = require('node-fetch');
-  const { v4: uuidv4 } = require('uuid');
-  const EventSource = require('eventsource');
 
-  const BASE_URL = "https://umint-searchgpt.hf.space";
-  const HEADERS = {
-    accept: "*/*",
+async function gradioChatApi(message) {
+  const sessionHash = uuidv4().replace(/-/g, '');
+  const triggerId = Math.floor(Math.random() * 1_000_000);
+
+  const headers = {
+    "accept": "*/*",
     "accept-language": "ru,en;q=0.9",
     "content-type": "application/json",
-    priority: "u=1, i",
+    "priority": "u=1, i",
     "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
     "sec-ch-ua-mobile": "?0",
     "sec-ch-ua-platform": '"Windows"',
@@ -640,55 +639,55 @@ async function chatgptChatApi(messages, flags = {}) {
     "sec-fetch-site": "same-origin"
   };
 
-  const sessionHash = uuidv4().replace(/-/g, "");
+  // 1️⃣ Отправляем сообщение
+  const predictPayload = {
+    data: [message],
+    event_data: null,
+    fn_index: 1,
+    trigger_id: triggerId,
+    session_hash: sessionHash
+  };
 
-  async function runPredict(data, fn_index) {
-    const trigger_id = Math.floor(Math.random() * 1_000_000);
-    const payload = { data, event_data: null, fn_index, trigger_id, session_hash: sessionHash };
-    const res = await fetch(`${BASE_URL}/gradio_api/run/predict`, {
-      method: "POST",
-      headers: HEADERS,
-      body: JSON.stringify(payload)
-    });
-    const json = await res.json();
-    return [json, trigger_id];
-  }
+  const predictRes = await fetch('https://umint-searchgpt.hf.space/gradio_api/run/predict', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(predictPayload)
+  });
+  const predictData = await predictRes.json();
 
-  async function joinQueue(fn_index, trigger_id) {
-    const payload = { data: [null, null], event_data: null, fn_index, trigger_id, session_hash: sessionHash };
-    const res = await fetch(`${BASE_URL}/gradio_api/queue/join?`, {
-      method: "POST",
-      headers: HEADERS,
-      body: JSON.stringify(payload)
-    });
-    const json = await res.json();
-    return json.event_id;
-  }
+  // 2️⃣ Присоединяемся к очереди
+  const queuePayload = {
+    data: [null, null],
+    event_data: null,
+    fn_index: 3,
+    trigger_id: triggerId,
+    session_hash: sessionHash
+  };
 
-  async function getQueueData() {
-    return new Promise(resolve => {
-      const url = `${BASE_URL}/gradio_api/queue/data?session_hash=${sessionHash}`;
-      const messages = [];
-      const es = new EventSource(url, { headers: HEADERS });
-      es.onmessage = (event) => {
-        if (!event.data) return;
-        const data = JSON.parse(event.data);
-        if (data.msg === "process_completed") {
-          messages.push(data.output.data);
-          es.close();
-          resolve(messages);
-        }
-      };
-    });
-  }
+  await fetch('https://umint-searchgpt.hf.space/gradio_api/queue/join?', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(queuePayload)
+  });
 
-  // шаги: predict → queue → SSE
-  const [, trigger_id] = await runPredict([messages.map(m => m.content).join('\n')], 1);
-  await joinQueue(3, trigger_id);
-  const output = await getQueueData();
-  return output;
+  // 3️⃣ Получаем результат через SSE
+  const url = `https://umint-searchgpt.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`;
+  return new Promise((resolve, reject) => {
+    const es = new EventSource(url, { headers });
+    es.onmessage = (event) => {
+      if (!event.data) return;
+      const data = JSON.parse(event.data);
+      if (data.msg === "process_completed") {
+        es.close();
+        resolve(data.output.data);
+      }
+    };
+    es.onerror = (err) => {
+      es.close();
+      reject(err);
+    };
+  });
 }
-
 
 async function mistralChatApi(messages, flags) {
   const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
