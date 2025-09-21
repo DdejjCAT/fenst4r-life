@@ -623,20 +623,16 @@ async function сohereChatApi(messages, flags = {}) {
 
 // ====== ChatGPT через HF Gradio ======
 async function chatgptChatApi(messages, flags = {}) {
-  // SESSION_HASH должен быть уникальным для каждой сессии или пользователя
-  // Для простоты можно генерировать его динамически, как вы уже делаете для других ID
   const SESSION_HASH = flags.session_hash || Math.random().toString(36).substring(2, 15);
   const GRADIO_BASE_URL = "https://umint-searchgpt.hf.space/gradio_api";
 
-  // Берем последнее сообщение пользователя
   const userMessage = messages[messages.length - 1]?.content || "";
 
   // 1️⃣ Join-запрос (создание сессии/отправка сообщения)
   const joinPayload = {
     data: [userMessage, null],
     event_data: null,
-    fn_index: 3, // Этот индекс важен и может меняться для разных Gradio apps
-    // trigger_id может быть любым числом, не обязательно 12
+    fn_index: 3,
     trigger_id: Math.floor(Math.random() * 1000000), 
     session_hash: SESSION_HASH
   };
@@ -646,10 +642,6 @@ async function chatgptChatApi(messages, flags = {}) {
     headers: {
       "accept": "*/*",
       "content-type": "application/json"
-      // Дополнительные заголовки, как в Python, могут помочь, но не всегда критичны
-      // "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-      // "sec-ch-ua-mobile": "?0",
-      // "sec-ch-ua-platform": '"Windows"',
     },
     body: JSON.stringify(joinPayload)
   });
@@ -658,18 +650,11 @@ async function chatgptChatApi(messages, flags = {}) {
     throw new Error('ChatGPT join API error: ' + await joinRes.text());
   }
 
-  // Gradio теперь возвращает JSON с `session_hash` и `queue_status`
-  // Нам нужно дождаться, пока запрос попадет в очередь
-  // В Python-примере `poll_gradio` вызывается после `send_to_gradio`,
-  // что соответствует подходу "сначала отправляем, потом ждем ответа по session_hash".
-
   // 2️⃣ Получение ответа (стриминг)
-  // Мы должны установить connection: keep-alive для node-fetch, чтобы поток оставался открытым
   const dataRes = await fetch(`${GRADIO_BASE_URL}/queue/data?session_hash=${SESSION_HASH}`, {
     method: 'GET',
     headers: {
-      "accept": "text/event-stream",
-      // "connection": "keep-alive" // node-fetch обычно делает это сам для stream
+      "accept": "text/event-stream"
     }
   });
 
@@ -678,50 +663,77 @@ async function chatgptChatApi(messages, flags = {}) {
   }
 
   let finalMessage = '';
-  const reader = dataRes.body.getReader();
-  const decoder = new TextDecoder('utf-8');
+  let buffer = ''; // Буфер для накопления неполных строк
+  
+  // Создаем промис, который будет разрешен, когда стрим закончится или когда получим process_completed
+  await new Promise((resolve, reject) => {
+    dataRes.body.on('data', chunk => {
+      // Преобразуем буфер в строку
+      buffer += chunk.toString('utf-8');
+      const lines = buffer.split('\n');
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+      // Обрабатываем все полные строки, кроме последней (которая может быть неполной)
+      for (let i = 0; i < lines.length - 1; i++) {
+        const line = lines[i].trim();
+        if (!line.startsWith('data: ')) continue;
 
-    const chunk = decoder.decode(value, { stream: true });
-    const lines = chunk.split('\n');
+        try {
+          const data = JSON.parse(line.slice('data: '.length));
+          const msg_type = data.msg;
 
-    for (let line of lines) {
-      line = line.trim();
-      if (!line.startsWith('data: ')) continue;
-
-      try {
-        const data = JSON.parse(line.slice('data: '.length));
-        const msg_type = data.get("msg"); // Использование .get() как в Python для большей надежности
-
-        if (msg_type === 'process_generating') {
-          const output = data.output;
-          const output_data = output?.data;
-          if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 0) {
-            const updates = output_data[1][0];
-            if (Array.isArray(updates) && updates.length >= 3 && updates[0] === 'append') {
-              finalMessage += updates[2] || '';
+          if (msg_type === 'process_generating') {
+            const output = data.output;
+            const output_data = output?.data;
+            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 0) {
+              const updates = output_data[1][0];
+              if (Array.isArray(updates) && updates.length >= 3 && updates[0] === 'append') {
+                finalMessage += updates[2] || '';
+              }
             }
-          }
-        } else if (msg_type === 'process_completed') {
-          const output = data.output;
-          const output_data = output?.data;
-          if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
-            const content_item = output_data[1][1];
-            if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
-              finalMessage = content_item.content;
+          } else if (msg_type === 'process_completed') {
+            const output = data.output;
+            const output_data = output?.data;
+            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
+              const content_item = output_data[1][1];
+              if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
+                finalMessage = content_item.content;
+              }
             }
+            resolve(); // Разрешаем промис, завершая чтение стрима
+            return; // Выходим из обработчика 'data'
           }
-          break; // Завершаем чтение, когда получаем 'process_completed'
+        } catch (err) {
+          console.error('Ошибка парсинга строки Gradio:', err);
         }
-      } catch (err) {
-        console.error('Ошибка парсинга строки Gradio:', err);
       }
-    }
-    if (data.msg === 'process_completed') break; // Если 'process_completed' был обработан, выходим из цикла
-  }
+      // Сохраняем последнюю (потенциально неполную) строку в буфере
+      buffer = lines[lines.length - 1];
+    });
+
+    dataRes.body.on('end', () => {
+      // Обрабатываем оставшуюся часть буфера, если она есть
+      if (buffer.trim().startsWith('data: ')) {
+        try {
+          const data = JSON.parse(buffer.trim().slice('data: '.length));
+          if (data.msg === 'process_completed') {
+            const output = data.output;
+            const output_data = output?.data;
+            if (Array.isArray(output_data) && output_data.length > 1 && Array.isArray(output_data[1]) && output_data[1].length > 1) {
+              const content_item = output_data[1][1];
+              if (typeof content_item === 'object' && content_item !== null && 'content' in content_item) {
+                finalMessage = content_item.content;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Ошибка парсинга последней строки Gradio:', err);
+        }
+      }
+      resolve(); // Разрешаем промис, если стрим закончился естественным путем
+    });
+
+    dataRes.body.on('error', reject); // Отклоняем промис при ошибке стрима
+  });
 
   return finalMessage.trim();
 }
