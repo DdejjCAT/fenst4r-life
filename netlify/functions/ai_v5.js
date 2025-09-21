@@ -641,7 +641,7 @@ async function chatgptChatApi(messages, flags) {
   };
 
   // Берем последний пользовательский ввод
-  const userMessage = messages[messages.length - 1]?.content || '';
+  const userMessage = encodeURIComponent(messages[messages.length - 1]?.content || '');
 
   // 1️⃣ Join-запрос к Gradio
   const payload = {
