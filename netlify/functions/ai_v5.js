@@ -558,7 +558,7 @@ async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
   // Поддерживаем только GPT-4 и GPT-5
-  const model = flags.model === 'gpt-5' ? 'gpt-5' : 'gpt-4';
+  const model = flags.model === 'GPT-5' ? 'GPT-5' : 'GPT-4';
 
   // ==== 1) Берём последнее сообщение пользователя ====
   let userMessage = null;
