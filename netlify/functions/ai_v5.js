@@ -557,10 +557,14 @@ async function geminiChatApi(messages, flags) {
 async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
-  // ==== 1) Последнее user-сообщение ====
+  // Поддерживаем только GPT-4 и GPT-5
+  const model = flags.model === 'gpt-5' ? 'gpt-5' : 'gpt-4';
+
+  // ==== 1) Берём последнее сообщение пользователя ====
   let userMessage = null;
-  if (typeof messages === 'string') userMessage = messages;
-  else if (Array.isArray(messages)) {
+  if (typeof messages === 'string') {
+    userMessage = messages;
+  } else if (Array.isArray(messages)) {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
       if (m && m.role === 'user' && (m.content || m.text)) {
@@ -573,7 +577,7 @@ async function chatgptChatApi(messages, flags = {}) {
   }
   if (!userMessage) userMessage = flags.default_text ?? 'Привет';
 
-  const body = { text: String(userMessage) };
+  const body = { text: String(userMessage), model };
 
   // ==== 2) AbortController для таймаута ====
   let controller = null;
@@ -630,6 +634,7 @@ async function chatgptChatApi(messages, flags = {}) {
     return String(data);
   }
 }
+
 
 async function llamaChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5500/llama';
