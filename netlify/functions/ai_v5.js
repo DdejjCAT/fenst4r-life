@@ -442,6 +442,7 @@ async function universalChatApi(messages, flags) {
   async function callProvider() {
     if (flags.provider === 'ai21') return ai21ChatApi(messages, flags);
     if (flags.provider === 'mistral') return mistralChatApi(messages, flags);
+    if (flags.provider === 'llama') return llamaChatApi(messages, flags);
     if (flags.provider === 'llamatlp') return llamatlpChatApi(messages, flags);
     if (flags.provider === 'llamaneblora') return llamanebloraChatApi(messages, flags);
     if (flags.provider === 'gemini') return geminiChatApi(messages, flags);
@@ -580,7 +581,7 @@ async function chatgptChatApi(messages, flags = {}) {
   try {
     if (typeof AbortController !== 'undefined') {
       controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 15000);
+      timeoutId = setTimeout(() => controller.abort(), 60000);
     }
   } catch {}
 
@@ -630,6 +631,82 @@ async function chatgptChatApi(messages, flags = {}) {
   }
 }
 
+async function llamaChatApi(messages, flags = {}) {
+  const API_URL = 'http://neblora.fenst4r.life:5500/llama';
+
+  // ==== 1) Последнее user-сообщение ====
+  let userMessage = null;
+  if (typeof messages === 'string') userMessage = messages;
+  else if (Array.isArray(messages)) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m && m.role === 'user' && (m.content || m.text)) {
+        userMessage = m.content ?? m.text;
+        break;
+      }
+    }
+  } else if (messages && (messages.message || messages.text)) {
+    userMessage = messages.message ?? messages.text;
+  }
+  if (!userMessage) userMessage = flags.default_text ?? 'Привет';
+
+  const body = { text: String(userMessage) };
+
+  // ==== 2) AbortController для таймаута ====
+  let controller = null;
+  let timeoutId = null;
+  try {
+    if (typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), 60000);
+    }
+  } catch {}
+
+  // ==== 3) fetch ====
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      ...(controller ? { signal: controller.signal } : {})
+    });
+  } catch (err) {
+    const msg = err.name === 'AbortError' ? 'timeout' : err.message;
+    throw new Error('LLaMA API network error: ' + msg);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+
+  // ==== 4) Парсим тело безопасно ====
+  const ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+  const isJson = ct.toLowerCase().includes('application/json');
+
+  let data;
+  try {
+    data = isJson ? await res.json() : await res.text();
+  } catch (err) {
+    throw new Error('LLaMA API parse error: ' + err.message);
+  }
+
+  // ==== 5) Проверяем ошибки HTTP ====
+  if (!res.ok) {
+    let errBody;
+    try {
+      errBody = isJson ? JSON.stringify(data) : String(data);
+    } catch (e) {
+      errBody = `<could not read response body: ${e.message}>`;
+    }
+    throw new Error(`LLaMA API error: ${res.status} ${res.statusText} — ${errBody}`);
+  }
+
+  // ==== 6) Возвращаем ответ ====
+  if (isJson && typeof data === 'object') {
+    return data.response ?? data.answer ?? data.text ?? data.message ?? JSON.stringify(data);
+  } else {
+    return String(data);
+  }
+}
 
 async function ai21ChatApi(messages, flags) {
   const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
