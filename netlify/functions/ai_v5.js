@@ -554,6 +554,31 @@ async function geminiChatApi(messages, flags) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
+async function cloudChatApi(messages, flags = {}) {
+  const API_KEY = process.env.CLOUD_API_KEY || 'NGFlZDk1MjEtYzQ0Ni00MDUxLTljOTItZGJjODk4ODc4NWFk.0c49577c58666335c485c3ae35caf2fa';
+  const model = flags.model || 'Qwen/Qwen3-Coder-480B-A35B-Instruct'; // дефолтная модель
+
+  const body = {
+    model,
+    messages,
+    max_tokens: flags.max_tokens ?? 1000,
+    temperature: flags.temperature ?? 0.1,
+    top_p: flags.top_p ?? 0.9,
+    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+  };
+
+  const res = await fetch('https://foundation-models.api.cloud.ru/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) throw new Error('Cloud API error: ' + await res.text());
+  const data = await res.json();
+
+  return data?.choices?.[0]?.message?.content?.trim() || '';
+}
+
 async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
