@@ -558,7 +558,7 @@ async function geminiChatApi(messages, flags) {
 async function cloudChatApi(messages, flags = {}) {
   const API_KEY = process.env.CLOUD_API_KEY || 
     'NGFlZDk1MjEtYzQ0Ni00MDUxLTljOTItZGJjODk4ODc4NWFk.0c49577c58666335c485c3ae35caf2fa';
-  const model = flags.model || 'Qwen/Qwen3-Coder-480B-Instruct';
+  const model = flags.model || 'Qwen/Qwen3-Coder-480B-Instruct'; // дефолтная модель
 
   const body = {
     model,
@@ -579,41 +579,11 @@ async function cloudChatApi(messages, flags = {}) {
   });
 
   if (!res.ok) throw new Error('Cloud API error: ' + await res.text());
-
   const data = await res.json();
 
-  // --- FILTERED RESPONSE: рекурсивно извлекаем все content ---
-  function extractModelContent(obj) {
-    const texts = [];
-    if (obj && typeof obj === 'object') {
-      if (obj.message && typeof obj.message === 'object' && obj.message.content) {
-        texts.push(obj.message.content);
-      }
-      for (const key in obj) {
-        texts.push(...extractModelContent(obj[key]));
-      }
-    } else if (Array.isArray(obj)) {
-      for (const item of obj) {
-        texts.push(...extractModelContent(item));
-      }
-    }
-    return texts;
-  }
-
-  const filteredTexts = extractModelContent(data);
-  return filteredTexts.join('\n').trim();
+  // Извлекаем текст модели из data.choices[0].message.content
+  return data?.choices?.[0]?.message?.content?.trim() || '';
 }
-
-// Пример использования:
-(async () => {
-  const messages = [
-    { role: "user", content: "Объясни, как работает механизм внимания в трансформерах на уровне junior-разработчика." }
-  ];
-  const text = await cloudChatApi(messages);
-  console.log(text);
-})();
-
-
 
 async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
