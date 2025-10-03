@@ -562,6 +562,33 @@ async function cloudChatApi(messages, flags = {}) {
   return data?.choices?.[0]?.message?.content?.trim() || '';
 }
 
+async function grokChatApi(messages, flags = {}) {
+  const API_KEY = process.env.GROK_API_KEY || 
+    'xai-YzdrMdgLbPBRP58RpebHPT0Tpy7vzzyOghxpW8qfN8XFouiwz7hJreYBVyHydyRMYbOjwIh7E4iRjyIR';
+  const model = flags.model || 'grok-4'; // дефолтная модель
+
+  const body = {
+    model,
+    messages,
+    stream: flags.stream ?? false
+  };
+
+  const res = await fetch('https://api.x.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json', 
+      'Authorization': `Bearer ${API_KEY}` 
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) throw new Error('Grok API error: ' + await res.text());
+  const data = await res.json();
+
+  // Извлекаем текст модели из data.choices[0].message.content
+  return data?.choices?.[0]?.message?.content?.trim() || '';
+}
+
 async function chatgptChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
 
