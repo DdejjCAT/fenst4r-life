@@ -564,7 +564,7 @@ async function cloudChatApi(messages, flags = {}) {
 }
 
 async function cometaChatApi(messages, flags = {}) {
-  const API_KEY = process.env.COMETA_API_KEY || 'sk-YOUR_API_KEY_HERE';
+  const API_KEY = process.env.COMETA_API_KEY || 'sk-iSHGTNc3JCNH2bSzOYglssBp5WaTTHnKI8fWCEKwGxJKBGL8';
   const model = flags.model || 'gpt-4o';
 
   const body = {
