@@ -1,11 +1,8 @@
 const fetch = require("node-fetch");
-const fs = require("fs");
-const path = require("path");
 
 const IAM_TOKEN = process.env.YANDEX_IAM_TOKEN || "AQVNypGqNhQsNqNzfc4pARjXDevcH79v5yseShOh";
-
-const POLL_INTERVAL = 3000; // 3 секунды
-const TIMEOUT = 120000; // 2 минуты
+const POLL_INTERVAL = 3000;
+const TIMEOUT = 120000;
 
 async function waitForOperation(id) {
   const start = Date.now();
@@ -30,7 +27,7 @@ exports.handler = async function (event) {
     const generationOptions = body.generationOptions || {};
     const output = body.output || "base64"; // base64, json, file
 
-    // 1️⃣ Отправка запроса на генерацию
+    // Запрос на генерацию
     const res = await fetch("https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync", {
       method: "POST",
       headers: {
@@ -42,25 +39,30 @@ exports.handler = async function (event) {
     const json = await res.json();
     const opId = json.id;
 
-    // 2️⃣ Ждём завершения операции
+    // Ждём завершения
     const result = await waitForOperation(opId);
-
     const imageBase64 = result.response?.image;
-    if (!imageBase64) return { statusCode: 500, body: JSON.stringify({ error: "Нет изображения в ответе" }) };
+    if (!imageBase64) return { statusCode: 500, body: "Нет изображения в ответе" };
 
-    // 3️⃣ Возврат результата
-    if (output === "json") {
+    // Возврат
+    if (output === "file") {
+      const buffer = Buffer.from(imageBase64, "base64");
+      return {
+        statusCode: 200,
+        headers: {
+          "Content-Type": "image/png",
+          "Content-Disposition": "attachment; filename=yandex_art.png",
+        },
+        body: buffer.toString("base64"),
+        isBase64Encoded: true, // ключевой момент для Netlify
+      };
+    } else if (output === "json") {
       return { statusCode: 200, body: JSON.stringify({ id: opId, imageBase64 }) };
-    } else if (output === "file") {
-      const filePath = path.join("/tmp", `yandex_art_${Date.now()}.png`);
-      fs.writeFileSync(filePath, Buffer.from(imageBase64, "base64"));
-      const fileData = fs.readFileSync(filePath).toString("base64"); // чтобы вернуть в теле запроса
-      return { statusCode: 200, body: JSON.stringify({ filePath, fileData }) };
     } else { // base64 по умолчанию
       return { statusCode: 200, body: JSON.stringify({ imageBase64 }) };
     }
 
   } catch (err) {
-    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+    return { statusCode: 500, body: err.message };
   }
 };
