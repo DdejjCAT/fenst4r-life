@@ -477,28 +477,40 @@ async function universalChatApi(messages, flags) {
   throw new Error("Не удалось получить ответ от API после 10 попыток (504 Gateway Timeout)");
 }
 
-
-
-async function llamatlpChatApi(messages, flags) {
-  const model = flags.model || 'gemma3:4b';
+async function yandexChatApi(messages, flags) {
+  const model = flags.model || 'yandexgpt/latest'; // дефолтная модель Yandex
+  const modelUri = `gpt://${FOLDER_ID}/${model}`;
 
   const body = {
-    model,
-    messages,
-    stream: false
+    modelUri,
+    messages: messages.map(msg => ({
+      role: msg.role,
+      text: msg.content
+    })),
+    completionOptions: {
+      stream: false,
+      temperature: flags.temperature ?? 0.1,
+      maxTokens: (flags.max_tokens ?? 10000).toString(),
+      topP: flags.top_p ?? 0.9,
+      stopSequences: flags.stop_sequences ? [flags.stop_sequences] : [],
+      reasoningOptions: { mode: "DISABLED" }
+    }
   };
 
-  const res = await fetch('http://37.79.203.238:11434/api/chat', {
+  const res = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${IAM_TOKEN}`,
+      'Content-Type': 'application/json'
+    },
     body: JSON.stringify(body)
   });
 
-  if (!res.ok) throw new Error('LLaMA TLP API error: ' + await res.text());
+  if (!res.ok) throw new Error('Yandex API error: ' + await res.text());
   const data = await res.json();
 
   // Вернем только текст ассистента
-  return data.message?.content?.trim() || '';
+  return data?.result?.text?.trim() || '';
 }
 
 async function llamanebloraChatApi(messages, flags) {
