@@ -450,6 +450,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'chatgpt') return chatgptChatApi(messages, flags);
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
+    if (flags.provider === 'grok') return grokChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
