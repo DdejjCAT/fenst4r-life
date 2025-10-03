@@ -450,7 +450,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'chatgpt') return chatgptChatApi(messages, flags);
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
-    if (flags.provider === 'grok') return grokChatApi(messages, flags);
+    if (flags.provider === 'laozhang') return laozhangChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
@@ -564,16 +564,21 @@ async function cloudChatApi(messages, flags = {}) {
 }
 
 /**
- * Функция для запроса к Grok API
+ * Функция для запроса к Laozhang AI API
  * @param {string} prompt - Текстовый запрос
- * @param {object} options - Дополнительно: { provider, model }
- * @returns {Promise<string>} - Ответ от Grok
+ * @param {object} options - Дополнительно: { model, apiKey }
+ * @returns {Promise<string>} - Ответ от модели
  */
-async function grokChatApi(prompt, options = {}) {
-  const url = "https://grok.com/rest/app-chat/conversations/new";
+async function laozhangChatApi(prompt, options = {}) {
+  const { model = "gpt-4o", apiKey } = options;
+  if (!apiKey) throw new Error("API key is required in options.apiKey");
+
+  const url = "https://api.laozhang.ai/v1/chat/completions";
   const payload = {
-    content: prompt,
-    ...options
+    model,
+    messages: [
+      { role: "user", content: prompt }
+    ]
   };
 
   try {
@@ -581,6 +586,7 @@ async function grokChatApi(prompt, options = {}) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`,
         "Accept": "application/json",
         "User-Agent": "Mozilla/5.0"
       },
@@ -594,15 +600,14 @@ async function grokChatApi(prompt, options = {}) {
 
     const data = await response.json();
 
-    // Если API вернул массив событий или поток
-    if (data?.choices && data.choices[0]?.message?.content) {
+    if (data?.choices?.[0]?.message?.content) {
       return data.choices[0].message.content;
     }
 
-    // fallback
-    return data?.content || JSON.stringify(data);
+    // fallback на весь объект
+    return JSON.stringify(data);
   } catch (err) {
-    console.error("Grok API Error:", err.message);
+    console.error("Laozhang API Error:", err.message);
     throw err;
   }
 }
