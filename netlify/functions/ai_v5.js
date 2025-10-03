@@ -565,12 +565,17 @@ async function cloudChatApi(messages, flags = {}) {
 async function grokChatApi(messages, flags = {}) {
   const API_KEY = process.env.GROK_API_KEY || 
     'xai-YzdrMdgLbPBRP58RpebHPT0Tpy7vzzyOghxpW8qfN8XFouiwz7hJreYBVyHydyRMYbOjwIh7E4iRjyIR';
+  
   const model = flags.model || 'grok-4'; // дефолтная модель
 
   const body = {
     model,
     messages,
-    stream: flags.stream ?? false
+    stream: false,
+    max_tokens: flags.max_tokens ?? 10000,
+    temperature: flags.temperature ?? 0.7,
+    top_p: flags.top_p ?? 0.9,
+    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
   };
 
   const res = await fetch('https://api.x.ai/v1/chat/completions', {
