@@ -449,7 +449,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'cohere') return сohereChatApi(messages, flags);
     if (flags.provider === 'chatgpt') return chatgptChatApi(messages, flags);
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
-    throw new Error(`Поставщик API "${flags.provider}" не поддерживается`);
+    throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
   if (!flags.un504) {
