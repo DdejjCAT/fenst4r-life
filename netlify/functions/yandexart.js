@@ -1,104 +1,46 @@
-// netlify/functions/yandex-art.js
-import fetch from "node-fetch";
+const fetch = require("node-fetch");
 
-// ⚡ встроенные токены (если нет в process.env, берём дефолтные)
 const IAM_TOKEN = process.env.YANDEX_IAM_TOKEN || "AQVNypGqNhQsNqNzfc4pARjXDevcH79v5yseShOh";
 const FOLDER_ID = process.env.YANDEX_FOLDER_ID || "b1g52c4ahbic45khf50d";
 
-export async function handler(event) {
+async function generateYandexArt(prompt, output = "base64") {
+  if (!prompt?.trim()) throw new Error("Prompt is empty");
+
+  const body = {
+    modelUri: `art://${FOLDER_ID}/yandex-art/latest`,
+    prompt,
+    output
+  };
+
+  const res = await fetch("https://api.ai.yandex.net/v1/models/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${IAM_TOKEN}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+
+  const data = await res.json();
+
+  if (data.error) throw new Error(JSON.stringify(data));
+  return data?.result?.[0]?.content?.[0]?.text || null;
+}
+
+exports.handler = async function(event) {
   try {
-    const {
-      prompt,
-      width,
-      height,
-      samples,
-      seed,
-      model,
-      version,
-      output
-    } = JSON.parse(event.body || "{}");
+    const { prompt } = JSON.parse(event.body || "{}");
 
-    if (!prompt) {
-      return { statusCode: 400, body: "prompt is required" };
-    }
+    const imageBase64 = await generateYandexArt(prompt, "base64");
 
-    const body = {
-      modelUri: `art://${FOLDER_ID}/${model || "yandex-art"}/${version || "latest"}`,
-      generationOptions: {
-        width: width ?? 1024,
-        height: height ?? 1024,
-        samples: samples ?? 1,
-        seed: seed ?? 0
-      },
-      text: prompt
-    };
-
-    // 1. Запрос на генерацию
-    const res = await fetch("https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${IAM_TOKEN}`
-      },
-      body: JSON.stringify(body)
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      return { statusCode: res.status, body: errText };
-    }
-
-    const data = await res.json();
-    const taskId = data.id;
-
-    // 2. Ожидание результата
-    let imageResult = null;
-    for (let i = 0; i < 15; i++) {
-      const statusRes = await fetch(`https://llm.api.cloud.yandex.net/operations/${taskId}`, {
-        method: "GET",
-        headers: { "Authorization": `Bearer ${IAM_TOKEN}` }
-      });
-
-      const statusData = await statusRes.json();
-      if (statusData.done) {
-        imageResult = statusData.response;
-        break;
-      }
-      await new Promise(r => setTimeout(r, 2000));
-    }
-
-    if (!imageResult) {
-      return { statusCode: 500, body: "Timeout waiting for image" };
-    }
-
-    // 3. Форматы вывода
-    const imgBase64 = imageResult.images[0].base64;
-
-    if (output === "png") {
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "image/png" },
-        body: Buffer.from(imgBase64, "base64"),
-        isBase64Encoded: true
-      };
-    }
-
-    if (output === "json") {
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(imageResult)
-      };
-    }
-
-    // default → base64 строка
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: imgBase64 })
+      body: JSON.stringify({ image: imageBase64 })
     };
-
   } catch (err) {
-    return { statusCode: 500, body: err.message };
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ error: err.message })
+    };
   }
-}
+};
