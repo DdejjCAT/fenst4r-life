@@ -564,8 +564,8 @@ async function cloudChatApi(messages, flags = {}) {
 }
 
 async function cometaChatApi(messages, flags = {}) {
-  const API_KEY = process.env.COMETA_API_KEY || 'sk-iSHGTNc3JCNH2bSzOYglssBp5WaTTHnKI8fWCEKwGxJKBGL8';
-  const model = flags.model || 'grok-4';
+  const API_KEY = process.env.COMETA_API_KEY || 'sk-YOUR_API_KEY_HERE';
+  const model = flags.model || 'gpt-4o';
 
   const body = {
     model,
@@ -573,12 +573,13 @@ async function cometaChatApi(messages, flags = {}) {
     max_tokens: flags.max_tokens ?? 1000,
     temperature: flags.temperature ?? 0.7,
     top_p: flags.top_p ?? 0.9,
-    stop_sequences: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined,
+    stream: false
   };
 
   let res;
   try {
-    res = await fetch('https://api.cometa.ai/v1/chat/completions', {
+    res = await fetch('https://api.cometapi.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -587,22 +588,22 @@ async function cometaChatApi(messages, flags = {}) {
       body: JSON.stringify(body)
     });
   } catch (err) {
-    throw new Error('Cometa API network error: ' + err.message);
+    throw new Error('CometAPI network error: ' + err.message);
   }
 
   let data;
   try {
     data = await res.json();
   } catch (err) {
-    throw new Error('Cometa API parse error: ' + err.message);
+    throw new Error('CometAPI parse error: ' + err.message);
   }
 
   if (!res.ok) {
-    throw new Error(`Cometa API error: ${res.status} ${res.statusText} — ${JSON.stringify(data)}`);
+    throw new Error(`CometAPI error: ${res.status} ${res.statusText} — ${JSON.stringify(data)}`);
   }
 
-  // Безопасно возвращаем текст
-  const content = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? '';
+  // безопасно вытаскиваем текст
+  const content = data?.choices?.[0]?.message?.content ?? '';
   return String(content).trim();
 }
 
