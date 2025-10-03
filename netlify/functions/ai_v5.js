@@ -477,42 +477,6 @@ async function universalChatApi(messages, flags) {
   throw new Error("Не удалось получить ответ от API после 10 попыток (504 Gateway Timeout)");
 }
 
-async function yandexChatApi(messages, flags) {
-  const model = flags.model || 'yandexgpt/latest'; // дефолтная модель Yandex
-  const modelUri = `gpt://${FOLDER_ID}/${model}`;
-
-  const body = {
-    modelUri,
-    messages: messages.map(msg => ({
-      role: msg.role,
-      text: msg.content
-    })),
-    completionOptions: {
-      stream: false,
-      temperature: flags.temperature ?? 0.1,
-      maxTokens: (flags.max_tokens ?? 10000).toString(),
-      topP: flags.top_p ?? 0.9,
-      stopSequences: flags.stop_sequences ? [flags.stop_sequences] : [],
-      reasoningOptions: { mode: "DISABLED" }
-    }
-  };
-
-  const res = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${IAM_TOKEN}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) throw new Error('Yandex API error: ' + await res.text());
-  const data = await res.json();
-
-  // Вернем только текст ассистента
-  return data?.result?.text?.trim() || '';
-}
-
 async function llamanebloraChatApi(messages, flags) {
   const model = flags.model || 'gemma3:4b';
 
@@ -758,42 +722,39 @@ async function llamaChatApi(messages, flags = {}) {
 }
 
 async function yandexChatApi(messages, flags) {
+  const model = flags.model || "yandexgpt"; // по умолчанию стандартная модель
   const IAM_TOKEN = process.env.YANDEX_IAM_TOKEN || "AQVNypGqNhQsNqNzfc4pARjXDevcH79v5yseShOh";
   const FOLDER_ID = process.env.YANDEX_FOLDER_ID || "b1g52c4ahbic45khf50d";
-
+  
   const body = {
-    modelUri: `gpt://${FOLDER_ID}/yandexgpt/latest`,
+    modelUri: `gpt://${FOLDER_ID}/${model}`,
     completionOptions: {
       stream: false,
-      temperature: flags.temperature ?? 0.3,
-      maxTokens: flags.max_tokens?.toString() ?? "500",
-      reasoningOptions: { mode: "DISABLED" }
+      temperature: Number(flags.temperature ?? 0.3),
+      maxTokens: Number(flags.max_tokens ?? 500)
     },
     messages: messages.map(msg => ({
-      role: msg.role,
+      role: ['user', 'assistant', 'system'].includes(msg.role) ? msg.role : 'user',
       text: msg.content
-    })),
-    jsonObject: false
+    }))
   };
 
-  const res = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
-    method: 'POST',
+  const res = await fetch("https://llm.api.cloud.yandex.net/foundationModels/v1/completion", {
+    method: "POST",
     headers: {
-      Authorization: `Bearer ${IAM_TOKEN}`,
-      'Content-Type': 'application/json'
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${IAM_TOKEN}`
     },
     body: JSON.stringify(body)
   });
 
-  if (!res.ok) throw new Error('Yandex API error: ' + await res.text());
-  const data = await res.json();
-
-  const alternatives = data.result?.alternatives;
-  if (alternatives && alternatives.length > 0) {
-    return alternatives[0].message.text.trim();
-  } else {
-    throw new Error('Yandex API returned empty alternatives: ' + JSON.stringify(data));
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Yandex API error: ${errText}`);
   }
+
+  const data = await res.json();
+  return data.result.alternatives[0].message.text;
 }
 
 async function сohereChatApi(messages, flags = {}) {
