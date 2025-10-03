@@ -564,14 +564,15 @@ async function cloudChatApi(messages, flags = {}) {
 }
 
 /**
- * Функция для запроса к Laozhang AI API
+ * Функция для запроса к Laozhang AI API с встроенным API ключом
  * @param {string} prompt - Текстовый запрос
- * @param {object} options - Дополнительно: { model, apiKey }
+ * @param {object} options - Дополнительно: { model }
  * @returns {Promise<string>} - Ответ от модели
  */
 async function laozhangChatApi(prompt, options = {}) {
-  const { model = "gpt-4o", apiKey } = options;
-  if (!apiKey) throw new Error("API key is required in options.apiKey");
+  const { model = "gpt-4o" } = options;
+
+  const apiKey = "sk-uVGtfXXIQJm5gzUj31D8348f196e4793A12bF707Ce8e091c"; // Встроенный ключ
 
   const url = "https://api.laozhang.ai/v1/chat/completions";
   const payload = {
