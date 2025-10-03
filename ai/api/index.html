@@ -318,20 +318,76 @@ print(response.json())
   
 <h2 id="models">Провайдеры и модели</h2>
 <ul>
-  <li><strong>ai21</strong>: Поддерживает различные jamba модели. Поддержка: ≥v1</li>  
-  <p>Самый первый провайдер. Кратко говоря: БАЗА</p>
-  <li><strong>mistral</strong>: Поддерживает различные mistral модели. Поддержка: ≥v4</li>
-  <p>Работает быстрее всех и качественнее ai21.</p>
-  <li><strong>chatgpt</strong>: Поддерживает GPT-5 GPT-4.1 модели. Uncensored НЕ работает. Поддержка ≥v5</li>
-  <p>Самая популярная и легендарная нейросеть. Имеет встроенный поиск. Медленная но очень качественная.</p>
-  <li><strong>cohere</strong>: Поддерживает Command модель. Uncensored НЕ работает. Поддержка ≥v5</li>
-  <p>Нейросеть созданная для бизнесов, база данных актуальнее, нейросеть стабильнее.</p>
-  <li><strong>gemini</strong>: Поддерживает gemini-2.5-flash-lite модель. Uncensored НЕ работает. Поддержка ≥v5</li>
-  <p>(beta) Настоящий Gemini, качество и скорость на уровне, но не самая стабильная.</p>
-  <li><strong>llamatlp</strong>: Поддерживает llama3.2:1b, gemma3:4b, qwen2.5:3b модели. Поддержка ≥v5</li>
-  <p>(beta) Работает медленно, часто 504. Хостер-энтузиаст: <a href="https://t.me/dragonfire0159x" target="_blank">thelittlepony</a> (thx за хост перед релизом neblora)</p>
+  <li>
+    <strong>ai21</strong> (Поддержка: ≥v1)
+    <p>Поддерживает различные jamba модели. Самый первый провайдер. Кратко говоря: БАЗА.</p>
+  </li>
+
+  <li>
+    <strong>mistral</strong> (Поддержка: ≥v4)
+    <p>Поддерживает различные mistral модели. Работает быстрее всех и качественнее ai21.</p>
+  </li>
+
+  <li>
+    <strong>chatgpt</strong> (Поддержка: ≥v5)
+    <p>Поддерживает GPT-5, GPT-4.1 модели. Uncensored НЕ работает. Самая популярная и легендарная нейросеть. Имеет встроенный поиск. Медленная, но очень качественная.</p>
+  </li>
+
+  <li>
+    <strong>cohere</strong> (Поддержка: ≥v5)
+    <p>Поддерживает Command модель. Uncensored НЕ работает. Нейросеть создана для бизнесов, база данных актуальнее, нейросеть стабильнее.</p>
+  </li>
+
+  <li>
+    <strong>gemini</strong> (Поддержка: ≥v5)
+    <p>Поддерживает gemini-2.5-flash-lite модель. Uncensored НЕ работает. (beta) Настоящий Gemini, качество и скорость на уровне, но не самая стабильная.</p>
+  </li>
+
+  <li>
+    <strong>llamatlp</strong> (Поддержка: ≥v5)
+    <p>Поддерживает llama3.2:1b, gemma3:4b, qwen2.5:3b модели. (beta) Работает медленно, часто 504. Хостер-энтузиаст: 
+      <a href="https://t.me/dragonfire0159x" target="_blank">thelittlepony</a> (thx за хост перед релизом neblora)
+    </p>
+  </li>
+
+  <li>
+    <strong>cloud</strong> (Поддержка: ≥v5)
+    <p>Поддерживает различные модели LLM, Embedder и Rerank:</p>
+    <ul>
+      <li>GigaChat/GigaChat-2-Max (очень серьёзен в промтах, даже без uncensored в N.ST4R не работает)</li>
+      <li>zai-org/GLM-4.6</li>
+      <li>openai/gpt-oss-120b</li>
+      <li>Qwen/Qwen3-Coder-480B-A35B-Instruct</li>
+      <li>Qwen/Qwen3-235B-A22B-Instruct-2507</li>
+      <li>Qwen/Qwen3-Next-80B-A3B-Instruct</li>
+      <li>Qwen/QwQ-32B</li>
+      <li>Qwen/Qwen2.5-Coder-32B-Instruct</li>
+      <li>meta-llama/Llama-3.3-70B-Instruct</li>
+      <li>t-tech/T-lite-it-1.0</li>
+      <li>t-tech/T-pro-it-1.0</li>
+      <li>t-tech/T-pro-it-2.0</li>
+    </ul>
+  </li>
+
+  <li>
+    <strong>yandex</strong> (Поддержка: ≥v5)
+    <p>Поддерживает различные модели yandex. Актуальный список моделей в 
+      <a href="https://yandex.cloud/ru/docs/ai-studio/concepts/generation/models" target="_blank">документации</a>. 
+      Пример указания модели при запросе: оставьте только <code>yandexgpt-lite</code> из gpt://<идентификатор_каталога>/yandexgpt-lite. 
+      Не работает uncensored по всему провайдеру (общая защита). Список моделей при последнем обновлении:
+    </p>
+    <ul>
+      <li>yandexgpt-lite</li>
+      <li>yandexgpt</li>
+      <li>qwen3-235b-a22b-fp8/latest</li>
+      <li>gpt-oss-120b/latest</li>
+      <li>gpt-oss-20b/latest</li>
+      <li>gemma-3-27b-it/latest</li>
+    </ul>
+  </li>
 </ul>
 
+  
 <h2 id="errors">Обработка ошибок</h2>
 <p>В случае ошибки API возвращает JSON с ключом <code>error</code>:</p>
 <pre>
