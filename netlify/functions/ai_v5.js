@@ -744,26 +744,43 @@ async function llamaChatApi(messages, flags = {}) {
   }
 }
 
-async function ai21ChatApi(messages, flags) {
-  const API_KEY = process.env.AI21_API_KEY || '6d2fa2e9-44e1-4673-aa4d-5adcfa8b253e';
+async function yandexChatApi(messages, flags) {
+  const IAM_TOKEN = process.env.YANDEX_IAM_TOKEN || "AQVNypGqNhQsNqNzfc4pARjXDevcH79v5yseShOh";
+  const FOLDER_ID = process.env.YANDEX_FOLDER_ID || "b1g52c4ahbic45khf50d";
+
   const body = {
-    model: flags.model,
-    messages,
-    maxTokens: flags.max_tokens,
-    temperature: flags.temperature,
-    topP: flags.top_p,
-    stopSequences: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+    modelUri: `gpt://${FOLDER_ID}/yandexgpt/latest`,
+    completionOptions: {
+      stream: false,
+      temperature: flags.temperature ?? 0.3,
+      maxTokens: flags.max_tokens?.toString() ?? "500",
+      reasoningOptions: { mode: "DISABLED" }
+    },
+    messages: messages.map(msg => ({
+      role: msg.role,
+      text: msg.content
+    })),
+    jsonObject: false
   };
 
-  const res = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+  const res = await fetch('https://llm.api.cloud.yandex.net/foundationModels/v1/completion', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${IAM_TOKEN}`,
+      'Content-Type': 'application/json'
+    },
     body: JSON.stringify(body)
   });
 
-  if (!res.ok) throw new Error('AI21 API error: ' + await res.text());
+  if (!res.ok) throw new Error('Yandex API error: ' + await res.text());
   const data = await res.json();
-  return data.choices[0].message.content.trim();
+
+  const alternatives = data.result?.alternatives;
+  if (alternatives && alternatives.length > 0) {
+    return alternatives[0].message.text.trim();
+  } else {
+    throw new Error('Yandex API returned empty alternatives: ' + JSON.stringify(data));
+  }
 }
 
 async function сohereChatApi(messages, flags = {}) {
@@ -779,9 +796,7 @@ async function сohereChatApi(messages, flags = {}) {
 
   if (flags.conversation_id) payload.conversation_id = flags.conversation_id;
 
-  const API_URL = "https://chatannotator.com/api/v1/chat-stream";
-
-  const response = await fetch(API_URL, {
+  const response = await fetch("https://chatannotator.com/api/v1/chat-stream", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
