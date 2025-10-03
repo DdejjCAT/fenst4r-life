@@ -563,119 +563,49 @@ async function cloudChatApi(messages, flags = {}) {
   return data?.choices?.[0]?.message?.content?.trim() || '';
 }
 
-async function grokChatApi(messages, flags = {}) {
-  const API_KEY = process.env.GROK_API_KEY || 
-    'xai-YzdrMdgLbPBRP58RpebHPT0Tpy7vzzyOghxpW8qfN8XFouiwz7hJreYBVyHydyRMYbOjwIh7E4iRjyIR';
-  
-  const model = flags.model || 'grok-4'; // дефолтная модель
-
-  const body = {
-    model,
-    messages,
-    stream: false,
-    max_tokens: flags.max_tokens ?? 10000,
-    temperature: flags.temperature ?? 0.7,
-    top_p: flags.top_p ?? 0.9,
-    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+/**
+ * Функция для запроса к Grok API
+ * @param {string} prompt - Текстовый запрос
+ * @param {object} options - Дополнительно: { provider, model }
+ * @returns {Promise<string>} - Ответ от Grok
+ */
+async function grokChatApi(prompt, options = {}) {
+  const url = "https://grok.com/rest/app-chat/conversations/new";
+  const payload = {
+    content: prompt,
+    ...options
   };
 
-  const res = await fetch('https://api.x.ai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 
-      'Content-Type': 'application/json', 
-      'Authorization': `Bearer ${API_KEY}` 
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) throw new Error('Grok API error: ' + await res.text());
-  const data = await res.json();
-
-  // Извлекаем текст модели из data.choices[0].message.content
-  return data?.choices?.[0]?.message?.content?.trim() || '';
-}
-
-async function chatgptChatApi(messages, flags = {}) {
-  const API_URL = 'http://neblora.fenst4r.life:5400/gpt';
-
-  // Поддерживаем только GPT-4 и GPT-5
-  const model = flags.model === 'GPT-5' ? 'GPT-5' : 'GPT-4';
-
-  // ==== 1) Берём последнее сообщение пользователя ====
-  let userMessage = null;
-  if (typeof messages === 'string') {
-    userMessage = messages;
-  } else if (Array.isArray(messages)) {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (m && m.role === 'user' && (m.content || m.text)) {
-        userMessage = m.content ?? m.text;
-        break;
-      }
-    }
-  } else if (messages && (messages.message || messages.text)) {
-    userMessage = messages.message ?? messages.text;
-  }
-  if (!userMessage) userMessage = flags.default_text ?? 'Привет';
-
-  const body = { text: String(userMessage), model };
-
-  // ==== 2) AbortController для таймаута ====
-  let controller = null;
-  let timeoutId = null;
   try {
-    if (typeof AbortController !== 'undefined') {
-      controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 60000);
-    }
-  } catch {}
-
-  // ==== 3) fetch ====
-  let res;
-  try {
-    res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      ...(controller ? { signal: controller.signal } : {})
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0"
+      },
+      body: JSON.stringify(payload)
     });
-  } catch (err) {
-    const msg = err.name === 'AbortError' ? 'timeout' : err.message;
-    throw new Error('ChatGPT Nano API network error: ' + msg);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
 
-  // ==== 4) Парсим тело безопасно ====
-  const ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
-  const isJson = ct.toLowerCase().includes('application/json');
-
-  let data;
-  try {
-    data = isJson ? await res.json() : await res.text();
-  } catch (err) {
-    throw new Error('ChatGPT Nano API parse error: ' + err.message);
-  }
-
-  // ==== 5) Проверяем ошибки HTTP ====
-  if (!res.ok) {
-    let errBody;
-    try {
-      errBody = isJson ? JSON.stringify(data) : String(data);
-    } catch (e) {
-      errBody = `<could not read response body: ${e.message}>`;
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`HTTP Error ${response.status}: ${errText}`);
     }
-    throw new Error(`ChatGPT Nano API error: ${res.status} ${res.statusText} — ${errBody}`);
-  }
 
-  // ==== 6) Возвращаем ответ ====
-  if (isJson && typeof data === 'object') {
-    return data.response ?? data.answer ?? data.text ?? data.message ?? JSON.stringify(data);
-  } else {
-    return String(data);
+    const data = await response.json();
+
+    // Если API вернул массив событий или поток
+    if (data?.choices && data.choices[0]?.message?.content) {
+      return data.choices[0].message.content;
+    }
+
+    // fallback
+    return data?.content || JSON.stringify(data);
+  } catch (err) {
+    console.error("Grok API Error:", err.message);
+    throw err;
   }
 }
-
 
 async function llamaChatApi(messages, flags = {}) {
   const API_URL = 'http://neblora.fenst4r.life:5500/llama';
