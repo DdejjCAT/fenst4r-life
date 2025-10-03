@@ -450,7 +450,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'chatgpt') return chatgptChatApi(messages, flags);
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
-    if (flags.provider === 'laozhang') return laozhangChatApi(messages, flags);
+    if (flags.provider === 'cometa') return cometaChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
@@ -563,54 +563,37 @@ async function cloudChatApi(messages, flags = {}) {
   return data?.choices?.[0]?.message?.content?.trim() || '';
 }
 
-/**
- * Функция для запроса к Laozhang AI API с встроенным API ключом
- * @param {string} prompt - Текстовый запрос
- * @param {object} options - Дополнительно: { model }
- * @returns {Promise<string>} - Ответ от модели
- */
-async function laozhangChatApi(prompt, options = {}) {
-  const { model = "gpt-4o" } = options;
+async function cometaChatApi(messages, flags = {}) {
+  const API_KEY = process.env.COMETA_API_KEY || 'sk-iSHGTNc3JCNH2bSzOYglssBp5WaTTHnKI8fWCEKwGxJKBGL8';
+  const model = flags.model || 'grok-4'; // дефолтная модель
 
-  const apiKey = "sk-uVGtfXXIQJm5gzUj31D8348f196e4793A12bF707Ce8e091c"; // Встроенный ключ
-
-  const url = "https://api.laozhang.ai/v1/chat/completions";
-  const payload = {
+  const body = {
     model,
-    messages: [
-      { role: "user", content: prompt }
-    ]
+    messages,
+    max_tokens: flags.max_tokens ?? 1000,
+    temperature: flags.temperature ?? 0.7,
+    top_p: flags.top_p ?? 0.9,
+    stop_sequences: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
   };
 
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-        "Accept": "application/json",
-        "User-Agent": "Mozilla/5.0"
-      },
-      body: JSON.stringify(payload)
-    });
+  const res = await fetch('https://api.cometa.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${API_KEY}`
+    },
+    body: JSON.stringify(body)
+  });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`HTTP Error ${response.status}: ${errText}`);
-    }
-
-    const data = await response.json();
-
-    if (data?.choices?.[0]?.message?.content) {
-      return data.choices[0].message.content;
-    }
-
-    // fallback на весь объект
-    return JSON.stringify(data);
-  } catch (err) {
-    console.error("Laozhang API Error:", err.message);
-    throw err;
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Cometa API error: ${text}`);
   }
+
+  const data = await res.json();
+
+  // Вернём текст ответа модели
+  return data?.choices?.[0]?.message?.content?.trim() || '';
 }
 
 async function llamaChatApi(messages, flags = {}) {
