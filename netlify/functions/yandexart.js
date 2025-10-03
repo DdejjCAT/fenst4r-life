@@ -2,45 +2,62 @@ const fetch = require("node-fetch");
 
 const IAM_TOKEN = process.env.YANDEX_IAM_TOKEN || "AQVNypGqNhQsNqNzfc4pARjXDevcH79v5yseShOh";
 const FOLDER_ID = process.env.YANDEX_FOLDER_ID || "b1g52c4ahbic45khf50d";
+const MODEL_URI = `art://${FOLDER_ID}/yandex-art/latest`;
 
-async function generateYandexArt(prompt, output = "base64") {
-  if (!prompt?.trim()) throw new Error("Prompt is empty");
-
-  const body = {
-    modelUri: `art://${FOLDER_ID}/yandex-art/latest`,
-    prompt,
-    output
-  };
-
-  const res = await fetch("https://api.ai.yandex.net/v1/models/completions", {
+// Асинхронная функция генерации изображения
+async function generateImage(prompt) {
+  // Отправляем POST-запрос на создание операции
+  const opRes = await fetch("https://llm.api.cloud.yandex.net/foundationModels/v1/imageGenerationAsync", {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${IAM_TOKEN}`,
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify({
+      modelUri: MODEL_URI,
+      generationOptions: {
+        seed: "1863",
+        aspectRatio: { widthRatio: "2", heightRatio: "1" }
+      },
+      messages: [{ text: prompt }]
+    })
   });
 
-  const data = await res.json();
+  const opData = await opRes.json();
+  const operationId = opData.id;
 
-  if (data.error) throw new Error(JSON.stringify(data));
-  return data?.result?.[0]?.content?.[0]?.text || null;
+  if (!operationId) throw new Error("Не удалось создать операцию");
+
+  // Проверяем результат операции (поллинг)
+  let done = false;
+  let result = null;
+
+  while (!done) {
+    await new Promise(r => setTimeout(r, 2000)); // ждем 2 сек
+    const checkRes = await fetch(`https://llm.api.cloud.yandex.net:443/operations/${operationId}`, {
+      headers: { "Authorization": `Bearer ${IAM_TOKEN}` }
+    });
+    const checkData = await checkRes.json();
+    done = checkData.done;
+    if (done) result = checkData.response?.image;
+  }
+
+  return result; // Base64 изображения
 }
 
-exports.handler = async function(event) {
+exports.handler = async (event) => {
   try {
     const { prompt } = JSON.parse(event.body || "{}");
+    if (!prompt) return { statusCode: 400, body: "Missing 'prompt'" };
 
-    const imageBase64 = await generateYandexArt(prompt, "base64");
+    const imageBase64 = await generateImage(prompt);
 
     return {
       statusCode: 200,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image: imageBase64 })
     };
   } catch (err) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: err.message })
-    };
+    return { statusCode: 500, body: err.message };
   }
 };
