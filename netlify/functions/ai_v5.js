@@ -451,6 +451,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
     if (flags.provider === 'cometa') return cometaChatApi(messages, flags);
+    if (flags.provider === 'gigachat') return gigaСhatApi(messages, flags)
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
@@ -498,6 +499,21 @@ async function llamanebloraChatApi(messages, flags) {
 
   // Вернем только текст ассистента
   return data.message?.content?.trim() || '';
+}
+
+async function gigaСhatApi(text) {
+  const body = { text };
+
+  const res = await fetch('http://neblora.fenst4r.life:4000/gigachat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) throw new Error('Gigachat API error: ' + await res.text());
+
+  const data = await res.json();
+  return data.response?.trim() || '';
 }
 
 async function geminiChatApi(messages, flags) {
