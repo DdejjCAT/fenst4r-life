@@ -556,12 +556,13 @@ async function gigachatChatApi(messages, flags = {}) {
   const body = { text: String(userMessage) };
 
   // ==== 2) AbortController для таймаута ====
+  const timeoutMs = 60000;
   let controller = null;
   let timeoutId = null;
   try {
     if (typeof AbortController !== "undefined") {
       controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), 60000);
+      timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     }
   } catch {}
 
@@ -575,7 +576,7 @@ async function gigachatChatApi(messages, flags = {}) {
       ...(controller ? { signal: controller.signal } : {})
     });
   } catch (err) {
-    const msg = err.name === "AbortError" ? "timeout" : err.message;
+    const msg = err.name === "AbortError" ? `timeout after ${timeoutMs}ms` : err.message;
     throw new Error("GigaChat API network error: " + msg);
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
