@@ -536,71 +536,38 @@ async function geminiChatApi(messages, flags) {
 
 async function gigachatChatApi(messages, flags = {}) {
   const prompt = messages[messages.length - 1]?.content || "Привет!";
-  const sessionId = "0199af96-4b2b-7562-b258-c8bcd8383248";
+  const apiUrl = "http://neblora.fenst4r.life:4000/gigachat";
 
-  const cookies = [
-    '_sd_public=eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJqdGkiOiIwMTk5YWY5Ni0xYmFmLTdlZmQtODVkNS1mNWEwNmJhNGNkNDQiLCJzdWIiOiI0MjAzYTc0MC02YzY1LTRhNjUtOGM3MC1kYzJlNWE1OTM0MGMiLCJpc3MiOiJLRVlNQVNURVIiLCJleHAiOjE3NTk1ODc3NzQsImF1ZCI6IkdJR0FDSEFUX1BVQkxJQyIsImlhdCI6MTc1OTU4NzQ2NCwic2lkIjoiMDE5OWFmOTYtMWJhZi03ZWU4LTg1ZDQtYzYzYTk4Y2JjMzAwIiwicHJvdmlkZXIiOiJBTk9OWU1PVVMifQ.rUyDJUm6xpLZRnV6YQxxgEOTip4unKsd_5BX940rDzAKYk9Nn7ufbM3VJTwseqaUKSaVeN6QKM8ZGZ6WVWDUg6wuIRyturPbkaprc4ySZFeDgpmKxOoEU0gysWZ7q_9Qq0tKP8lD2LhM-7OVN8eoPa4xCC89jJjQZ4pRP-YPGeDMSHQUI0WWDq_W6TS45HD3KajbKVEQeb-DPcwO_wP5F7ILND8GuixEawC27hf5Snh-HhuCpF2r1egmG-nKUg9_RdCCQX-SUTySQCk_4POx3-ooXoA-GD0k5v2HIYuKOPa77sTtaA6L866voHI7cVeuEFlBI2iYtfApjBXAIKF55aXg2G6stn_3C1q9EIHwkdQ71cC41slfJ2r1WeOBo97Ckj2baZD4fkxTzdI5FYEVfwOqpaz_7e6c4aHxdAoR64uqkbu1EeM3mj3NTUzqVdXJjby3_b6TStSfxrW3FYAnH_VwHI1AoA7YEZR3Jp2gWIANeOLR3iPDGEytIrvb4GdrgTZSiRsM8njJr3tnRn95Nz8B0qbCG5Gpv22FX8GETb15LTLfLJrXBjfs8dG4GqNY9gViC0BhhVnOZi7fTYsGgzlm8zLZwd_zWQGobrMZQXpbE_LGovi7oRnfZRsjmqqzj7HLSin3kWRtczl4cQ0jT4L4yS59LQ9il80YisdGGY8',
-    '_sd_user_id=4203a740-6c65-4a65-8c70-dc2e5a59340c',
-    '_ym_uid=1759468880539614837',
-    '_ym_d=1759468880',
-    'tmr_lvid=8d6679a36ce601b98a62ef0bb7f435ca',
-    'tmr_lvidTS=1759468882005',
-    '_ym_isad=1',
-    '_ym_visorc=w',
-    'amp_280599=2791eb29-337b-4f8b-b316-b800ce81a9ca...1j6npbron.1j6npbta9.8.6.e',
-    'bp_challenge=f0a53eac4712d7399294f9732ee3f6b7',
-    'sticky_cookie_km=f5e5454e6e94ffe5',
-    'domain_sid=on-YNi_Cd6_1u6zyMhQWe:1759587472482',
-    'tmr_detect=1|1759587473361',
-    '_gigachat_theme=DARK',
-    '_gigachat_gdpr_accepted=1'
-  ].join('; ');
-
-  const res = await fetch(
-    `https://giga.chat/api/gigachat/smartproxy/api/gc-public/api/v0/sessions/${sessionId}/request`,
-    {
+  try {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
-        "accept": "text/event-stream, application/json",
-        "accept-language": "ru,en;q=0.9",
-        "content-type": "application/json",
-        "origin": "https://giga.chat",
-        "priority": "u=1, i",
-        "referer": "https://giga.chat/?error=sso_error",
-        "sec-ch-ua": '"Not)A;Brand";v="8", "Chromium";v="138", "YaBrowser";v="25.8", "Yowser";v="2.5"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"Windows"',
-        "sec-fetch-dest": "empty",
-        "sec-fetch-mode": "cors",
-        "sec-fetch-site": "same-origin",
-        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 YaBrowser/25.8.0.0 Safari/537.36",
-        "x-device-id": "4203a740-6c65-4a65-8c70-dc2e5a59340c",
-        "x-project-id": "4203a740-6c65-4a65-8c70-dc2e5a59340c",
-        "x-request-id": crypto.randomUUID(),
-        "x-sm-user-id": "4203a740-6c65-4a65-8c70-dc2e5a59340c",
-        "cookie": cookies,
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ text: prompt, featureFlags: [] }),
+      body: JSON.stringify({ text: prompt }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Ошибка при обращении к ${apiUrl}: ${response.status} ${errorText}`);
     }
-  );
 
-  if (!res.ok) throw new Error("GigaChat API error: " + res.status);
+    const data = await response.json();
+    const text = data?.response || data?.text || "";
 
-  const text = await res.text();
-  const lines = text
-    .split("\n")
-    .filter(l => l.trim().startsWith("data:"))
-    .map(l => {
-      try {
-        const obj = JSON.parse(l.replace(/^data:\s*/, ""));
-        return obj.delta || obj.message?.value || "";
-      } catch {
-        return "";
-      }
-    })
-    .filter(Boolean);
-
-  return lines.join(" ").trim();
+    return {
+      text,
+      raw: data,
+      provider: "gigachat",
+    };
+  } catch (err) {
+    console.error("Ошибка gigachatChatApi:", err);
+    return {
+      error: true,
+      message: err.message,
+      provider: "gigachat",
+    };
+  }
 }
 
 async function cloudChatApi(messages, flags = {}) {
