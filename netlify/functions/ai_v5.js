@@ -451,7 +451,6 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'cloud') return cloudChatApi(messages, flags);
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
     if (flags.provider === 'cometa') return cometaChatApi(messages, flags);
-    if (flags.provider === 'gigachat') return gigachatChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
@@ -532,84 +531,6 @@ async function geminiChatApi(messages, flags) {
 
   // Gemini кладёт текст в candidates[0].content.parts[0].text
   return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-}
-
-async function gigachatChatApi(messages, flags = {}) {
-  const API_URL = "http://neblora.fenst4r.life:4000/gigachat";
-
-  // ==== 1) Последнее сообщение пользователя ====
-  let userMessage = null;
-  if (typeof messages === "string") userMessage = messages;
-  else if (Array.isArray(messages)) {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (m && (m.content || m.text)) {
-        userMessage = m.content ?? m.text;
-        break;
-      }
-    }
-  } else if (messages && (messages.message || messages.text)) {
-    userMessage = messages.message ?? messages.text;
-  }
-  if (!userMessage) userMessage = flags.default_text ?? "Привет";
-
-  const body = { text: String(userMessage) };
-
-  // ==== 2) AbortController для таймаута ====
-  const timeoutMs = 60000;
-  let controller = null;
-  let timeoutId = null;
-  try {
-    if (typeof AbortController !== "undefined") {
-      controller = new AbortController();
-      timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-    }
-  } catch {}
-
-  // ==== 3) fetch ====
-  let res;
-  try {
-    res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      ...(controller ? { signal: controller.signal } : {})
-    });
-  } catch (err) {
-    const msg = err.name === "AbortError" ? `timeout after ${timeoutMs}ms` : err.message;
-    throw new Error("GigaChat API network error: " + msg);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-
-  // ==== 4) Парсим тело безопасно ====
-  const ct = (res.headers && res.headers.get && res.headers.get("content-type")) || "";
-  const isJson = ct.toLowerCase().includes("application/json");
-
-  let data;
-  try {
-    data = isJson ? await res.json() : await res.text();
-  } catch (err) {
-    throw new Error("GigaChat API parse error: " + err.message);
-  }
-
-  // ==== 5) Проверяем ошибки HTTP ====
-  if (!res.ok) {
-    let errBody;
-    try {
-      errBody = isJson ? JSON.stringify(data) : String(data);
-    } catch (e) {
-      errBody = `<could not read response body: ${e.message}>`;
-    }
-    throw new Error(`GigaChat API error: ${res.status} ${res.statusText} — ${errBody}`);
-  }
-
-  // ==== 6) Возвращаем ЧИСТЫЙ текст ====
-  if (isJson && typeof data === "object") {
-    return data.response ?? data.text ?? JSON.stringify(data);
-  } else {
-    return String(data);
-  }
 }
 
 async function cloudChatApi(messages, flags = {}) {
