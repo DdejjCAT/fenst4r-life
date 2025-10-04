@@ -553,7 +553,9 @@ async function gigachatChatApi(messages, flags = {}) {
     }
 
     const data = await response.json();
-    const text = data?.response || data?.text || "";
+
+    // Берём именно текст из поля "response"
+    const text = typeof data.response === "string" ? data.response : "";
 
     return { text, raw: data, provider: "gigachat" };
   } catch (err) {
