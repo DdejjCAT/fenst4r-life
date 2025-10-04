@@ -535,15 +535,15 @@ async function geminiChatApi(messages, flags) {
 }
 
 async function gigachatChatApi(messages, flags = {}) {
-  const prompt = messages[messages.length - 1]?.content || "Привет!";
   const apiUrl = "http://neblora.fenst4r.life:4000/gigachat";
+
+  // Собираем текст из всех сообщений
+  const prompt = messages.map(m => m.content).join("\n");
 
   try {
     const response = await fetch(apiUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: prompt }),
     });
 
@@ -555,18 +555,10 @@ async function gigachatChatApi(messages, flags = {}) {
     const data = await response.json();
     const text = data?.response || data?.text || "";
 
-    return {
-      text,
-      raw: data,
-      provider: "gigachat",
-    };
+    return { text, raw: data, provider: "gigachat" };
   } catch (err) {
     console.error("Ошибка gigachatChatApi:", err);
-    return {
-      error: true,
-      message: err.message,
-      provider: "gigachat",
-    };
+    return { error: true, message: err.message, provider: "gigachat" };
   }
 }
 
