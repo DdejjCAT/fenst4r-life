@@ -1,88 +1,156 @@
 const fetch = require('node-fetch');
 const { v4: uuidv4 } = require('uuid');
 
+// Кэш для частых запросов (опционально)
+const modelProviderCache = new Map();
+
 /**
- * Преобразуем OpenAI-style messages -> текст для fenst4r API
+ * Улучшенное преобразование сообщений с поддержкой массивов
  */
 function messagesToText(messages = []) {
   if (!Array.isArray(messages) || messages.length === 0) return 'Привет';
+  
   return messages.map(m => {
     const role = (m.role || 'user').toLowerCase();
-    const name = role === 'user' ? 'Пользователь' : role === 'assistant' ? 'ИИ' : 'Система';
-    const content = typeof m.content === 'string' ? m.content : '';
+    let name;
+    switch(role) {
+      case 'user': name = 'Пользователь'; break;
+      case 'assistant': name = 'ИИ'; break;
+      case 'system': name = 'Система'; break;
+      default: name = role;
+    }
+    
+    // Поддержка массивов content (OpenAI format)
+    let content = '';
+    if (typeof m.content === 'string') {
+      content = m.content;
+    } else if (Array.isArray(m.content)) {
+      content = m.content.map(item => 
+        item.type === 'text' ? item.text : ''
+      ).join('');
+    }
+    
     return `${name}: ${content}`;
   }).join('\n') + '\nИИ:';
 }
 
 /**
- * Авто-подбор провайдера по модели
+ * Оптимизированный подбор провайдера с кэшированием
  */
 function providerByModel(model) {
   if (!model) return 'mistral';
-  model = model.toLowerCase();
+  
+  // Проверка кэша
+  const cached = modelProviderCache.get(model);
+  if (cached) return cached;
+  
+  const modelLower = model.toLowerCase();
+  let provider = 'mistral'; // дефолтный
 
   // ai21
-  if (model.startsWith('jamba') || model.startsWith('ai21')) return 'ai21';
-
+  if (modelLower.startsWith('jamba') || modelLower.includes('ai21')) provider = 'ai21';
+  
   // mistral
-  if (model.includes('mistral')) return 'mistral';
-
+  else if (modelLower.includes('mistral')) provider = 'mistral';
+  
   // chatgpt
-  if (model.includes('gpt-4') || model.includes('gpt-5') || model.includes('chatgpt')) return 'chatgpt';
-
+  else if (modelLower.includes('gpt-4') || modelLower.includes('gpt-5') || modelLower.includes('chatgpt')) provider = 'chatgpt';
+  
   // cohere
-  if (model.includes('command')) return 'cohere';
-
+  else if (modelLower.includes('command')) provider = 'cohere';
+  
   // gemini
-  if (model.includes('gemini')) return 'gemini';
-
+  else if (modelLower.includes('gemini')) provider = 'gemini';
+  
   // llamatlp
-  if (model.includes('llama') || model.includes('gemma') || model.includes('qwen2.5')) return 'llamatlp';
-
+  else if (modelLower.includes('llama') || modelLower.includes('gemma') || modelLower.includes('qwen2.5')) provider = 'llamatlp';
+  
   // cloud
-  if (
-    model.includes('gigachat') ||
-    model.includes('glm') ||
-    model.includes('qwen') ||
-    model.includes('t-tech') ||
-    model.includes('meta-llama') ||
-    model.includes('openai/gpt-oss')
-  ) return 'cloud';
-
+  else if (
+    modelLower.includes('gigachat') ||
+    modelLower.includes('glm') ||
+    modelLower.includes('qwen') ||
+    modelLower.includes('t-tech') ||
+    modelLower.includes('meta-llama') ||
+    modelLower.includes('openai/gpt-oss')
+  ) provider = 'cloud';
+  
   // yandex
-  if (
-    model.includes('yandex') ||
-    model.includes('qwen3-235b-a22b-fp8') ||
-    model.includes('gpt-oss-120b') ||
-    model.includes('gpt-oss-20b') ||
-    model.includes('gemma-3-27b-it')
-  ) return 'yandex';
+  else if (
+    modelLower.includes('yandex') ||
+    modelLower.includes('qwen3-235b-a22b-fp8') ||
+    modelLower.includes('gpt-oss-120b') ||
+    modelLower.includes('gpt-oss-20b') ||
+    modelLower.includes('gemma-3-27b-it')
+  ) provider = 'yandex';
 
-  // дефолт
-  return 'mistral';
+  // Сохраняем в кэш
+  modelProviderCache.set(model, provider);
+  return provider;
 }
 
+/**
+ * Генерация ID в формате OpenAI
+ */
 function makeOpenAIId() {
   return `chatcmpl-${uuidv4()}`;
 }
 
-exports.handler = async function(event) {
+/**
+ * Подсчет токенов (упрощенный)
+ */
+function estimateTokens(text) {
+  return Math.ceil(text.length / 4);
+}
+
+exports.handler = async function(event, context) {
+  // CORS headers
+  const headers = {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
+  };
+
+  // Handle preflight
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 200, headers, body: '' };
+  }
+
   if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Only POST allowed' }) };
+    return { 
+      statusCode: 405, 
+      headers,
+      body: JSON.stringify({ error: 'Only POST allowed' }) 
+    };
   }
 
   let body;
   try {
     body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Invalid JSON' }) };
+  } catch (e) {
+    return { 
+      statusCode: 400, 
+      headers,
+      body: JSON.stringify({ error: 'Invalid JSON: ' + e.message }) 
+    };
   }
 
-  const { model, messages, temperature, max_tokens, top_p, stop } = body;
-  const fenstMessage = messagesToText(messages);
+  const { model, messages, temperature, max_tokens, top_p, stop, stream } = body;
+  
+  // Валидация обязательных полей
+  if (!messages || !Array.isArray(messages)) {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({ error: 'Messages array is required' })
+    };
+  }
 
+  const fenstMessage = messagesToText(messages);
   const autoProvider = providerByModel(model);
 
+  // Подготовка флагов для fenst4r
   const flags = {
     provider: autoProvider,
     model: model || 'mistral-medium',
@@ -109,16 +177,28 @@ exports.handler = async function(event) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       },
       body: JSON.stringify(fenstBody)
     });
 
+    if (!response.ok) {
+      throw new Error(`Fenst4r API error: ${response.status} ${response.statusText}`);
+    }
+
     const text = await response.text();
     let parsed;
-    try { parsed = JSON.parse(text); } catch { parsed = { response: text }; }
+    try { 
+      parsed = JSON.parse(text); 
+    } catch (e) { 
+      parsed = { response: text }; 
+    }
 
-    const assistantText = (parsed && parsed.response) ? String(parsed.response) : '';
+    const assistantText = parsed?.response ? String(parsed.response) : '';
+
+    // Подсчет примерного количества токенов
+    const promptTokens = estimateTokens(fenstMessage);
+    const completionTokens = estimateTokens(assistantText);
 
     const now = Math.floor(Date.now() / 1000);
     const openaiResp = {
@@ -126,15 +206,37 @@ exports.handler = async function(event) {
       object: 'chat.completion',
       created: now,
       model: model || 'gpt-3.5-fenst4r-emulator',
-      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+      usage: {
+        prompt_tokens: promptTokens,
+        completion_tokens: completionTokens,
+        total_tokens: promptTokens + completionTokens
+      },
       choices: [
-        { message: { role: 'assistant', content: assistantText }, finish_reason: 'stop', index: 0 }
+        {
+          message: { role: 'assistant', content: assistantText },
+          finish_reason: 'stop',
+          index: 0
+        }
       ]
     };
 
-    return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(openaiResp) };
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify(openaiResp)
+    };
 
   } catch (err) {
-    return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: { message: 'Internal proxy error: ' + err.message, type: 'server_error' } }) };
+    console.error('Proxy error:', err);
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({
+        error: {
+          message: 'Internal proxy error: ' + err.message,
+          type: 'server_error'
+        }
+      })
+    };
   }
 };
