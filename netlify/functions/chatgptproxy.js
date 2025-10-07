@@ -90,7 +90,7 @@ exports.handler = async function(event) {
     raw: false,
     string: true,
     clean: false,
-    uncensored: true,
+    uncensored: false,
     max_tokens: max_tokens || 500,
     temperature: temperature || 0.7,
     top_p: top_p || 0.9,
