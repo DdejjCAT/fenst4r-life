@@ -387,6 +387,73 @@ print(response.json())
   </li>
 </ul>
 
+<h2 id="chatgpt_proxy">ChatGPT Proxy (beta)</h2>
+<p>Для наиболее распространённого и лёгкого использования NEIROST4R API был создан Proxy с обращением в виде ChatGPT. Это позволяет подключать NEIROST4R даже к клиентам, которые заточены под OpenAI API (например, GPT-UI, OpenCat, LM Studio, Ayugram / Exteragram и т.п.).</p>
+
+<p><strong>Эндпоинт:</strong></p>
+<pre>POST https://fenst4r.life/api/chatgpt</pre>
+
+<p><strong>Заголовки:</strong></p>
+<pre>
+Content-Type: application/json
+</pre>
+
+<p><strong>Пример запроса:</strong></p>
+<pre>{
+  "model": "yandexgpt",
+  "messages": [
+    { "role": "user", "content": "Привет, кто ты?" }
+  ],
+  "temperature": 0.7,
+  "max_tokens": 500,
+  "top_p": 0.9,
+  "stop": ["Пользователь:"]
+}
+</pre>
+
+<p><strong>Пример успешного ответа:</strong></p>
+<pre>{
+  "id": "chatcmpl-abc123",
+  "object": "chat.completion",
+  "created": 1699999999,
+  "model": "yandexgpt",
+  "usage": {
+    "prompt_tokens": 21,
+    "completion_tokens": 32,
+    "total_tokens": 53
+  },
+  "choices": [
+    {
+      "message": {
+        "role": "assistant",
+        "content": "Привет! Я — NEIROST4R, ваш AI-помощник."
+      },
+      "finish_reason": "stop",
+      "index": 0
+    }
+  ]
+}
+</pre>
+
+<h3>Ошибки</h3>
+<p>Все ошибки возвращаются в формате JSON:</p>
+<pre>{
+  "error": "Описание ошибки"
+}
+</pre>
+
+<ul>
+  <li><strong>Only POST allowed</strong> — использован неверный метод (например, GET)</li>
+  <li><strong>Invalid JSON: ...</strong> — ошибка парсинга тела запроса</li>
+  <li><strong>Messages array is required</strong> — не передан массив <code>messages</code></li>
+  <li><strong>Internal proxy error</strong> — внутренняя ошибка прокси или целевого провайдера</li>
+</ul>
+
+<p><strong>Пример ошибки:</strong></p>
+<pre>{
+  "error": "Messages array is required"
+}
+</pre>
   
 <h2 id="errors">Обработка ошибок</h2>
 <p>В случае ошибки API возвращает JSON с ключом <code>error</code>:</p>
