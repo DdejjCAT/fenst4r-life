@@ -435,26 +435,6 @@ Content-Type: application/json
   ]
 }
 </pre>
-
-<h3>Ошибки</h3>
-<p>Все ошибки возвращаются в формате JSON:</p>
-<pre>{
-  "error": "Описание ошибки"
-}
-</pre>
-
-<ul>
-  <li><strong>Only POST allowed</strong> — использован неверный метод (например, GET)</li>
-  <li><strong>Invalid JSON: ...</strong> — ошибка парсинга тела запроса</li>
-  <li><strong>Messages array is required</strong> — не передан массив <code>messages</code></li>
-  <li><strong>Internal proxy error</strong> — внутренняя ошибка прокси или целевого провайдера</li>
-</ul>
-
-<p><strong>Пример ошибки:</strong></p>
-<pre>{
-  "error": "Messages array is required"
-}
-</pre>
   
 <h2 id="errors">Обработка ошибок</h2>
 <p>В случае ошибки API возвращает JSON с ключом <code>error</code>:</p>
