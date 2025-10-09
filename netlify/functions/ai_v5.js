@@ -452,7 +452,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'yandex') return yandexChatApi(messages, flags);
     if (flags.provider === 'cometa') return cometaChatApi(messages, flags);
     if (flags.provider === 'gigachat') return gigaСhatApi(messages, flags);
-    if (flags.provider === 'apriel') return aprielChatApi(messages, flags)
+    if (flags.provider === 'apriel') return aprielChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
