@@ -782,82 +782,87 @@ async function сohereChatApi(messages, flags = {}) {
   return finalText;
 }
 
-async function aprielChatApi(messages, flags) {
-  const sessionHash = `s_${Math.abs([...messages.join(" ")].reduce((a, c) => ((a << 5) - a) + c.charCodeAt(0), 0))}`;
+async function aprielChatApi(messages) {
+    const urlJoin = "https://servicenow-ai-apriel-chat.hf.space/gradio_api/queue/join?";
+    const urlRun = "https://servicenow-ai-apriel-chat.hf.space/gradio_api/run/predict";
 
-  await fetch("https://servicenow-ai-apriel-chat.hf.space/gradio_api/queue/join?", {
-    method: "POST",
-    headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-      "Accept": "*/*",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      data: [[], { text: messages.join(" "), files: [] }, null],
-      event_data: null,
-      fn_index: 1,
-      trigger_id: 19,
-      session_hash: sessionHash
-    })
-  });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 секунд таймаут
 
-  await fetch("https://servicenow-ai-apriel-chat.hf.space/gradio_api/run/predict", {
-    method: "POST",
-    headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-      "Accept": "*/*",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      data: [],
-      event_data: null,
-      fn_index: 3,
-      trigger_id: 15,
-      session_hash: sessionHash
-    })
-  });
-
-  const resp = await fetch(`https://servicenow-ai-apriel-chat.hf.space/gradio_api/queue/data?session_hash=${sessionHash}`, {
-    method: "GET",
-    headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-      "Accept": "text/event-stream",
-      "Content-Type": "application/json"
-    }
-  });
-
-  const reader = resp.body.getReader();
-  let finalJson = null;
-  let decoder = new TextDecoder();
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    const lines = decoder.decode(value).split("\n");
-    for (const line of lines) {
-      if (!line.startsWith("data:")) continue;
-      const dataLine = line.slice(5).trim();
-      if (!dataLine || dataLine === "[DONE]") continue;
-      let obj;
-      try { obj = JSON.parse(dataLine); } catch { continue; }
-      if (obj.msg === "process_completed") finalJson = obj;
-      if (obj.msg === "close_stream") break;
-    }
-  }
-
-  let answer = "(no response from model)";
-  if (finalJson) {
     try {
-      const output = finalJson.output.data[0];
-      for (let i = output.length - 1; i >= 0; i--) {
-        const m = output[i];
-        if (m.role === "assistant" && m.content) {
-          answer = m.content;
-          break;
+        // 1️⃣ Join очередь
+        const joinResp = await fetch(urlJoin, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ fn_index: 0 }),
+            signal: controller.signal
+        });
+        if (!joinResp.ok) throw new Error(`Join failed: ${joinResp.status}`);
+
+        // 2️⃣ Отправляем запрос на генерацию
+        const runResp = await fetch(urlRun, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                fn_index: 0,
+                data: [messages]
+            }),
+            signal: controller.signal
+        });
+
+        if (!runResp.ok) throw new Error(`Run failed: ${runResp.status}`);
+
+        // 3️⃣ Чтение SSE / потока данных
+        const reader = runResp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let finalJson = null;
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            let boundary;
+            while ((boundary = buffer.indexOf('\n')) >= 0) {
+                const line = buffer.slice(0, boundary).trim();
+                buffer = buffer.slice(boundary + 1);
+                if (!line.startsWith('data:')) continue;
+
+                const jsonLine = line.slice(5).trim();
+                if (jsonLine === '[DONE]') continue;
+
+                try {
+                    const obj = JSON.parse(jsonLine);
+                    if (obj?.msg === 'process_completed') {
+                        finalJson = obj;
+                    }
+                } catch (e) {
+                    // игнорируем частичные JSON
+                }
+            }
         }
-      }
-    } catch {}
-  }
-  return answer;
+
+        // 4️⃣ Получаем финальный ответ
+        let answer = "(no response from model)";
+        const output = finalJson?.output?.data?.[0] || [];
+        for (let i = output.length - 1; i >= 0; i--) {
+            const m = output[i];
+            if (m.role === "assistant" && m.content) {
+                answer = m.content;
+                break;
+            }
+        }
+
+        console.log('Apriel finalJson:', finalJson);
+        return answer;
+
+    } catch (err) {
+        console.error('Apriel error:', err);
+        return "(error in aprielChatApi)";
+    } finally {
+        clearTimeout(timeoutId);
+    }
 }
 
 async function mistralChatApi(messages, flags) {
