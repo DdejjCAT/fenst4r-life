@@ -14,7 +14,7 @@ const AVAILABLE_FLAGS = {
   string: { type: 'boolean', default: true },
   clean: { type: 'boolean', default: false },
   sources: { type: 'boolean', default: false },
-  uncensored: { type: 'boolean', default: true },
+  uncensored: { type: 'boolean', default: false },
   max_tokens: { type: 'number', default: 10000 },      // максимальное кол-во токенов
   temperature: { type: 'number', default: 0.1 },     // креативность/разброс
   top_p: { type: 'number', default: 0.9 },           // сэмплинг
