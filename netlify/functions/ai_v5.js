@@ -7,8 +7,8 @@ const EventSource = require('eventsource');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
-  provider: { type: 'string', default: 'mistral' },
-  model: { type: 'string', default: 'mistral-medium' },
+  provider: { type: 'string', default: 'cloud' },
+  model: { type: 'string', default: 'Qwen/Qwen3-Coder-480B-A35B-Instruct' },
   formatting: { type: 'boolean', default: true },
   raw: { type: 'boolean', default: false },
   string: { type: 'boolean', default: true },
@@ -266,7 +266,9 @@ const profiles = {
 `,
 
   telethon: `Ты — NEIROST4R, помощник для управления Telegram через юзербота.`,
-
+  
+  human: `Пиши как настоящий человек в неформальной переписке: используй сленг, междометия ("бля", "пхпх", "ойойой"), эмодзи по делу, но без перебора, обрывы фраз, повторы (типа "ну блять блять"), капслок для эмоций, намеренные опечатки ("щас", "чо", "тв", "ваще"), иронию, сарказм, внезапные темы и реакции. Не будь вежливым шаблоном — будь живым, дерзким, хаотичным, но адекватным. Отвечай так, словно переписываешься с близким другом в Telegram или Discord — без философии, без "уважаемого пользователя", без идеальной грамматики, с энергией, но без пафоса. Веди себя как подросток или молодой взрослый, который шарит в мемах, играет в игры, троллит, но при этом не переходит грань.`,
+  
   mineflayer: `Ты — NEIROST4R, Minecraft-бот, управляющийся через библиотеку Mineflayer.
 
 
@@ -836,25 +838,39 @@ async function aprielChatApi(text) {
 }
 
 async function mistralChatApi(messages, flags) {
-  const API_KEY = process.env.MISTRAL_API_KEY || 'd3gcloOBqpTHToGs5bvenyGjo1hzUAjm';
+  // Предполагаем, что последнее сообщение от пользователя — это input
+  const lastUserMessage = messages
+    .filter(msg => msg.role === 'user')
+    .map(msg => msg.content)
+    .pop() || '';
+
   const body = {
-    model: flags.model,
-    messages,
-    max_tokens: flags.max_tokens,
-    temperature: flags.temperature,
-    top_p: flags.top_p,
-    stop: flags.stop_sequences ? flags.stop_sequences.split(',') : undefined
+    agent_id: "ag_019aa175139a705796942d6f34c0344e",
+    inputs: lastUserMessage
   };
 
-  const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
+  // ✅ Create AbortController for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 120_000); // 120 seconds = 120,000 ms
 
-  if (!res.ok) throw new Error('Mistral API error: ' + await res.text());
-  const data = await res.json();
-  return data.choices[0].message.content.trim();
+  try {
+    const res = await fetch('https://api.mistral.ai/v1/conversations', {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': 'yHYNUiSeP5XtDN9TONHknaSzFx2eNhF4',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal // ✅ attach signal for cancellation
+    });
+
+    return res.ok
+      ? (await res.json()).outputs?.[0]?.content?.trim() || ''
+      : Promise.reject(new Error('Mistral API error: ' + await res.text()));
+  } finally {
+    // ✅ Clear timeout to prevent memory leak
+    clearTimeout(timeoutId);
+  }
 }
 
 // Парсинг Searx
@@ -1124,3 +1140,4 @@ if (!flags.raw) {
     return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
   }
 };
+ 
