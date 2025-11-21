@@ -7,8 +7,8 @@ const EventSource = require('eventsource');
 
 // ====== Флаги ======
 const AVAILABLE_FLAGS = {
-  provider: { type: 'string', default: 'cloud' },
-  model: { type: 'string', default: 'Qwen/Qwen3-Coder-480B-A35B-Instruct' },
+  provider: { type: 'string', default: 'mistral' },
+  model: { type: 'string', default: 'jamba-large' },
   formatting: { type: 'boolean', default: true },
   raw: { type: 'boolean', default: false },
   string: { type: 'boolean', default: true },
