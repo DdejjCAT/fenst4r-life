@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+# Установка зависимостей через yum (для Vercel)
+yum update -y
+yum groupinstall -y "Development Tools"
+yum install -y cairo-devel pango-devel libjpeg-devel libgif-devel librsvg2-devel
+
+# Установка npm зависимостей
+npm install
+
+# Сборка проекта
+npm run build
