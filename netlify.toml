@@ -1,3 +1,8 @@
+[build]
+  command = "bash build.sh"
+  publish = ".next"
+  functions = "netlify/functions"
+
 [[redirects]]
   from = "/api"
   to = "/api/index.html"
