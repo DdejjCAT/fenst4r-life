@@ -1,7 +1,14 @@
 {
   "name": "fenst4r-site",
   "version": "1.0.0",
+  "scripts": {
+    "build": "next build",
+    "start": "next start"
+  },
   "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest",
     "canvas": "^2.11.2",
     "express": "^4.18.2",
     "express-session": "^1.17.3",
