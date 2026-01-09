@@ -1,6 +1,6 @@
 const RSSParser = require('rss-parser');
 const rssParser = new RSSParser();
-const fetch = require('node-fetch');
+const { fetch } = require("undici");
 const cheerio = require('cheerio');
 const { v4: uuidv4 } = require('uuid');
 const EventSource = require('eventsource');
@@ -455,6 +455,7 @@ async function universalChatApi(messages, flags) {
     if (flags.provider === 'cometa') return cometaChatApi(messages, flags);
     if (flags.provider === 'gigachat') return gigaСhatApi(messages, flags);
     if (flags.provider === 'apriel') return aprielChatApi(messages, flags);
+    if (flags.provider === 'gpt') return gptChatApi(messages, flags);
     throw new Error(`Провайдер API "${flags.provider}" не поддерживается, читай документацию: https://fenst4r.life/ai/api`);
   }
 
@@ -701,6 +702,95 @@ async function llamaChatApi(messages, flags = {}) {
   } else {
     return String(data);
   }
+}
+
+async function gptChatApi(messages, flags = {}) {
+  const SPACE_URL = "https://diegocp01-gpt-4-1.hf.space";
+  const SESSION_HASH = flags.session_hash || Math.random().toString(36).slice(2);
+
+  // Gradio ожидает массив входных данных
+  // В твоём случае fn_index=2 и data = [[text]]
+  const lastUserMessage =
+    messages.slice().reverse().find(m => m.role === "user")?.content ?? "";
+
+  /* 1. JOIN QUEUE */
+  const joinRes = await fetch(
+    `${SPACE_URL}/gradio_api/queue/join?__theme=system`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "*/*"
+      },
+      body: JSON.stringify({
+        data: [[lastUserMessage]],
+        event_data: null,
+        fn_index: 2,
+        trigger_id: 12,
+        session_hash: SESSION_HASH
+      })
+    }
+  );
+
+  if (!joinRes.ok) {
+    throw new Error(`Gradio join failed: ${await joinRes.text()}`);
+  }
+
+  const { event_id } = await joinRes.json();
+
+  /* 2. LISTEN EVENT STREAM */
+  const streamRes = await fetch(
+    `${SPACE_URL}/gradio_api/queue/data?session_hash=${SESSION_HASH}`,
+    {
+      headers: {
+        "Accept": "text/event-stream"
+      }
+    }
+  );
+
+  if (!streamRes.ok || !streamRes.body) {
+    throw new Error("Failed to open Gradio event stream");
+  }
+
+  const reader = streamRes.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+
+    // SSE приходит пачками JSON-строк
+    const lines = buffer.split("\n");
+    buffer = lines.pop(); // хвост оставляем
+
+    for (const line of lines) {
+      if (!line.trim()) continue;
+
+      let payload;
+      try {
+        payload = JSON.parse(line);
+      } catch {
+        continue;
+      }
+
+      if (
+        payload.msg === "process_completed" &&
+        payload.event_id === event_id
+      ) {
+        return payload.output.data[0];
+      }
+
+      if (payload.msg === "error") {
+        throw new Error(`Gradio error: ${JSON.stringify(payload)}`);
+      }
+    }
+  }
+
+  throw new Error("Stream closed without completion");
 }
 
 async function yandexChatApi(messages, flags) {
