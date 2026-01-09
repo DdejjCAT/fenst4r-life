@@ -708,8 +708,6 @@ async function gptChatApi(messages, flags = {}) {
   const SPACE_URL = "https://diegocp01-gpt-4-1.hf.space";
   const SESSION_HASH = flags.session_hash || Math.random().toString(36).slice(2);
 
-  // Gradio ожидает массив входных данных
-  // В твоём случае fn_index=2 и data = [[text]]
   const lastUserMessage =
     messages.slice().reverse().find(m => m.role === "user")?.content ?? "";
 
@@ -718,10 +716,7 @@ async function gptChatApi(messages, flags = {}) {
     `${SPACE_URL}/gradio_api/queue/join?__theme=system`,
     {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "*/*"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         data: [[lastUserMessage]],
         event_data: null,
@@ -738,34 +733,23 @@ async function gptChatApi(messages, flags = {}) {
 
   const { event_id } = await joinRes.json();
 
-  /* 2. LISTEN EVENT STREAM */
+  /* 2. READ SSE STREAM (NODE SAFE) */
   const streamRes = await fetch(
     `${SPACE_URL}/gradio_api/queue/data?session_hash=${SESSION_HASH}`,
-    {
-      headers: {
-        "Accept": "text/event-stream"
-      }
-    }
+    { headers: { Accept: "text/event-stream" } }
   );
 
   if (!streamRes.ok || !streamRes.body) {
     throw new Error("Failed to open Gradio event stream");
   }
 
-  const reader = streamRes.body.getReader();
-  const decoder = new TextDecoder("utf-8");
-
   let buffer = "";
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
+  for await (const chunk of streamRes.body) {
+    buffer += Buffer.from(chunk).toString("utf8");
 
-    buffer += decoder.decode(value, { stream: true });
-
-    // SSE приходит пачками JSON-строк
     const lines = buffer.split("\n");
-    buffer = lines.pop(); // хвост оставляем
+    buffer = lines.pop();
 
     for (const line of lines) {
       if (!line.trim()) continue;
@@ -781,7 +765,7 @@ async function gptChatApi(messages, flags = {}) {
         payload.msg === "process_completed" &&
         payload.event_id === event_id
       ) {
-        return payload.output.data[0];
+        return payload.output?.data?.[0] ?? "";
       }
 
       if (payload.msg === "error") {
@@ -790,7 +774,7 @@ async function gptChatApi(messages, flags = {}) {
     }
   }
 
-  throw new Error("Stream closed without completion");
+  throw new Error("Gradio stream closed without completion");
 }
 
 async function yandexChatApi(messages, flags) {
