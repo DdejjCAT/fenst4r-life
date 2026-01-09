@@ -1,6 +1,6 @@
 const RSSParser = require('rss-parser');
 const rssParser = new RSSParser();
-const { fetch } = require("undici");
+const fetch = require("node-fetch");
 const cheerio = require('cheerio');
 const { v4: uuidv4 } = require('uuid');
 const EventSource = require('eventsource');
@@ -704,7 +704,7 @@ async function llamaChatApi(messages, flags = {}) {
   }
 }
 
-export async function gptChatApi(messages, flags = {}) {
+async function gptChatApi(messages, flags = {}) {
   const SPACE_URL = "https://diegocp01-gpt-4-1.hf.space";
   const SESSION_HASH = flags.session_hash || Math.random().toString(36).slice(2);
   const TIMEOUT_MS = flags.timeout || 60000;
@@ -731,7 +731,7 @@ export async function gptChatApi(messages, flags = {}) {
 
   const { event_id } = await joinRes.json();
 
-  /* 2. READ SSE STREAM (NODE SAFE) */
+  /* 2. READ SSE STREAM */
   const streamRes = await fetch(
     `${SPACE_URL}/gradio_api/queue/data?session_hash=${SESSION_HASH}`,
     { headers: { Accept: "text/event-stream" } }
@@ -760,13 +760,11 @@ export async function gptChatApi(messages, flags = {}) {
         try {
           payload = JSON.parse(line);
         } catch {
-          continue; // невалидный JSON, ждем следующую порцию
+          continue;
         }
 
-        // Игнорируем чужие event_id
         if (payload.event_id !== event_id) continue;
 
-        // Захватываем последний output
         if (payload.output?.data?.[0] != null) lastOutput = payload.output.data[0];
 
         if (payload.msg === "process_completed") {
