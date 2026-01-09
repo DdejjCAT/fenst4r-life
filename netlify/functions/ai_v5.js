@@ -707,19 +707,18 @@ async function llamaChatApi(messages, flags = {}) {
 async function gptChatApi(messages, flags = {}) {
   const SPACE_URL = "https://diegocp01-gpt-4-1.hf.space";
   const SESSION_HASH = flags.session_hash || Math.random().toString(36).slice(2);
-  const TIMEOUT_MS = flags.timeout || 60000;
 
   const lastUserMessage =
     messages.slice().reverse().find(m => m.role === "user")?.content ?? "";
 
-  /* 1. JOIN QUEUE */
+  // 1️⃣ JOIN QUEUE
   const joinRes = await fetch(`${SPACE_URL}/gradio_api/queue/join?__theme=system`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       data: [[lastUserMessage]],
       event_data: null,
-      fn_index: 2,
+      fn_index: 2, // ⚠️ проверь в DevTools, если не работает
       trigger_id: 12,
       session_hash: SESSION_HASH
     })
@@ -731,63 +730,53 @@ async function gptChatApi(messages, flags = {}) {
 
   const { event_id } = await joinRes.json();
 
-  /* 2. READ SSE STREAM */
-  const streamRes = await fetch(
-    `${SPACE_URL}/gradio_api/queue/data?session_hash=${SESSION_HASH}`,
-    { headers: { Accept: "text/event-stream" } }
-  );
+  // 2️⃣ OPEN EVENT STREAM
+  const streamRes = await fetch(`${SPACE_URL}/gradio_api/queue/data?session_hash=${SESSION_HASH}`, {
+    headers: { Accept: "text/event-stream" }
+  });
 
   if (!streamRes.ok || !streamRes.body) {
     throw new Error("Failed to open Gradio event stream");
   }
 
   let buffer = "";
-  let lastOutput = "";
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let finalOutput = null;
 
-  try {
-    for await (const chunk of streamRes.body) {
-      buffer += Buffer.from(chunk).toString("utf8");
+  for await (const chunk of streamRes.body) {
+    const text = Buffer.from(chunk).toString("utf8");
+    buffer += text;
 
-      const lines = buffer.split("\n");
-      buffer = lines.pop();
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
 
-      for (const line of lines) {
-        if (!line.trim()) continue;
+    for (const line of lines) {
+      if (!line.trim()) continue;
 
-        let payload;
-        try {
-          payload = JSON.parse(line);
-        } catch {
-          continue;
-        }
+      let payload;
+      try {
+        payload = JSON.parse(line);
+      } catch {
+        console.log("Non-JSON line:", line);
+        continue;
+      }
 
-        if (payload.event_id !== event_id) continue;
+      // Выводим все события для дебага
+      console.log("EVENT:", payload);
 
-        if (payload.output?.data?.[0] != null) lastOutput = payload.output.data[0];
-
-        if (payload.msg === "process_completed") {
-          clearTimeout(timeout);
-          return lastOutput ?? "";
-        }
-
-        if (payload.msg === "error") {
-          clearTimeout(timeout);
-          throw new Error(`Gradio error: ${JSON.stringify(payload)}`);
-        }
+      if (payload.msg === "process_completed" && payload.event_id === event_id) {
+        finalOutput = payload.output?.data?.[0] ?? "";
+        break;
       }
     }
-  } catch (err) {
-    if (err.name === "AbortError") {
-      throw new Error("Gradio stream timed out");
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeout);
+
+    if (finalOutput !== null) break; // завершили
   }
 
-  throw new Error("Gradio stream closed without completion");
+  if (finalOutput === null) {
+    throw new Error("Gradio stream closed without completion");
+  }
+
+  return finalOutput;
 }
 
 async function yandexChatApi(messages, flags) {
