@@ -1,5 +1,7 @@
-netlify/functions
+.env
+
+netlify
 check
 json
 auth
-.env
+help
