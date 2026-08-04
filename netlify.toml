@@ -15,6 +15,16 @@
   to = "/.netlify/functions/auth/:splat"
   status = 200
 
+[[redirects]]
+  from = "/Bounded_mods"
+  to = "https://27d46ce6-922c-44ff-ac8b-02821c0e38d3.tunnel4.com/Bounded_mods"
+  status = 200
+
+[[redirects]]
+  from = "/Bounded"
+  to = "https://27d46ce6-922c-44ff-ac8b-02821c0e38d3.tunnel4.com/Bounded.zip"
+  status = 200
+  
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["canvas", "node-fetch"]
