@@ -1,291 +1,277 @@
-# Child scope + throw/catch instead of `exit`: see SCRIPT_CC_PS1.
+# mervkoa.ps1 - corrected installer (OpenCode 2 / @opencode/cli)
 & {
 $ErrorActionPreference = 'Stop'
 try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force } catch {}
+# TheProcess scope above dies with this window; make local scripts runnable later.
+try {
+  Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
+} catch {
+  Write-Host "    Warning: could not set CurrentUser execution policy: $($_.Exception.Message)" -ForegroundColor Yellow
+}
 [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-# Cosmetic (Cyrillic in the output). Windows PowerShell throws "The handle is
-# invalid" here when there is no real console handle (Run dialog, ISE), and
-# under ErrorActionPreference=Stop that used to end the install on line 1.
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 
 function Info($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Warn($m) { Write-Host "    $m" -ForegroundColor Yellow }
 function Fail($m) { throw $m }
-# Node's installer writes itself and %APPDATA%\npm into PATH in the registry
-# only, and a terminal opened before Node was installed doesn't see it either.
-# Entries are added, never replaced: this is the user's own session.
+
 function Update-SessionPath {
   $known = $env:Path -split ';'
   $saved = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
   foreach ($p in $saved -split ';') { if ($p -and $known -notcontains $p) { $env:Path += ";$p" } }
 }
-# No npm: put Node.js LTS on (winget, then the official MSI) and carry on in
-# this window. Both are per-machine installs, so Windows asks for admin rights.
-function Ensure-Npm {
+
+function Get-NodeMajor {
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) { return 0 }
+  try {
+    $v = (& node -v).Trim()
+    return [int](($v -replace '^v', '').Split('.')[0])
+  } catch { return 0 }
+}
+
+# Returns the npm command to use. Node 20+ is required by @opencode/cli 2.x.
+function Ensure-Node {
   Update-SessionPath
-  if (Get-Command npm -ErrorAction SilentlyContinue) { return }
-  Info "Node.js not found - installing Node.js LTS (Windows may ask for admin rights)"
+  $major = Get-NodeMajor
+  if ($major -ge 20) { return (Get-Command npm).Source }
+
+  Info "Node.js $major found - need 20+, installing Node.js LTS"
   if (Get-Command winget -ErrorAction SilentlyContinue) {
     winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
     Update-SessionPath
+    $major = Get-NodeMajor
+    if ($major -ge 20) { return (Get-Command npm).Source }
+    Warn "winget install did not update Node in this session, trying portable build"
   }
-  if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    try {
-      $ProgressPreference = 'SilentlyContinue'
-      $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
-      $lts = (Invoke-RestMethod 'https://nodejs.org/dist/index.json') | Where-Object { $_.lts } | Select-Object -First 1
-      $name = "node-$($lts.version)-$arch.msi"
-      $msi = Join-Path $env:TEMP $name
-      Invoke-WebRequest "https://nodejs.org/dist/$($lts.version)/$name" -OutFile $msi -UseBasicParsing
-      Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /passive /norestart" -Verb RunAs -Wait
-      Update-SessionPath
-    } catch { Warn $_.Exception.Message }
-  }
-  if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Fail "Couldn't install Node.js automatically. Install Node.js LTS from https://nodejs.org, then run the installer again." }
+
+  # No admin rights: portable ZIP in %LOCALAPPDATA%, no registry/PATH changes.
+  try {
+    $ProgressPreference = 'SilentlyContinue'
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+    $lts = (Invoke-RestMethod 'https://nodejs.org/dist/index.json') | Where-Object { $_.lts } | Select-Object -First 1
+    $ver = $lts.version
+    $zipName = "node-$ver-win-$arch.zip"
+    $dirName = "node-$ver-win-$arch"
+    $zip = Join-Path $env:TEMP $zipName
+    $root = Join-Path $env:LOCALAPPDATA 'Programs'
+    $dir = Join-Path $root $dirName
+    Invoke-WebRequest "https://nodejs.org/dist/$ver/$zipName" -OutFile $zip -UseBasicParsing
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Expand-Archive -Path $zip -DestinationPath $root -Force
+    $env:Path = "$dir;$env:Path"
+    $npmPath = Join-Path $dir 'npm.cmd'
+    if (Test-Path $npmPath) { return $npmPath }
+  } catch { Warn $_.Exception.Message }
+
+  Fail "Node.js 20+ is required. Install Node.js LTS from https://nodejs.org and run this script again."
 }
 
 try {
-Info "vibecode by @error_kill - OpenCode installer"
+  Info "vibecode by @error_kill - OpenCode installer (fixed)"
 
-Ensure-Npm
+  $npm = Ensure-Node
+  Info "Using npm: $npm ($(& $npm -v))"
 
-$key = Read-Host "API ключ если есть: "
+  $key = Read-Host "API key if any (Enter to skip): "
+  $keyJson = $key.Replace('\', '\\').Replace('"', '\"')
 
-# OpenCode 2 is `@opencode/cli`; `opencode-ai` stopped at 1.x. Both own the
-# `opencode` bin, so npm refuses the new one (EEXIST) until the old one is
-# gone. npm 12 skips postinstall unless allowed, and without it the binary
-# refuses to start.
-Info "Installing @opencode/cli"
-npm uninstall -g opencode-ai
-npm install -g --allow-scripts=@opencode/cli @opencode/cli@latest
+  # Stale npm shims from a failed install point to a missing bin/opencode.exe.
+  Remove-Item "$env:APPDATA\npm\opencode*" -Force -ErrorAction SilentlyContinue
 
-$dir = Join-Path $env:USERPROFILE '.config\opencode'
-$file = Join-Path $dir 'opencode.json'
-if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+  Info "Installing @opencode/cli"
+  & $npm uninstall -g opencode-ai
+  $npmMajor = [int]((& $npm -v).Trim().Split('.')[0])
+  $prefix = @('-g', '--prefix', "$env:APPDATA\npm")
+  if ($npmMajor -ge 11) {
+    & $npm install @prefix --allow-scripts=@opencode/cli @opencode/cli@latest
+  } else {
+    & $npm install @prefix @opencode/cli@latest
+  }
+  if ($LASTEXITCODE -ne 0) { Fail "npm install failed (exit $LASTEXITCODE)" }
 
-if (Test-Path $file) {
-  $bak = "$file.bak.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-  Copy-Item -Path $file -Destination $bak
-  Warn "Backed up: $file -> $bak"
-}
+  $dir = Join-Path $env:USERPROFILE '.config\opencode'
+  $file = Join-Path $dir 'opencode.json'
+  if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+  if (Test-Path $file) {
+    $bak = "$file.bak.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Copy-Item -Path $file -Destination $bak
+    Warn "Backed up: $file -> $bak"
+  }
 
-@"
+  $dash = [char]0x2014
+  $u1 = 'https://fenst4r.live/api/v1'
+  $u2 = 'https://nevpn2.fenst4r.live/v1'
+
+  $config = @"
 {
   "`$schema": "https://opencode.ai/config.json",
   "model": "mervkoa-kilo/auto-free",
   "small_model": "mervkoa-nvidia/nemotron-ultra",
-  "provider": {
+  "providers": {
     "mervkoa-kilo": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Kilo — Auto router (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "Kilo $dash Auto router (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "auto-free":             { "name": "Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "auto-free": { "modelID": "kilo-auto/free", "name": "Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-nvidia": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "NVIDIA — Nemotron (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "NVIDIA $dash Nemotron (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "nemotron-ultra":        { "name": "NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "modalities": { "input": ["text"], "output": ["text"] } },
-        "nemotron-super-vl":     { "name": "NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } },
-        "nemotron-lightning":    { "name": "NVIDIA Nemotron 3.5 Lightning (free)", "limit": { "context": 1000000, "output": 65536 }, "modalities": { "input": ["text"], "output": ["text"] } },
-        "nemotron-nano-omni":    { "name": "NVIDIA Nemotron 3 Nano Omni (free)", "limit": { "context": 256000, "output": 65536 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "nemotron-ultra": { "modelID": "nvidia/nemotron-3-ultra-550b-a55b:free", "name": "NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
+        "nemotron-super-vl": { "modelID": "nvidia/nemotron-3.5-super-vl:free", "name": "NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } },
+        "nemotron-lightning": { "modelID": "nvidia/nemotron-3.5-lightning:free", "name": "NVIDIA Nemotron 3.5 Lightning (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
+        "nemotron-nano-omni": { "modelID": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "name": "NVIDIA Nemotron 3 Nano Omni (free)", "limit": { "context": 256000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "mervkoa-baidu": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Baidu — ERNIE (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "Baidu $dash ERNIE (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "ernie-5.5-flash":       { "name": "Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "ernie-5.5-flash": { "modelID": "baidu/ernie-5.5-flash-preview", "name": "Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-particle": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Particle AI (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "particle-1":            { "name": "Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "particle-1": { "modelID": "particle-ai/particle-1:free", "name": "Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "mervkoa-recursive": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Recursive — Flint (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "Recursive $dash Flint (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "flint-1.1":             { "name": "Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "flint-1.1": { "modelID": "recursive/flint-v1.1:free", "name": "Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-liquid": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "LiquidAI — LFM3 (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "LiquidAI $dash LFM3 (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "lfm-3-1.7b":            { "name": "LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "lfm-3-1.7b": { "modelID": "liquid/lfm-3-1.7b:free", "name": "LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-stealth": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Stealth — Tinsel (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "Stealth $dash Tinsel (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "tinsel-alpha":          { "name": "Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "tinsel-alpha": { "modelID": "stealth/tinsel-alpha", "name": "Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "mervkoa-reflection": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Reflection — Beam (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "Reflection $dash Beam (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "beam-contributor":      { "name": "Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "beam-contributor": { "modelID": "reflection/beam-contributor", "name": "Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-openrouter": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "OpenRouter — Free Router (free)",
-      "options": {
-        "baseURL": "https://fenst4r.live/api/v1",
-        "apiKey": "$key"
-      },
+      "name": "OpenRouter $dash Free Router (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
-        "openrouter-free":       { "name": "OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "openrouter-free": { "modelID": "openrouter/free", "name": "OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-kilo": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Kilo — Auto router (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Kilo $dash Auto router (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "auto-free":             { "name": "nevpn2 Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "auto-free": { "modelID": "kilo-auto/free", "name": "nevpn2 Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-nvidia": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — NVIDIA — Nemotron (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash NVIDIA $dash Nemotron (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "nemotron-ultra":        { "name": "nevpn2 NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "modalities": { "input": ["text"], "output": ["text"] } },
-        "nemotron-super-vl":     { "name": "nevpn2 NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } },
-        "nemotron-lightning":    { "name": "nevpn2 NVIDIA Nemotron 3.5 Lightning (free)", "limit": { "context": 1000000, "output": 65536 }, "modalities": { "input": ["text"], "output": ["text"] } },
-        "nemotron-nano-omni":    { "name": "nevpn2 NVIDIA Nemotron 3 Nano Omni (free)", "limit": { "context": 256000, "output": 65536 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "nemotron-ultra": { "modelID": "nvidia/nemotron-3-ultra-550b-a55b:free", "name": "nevpn2 NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
+        "nemotron-super-vl": { "modelID": "nvidia/nemotron-3.5-super-vl:free", "name": "nevpn2 NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } },
+        "nemotron-lightning": { "modelID": "nvidia/nemotron-3.5-lightning:free", "name": "nevpn2 NVIDIA Nemotron 3.5 Lightning (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
+        "nemotron-nano-omni": { "modelID": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "name": "nevpn2 NVIDIA Nemotron 3 Nano Omni (free)", "limit": { "context": 256000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-baidu": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Baidu — ERNIE (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Baidu $dash ERNIE (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "ernie-5.5-flash":       { "name": "nevpn2 Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "ernie-5.5-flash": { "modelID": "baidu/ernie-5.5-flash-preview", "name": "nevpn2 Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-particle": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Particle AI (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Particle AI (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "particle-1":            { "name": "nevpn2 Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "particle-1": { "modelID": "particle-ai/particle-1:free", "name": "nevpn2 Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-recursive": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Recursive — Flint (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Recursive $dash Flint (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "flint-1.1":             { "name": "nevpn2 Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "flint-1.1": { "modelID": "recursive/flint-v1.1:free", "name": "nevpn2 Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-liquid": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — LiquidAI — LFM3 (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash LiquidAI $dash LFM3 (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "lfm-3-1.7b":            { "name": "nevpn2 LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "lfm-3-1.7b": { "modelID": "liquid/lfm-3-1.7b:free", "name": "nevpn2 LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-stealth": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Stealth — Tinsel (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Stealth $dash Tinsel (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "tinsel-alpha":          { "name": "nevpn2 Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "tinsel-alpha": { "modelID": "stealth/tinsel-alpha", "name": "nevpn2 Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-reflection": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — Reflection — Beam (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash Reflection $dash Beam (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "beam-contributor":      { "name": "nevpn2 Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "modalities": { "input": ["text"], "output": ["text"] } }
+        "beam-contributor": { "modelID": "reflection/beam-contributor", "name": "nevpn2 Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-openrouter": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "nevpn2 — OpenRouter — Free Router (free)",
-      "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
-        "apiKey": "$key"
-      },
+      "name": "nevpn2 $dash OpenRouter $dash Free Router (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
       "models": {
-        "openrouter-free":       { "name": "nevpn2 OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "attachment": true, "modalities": { "input": ["text", "image"], "output": ["text"] } }
+        "openrouter-free": { "modelID": "openrouter/free", "name": "nevpn2 OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     }
   }
 }
-"@ | Set-Content -Path $file -Encoding UTF8
+"@
+  [System.IO.File]::WriteAllText($file, $config, [System.Text.UTF8Encoding]::new($false))
 
-Info "Done!"
-Write-Host "Config: $file"
-Write-Host "Run:    opencode"
+  try {
+    $null = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
+  } catch {
+    Fail "Generated config is invalid JSON: $($_.Exception.Message)"
+  }
+
+  Info "Done!"
+  Write-Host "Config: $file"
+  Write-Host "Run:    opencode"
 } catch {
   Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
 }
