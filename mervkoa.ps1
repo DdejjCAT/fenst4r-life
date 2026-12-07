@@ -79,7 +79,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Kilo — Auto router (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -90,7 +90,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "NVIDIA — Nemotron (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -104,7 +104,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Baidu — ERNIE (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -115,7 +115,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Particle AI (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -126,7 +126,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Recursive — Flint (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -137,7 +137,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LiquidAI — LFM3 (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -148,7 +148,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Stealth — Tinsel (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -159,7 +159,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Reflection — Beam (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -170,7 +170,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "OpenRouter — Free Router (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/api/v1",
         "apiKey": "$key"
       },
       "models": {
@@ -181,7 +181,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "nevpn2 — Kilo — Auto router (free)",
       "options": {
-        "baseURL": "https://nevpn2.fenst4r.live/v1",
+        "baseURL": "https://fenst4r.live/v1",
         "apiKey": "$key"
       },
       "models": {
