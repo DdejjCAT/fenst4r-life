@@ -181,7 +181,7 @@ if (Test-Path $file) {
       "npm": "@ai-sdk/openai-compatible",
       "name": "nevpn2 — Kilo — Auto router (free)",
       "options": {
-        "baseURL": "https://fenst4r.live/v1",
+        "baseURL": "https://nevpn2.fenst4r.live/v1",
         "apiKey": "$key"
       },
       "models": {
