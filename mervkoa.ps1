@@ -104,30 +104,30 @@ try {
 
   $config = @"
 {
-  "`$schema": "https://opencode.ai/config.json",
-  "model": "mervkoa-kilo/auto-free",
+  "$schema": "https://opencode.ai/config.json",
+  "model": "mervkoa-auto/auto",
   "small_model": "mervkoa-nvidia/nemotron-ultra",
   "providers": {
     "mervkoa-auto": {
-      "name": "mervkoa $dash auto router (free)",
+      "name": "mervkoa - auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
-        "auto-free": { "modelID": "auto", "name": "mervkoa auto", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
+        "auto": { "modelID": "auto", "name": "mervkoa auto", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-kilo": {
-      "name": "Kilo $dash Auto router (free)",
+      "name": "Kilo - Auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "auto-free": { "modelID": "kilo-auto/free", "name": "Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-nvidia": {
-      "name": "NVIDIA $dash Nemotron (free)",
+      "name": "NVIDIA - Nemotron (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "nemotron-ultra": { "modelID": "nvidia/nemotron-3-ultra-550b-a55b:free", "name": "NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
         "nemotron-super-vl": { "modelID": "nvidia/nemotron-3.5-super-vl:free", "name": "NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } },
@@ -136,9 +136,9 @@ try {
       }
     },
     "mervkoa-baidu": {
-      "name": "Baidu $dash ERNIE (free)",
+      "name": "Baidu - ERNIE (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "ernie-5.5-flash": { "modelID": "baidu/ernie-5.5-flash-preview", "name": "Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
@@ -146,63 +146,63 @@ try {
     "mervkoa-particle": {
       "name": "Particle AI (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "particle-1": { "modelID": "particle-ai/particle-1:free", "name": "Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "mervkoa-recursive": {
-      "name": "Recursive $dash Flint (free)",
+      "name": "Recursive - Flint (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "flint-1.1": { "modelID": "recursive/flint-v1.1:free", "name": "Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-liquid": {
-      "name": "LiquidAI $dash LFM3 (free)",
+      "name": "LiquidAI - LFM3 (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "lfm-3-1.7b": { "modelID": "liquid/lfm-3-1.7b:free", "name": "LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-stealth": {
-      "name": "Stealth $dash Tinsel (free)",
+      "name": "Stealth - Tinsel (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "tinsel-alpha": { "modelID": "stealth/tinsel-alpha", "name": "Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "mervkoa-reflection": {
-      "name": "Reflection $dash Beam (free)",
+      "name": "Reflection - Beam (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "beam-contributor": { "modelID": "reflection/beam-contributor", "name": "Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "mervkoa-openrouter": {
-      "name": "OpenRouter $dash Free Router (free)",
+      "name": "OpenRouter - Free Router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "openrouter-free": { "modelID": "openrouter/free", "name": "OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-kilo": {
-      "name": "nevpn2 $dash Kilo $dash Auto router (free)",
+      "name": "nevpn2 - Kilo - Auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "auto-free": { "modelID": "kilo-auto/free", "name": "nevpn2 Auto Free (router)", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-nvidia": {
-      "name": "nevpn2 $dash NVIDIA $dash Nemotron (free)",
+      "name": "nevpn2 - NVIDIA - Nemotron (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "nemotron-ultra": { "modelID": "nvidia/nemotron-3-ultra-550b-a55b:free", "name": "nevpn2 NVIDIA Nemotron 3 Ultra (free)", "limit": { "context": 1000000, "output": 65536 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } },
         "nemotron-super-vl": { "modelID": "nvidia/nemotron-3.5-super-vl:free", "name": "nevpn2 NVIDIA Nemotron 3.5 Super VL (free)", "limit": { "context": 1000000, "output": 131072 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } },
@@ -211,57 +211,57 @@ try {
       }
     },
     "nevpn2-mervkoa-baidu": {
-      "name": "nevpn2 $dash Baidu $dash ERNIE (free)",
+      "name": "nevpn2 - Baidu - ERNIE (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "ernie-5.5-flash": { "modelID": "baidu/ernie-5.5-flash-preview", "name": "nevpn2 Baidu ERNIE 5.5 Flash (free)", "limit": { "context": 1024000, "output": 921600 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-particle": {
-      "name": "nevpn2 $dash Particle AI (free)",
+      "name": "nevpn2 - Particle AI (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "particle-1": { "modelID": "particle-ai/particle-1:free", "name": "nevpn2 Particle AI Particle-1 (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-recursive": {
-      "name": "nevpn2 $dash Recursive $dash Flint (free)",
+      "name": "nevpn2 - Recursive - Flint (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "flint-1.1": { "modelID": "recursive/flint-v1.1:free", "name": "nevpn2 Recursive Flint 1.1 (free)", "limit": { "context": 262144, "output": 235929 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-liquid": {
-      "name": "nevpn2 $dash LiquidAI $dash LFM3 (free)",
+      "name": "nevpn2 - LiquidAI - LFM3 (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "lfm-3-1.7b": { "modelID": "liquid/lfm-3-1.7b:free", "name": "nevpn2 LiquidAI LFM3 1.7B (free)", "limit": { "context": 262144, "output": 8192 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-stealth": {
-      "name": "nevpn2 $dash Stealth $dash Tinsel (free)",
+      "name": "nevpn2 - Stealth - Tinsel (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "tinsel-alpha": { "modelID": "stealth/tinsel-alpha", "name": "nevpn2 Tinsel Alpha (free)", "limit": { "context": 1048576, "output": 943718 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-reflection": {
-      "name": "nevpn2 $dash Reflection $dash Beam (free)",
+      "name": "nevpn2 - Reflection - Beam (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "beam-contributor": { "modelID": "reflection/beam-contributor", "name": "nevpn2 Reflection Beam Contributor (free)", "limit": { "context": 1048576, "output": 131072 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
     },
     "nevpn2-mervkoa-openrouter": {
-      "name": "nevpn2 $dash OpenRouter $dash Free Router (free)",
+      "name": "nevpn2 - OpenRouter - Free Router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "$u2", "apiKey": "$keyJson" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "openrouter-free": { "modelID": "openrouter/free", "name": "nevpn2 OpenRouter Free Router (free)", "limit": { "context": 200000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] } }
       }
