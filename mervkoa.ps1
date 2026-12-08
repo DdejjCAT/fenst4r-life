@@ -108,6 +108,14 @@ try {
   "model": "mervkoa-kilo/auto-free",
   "small_model": "mervkoa-nvidia/nemotron-ultra",
   "providers": {
+    "mervkoa-auto": {
+      "name": "mervkoa $dash Auto router (free)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
+      "models": {
+        "auto-free": { "modelID": "auto", "name": "mervkoa auto", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
+      }
+    },
     "mervkoa-kilo": {
       "name": "Kilo $dash Auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
