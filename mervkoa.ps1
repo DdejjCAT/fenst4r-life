@@ -111,7 +111,7 @@ try {
     "mervkoa-auto": {
       "name": "mervkoa - auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "https://fenst4r.live/api/v1", "apiKey": "YOUR_API_KEY_HERE" },
+      "settings": { "baseURL": "https://nevpn2.fenst4r.live/v1", "apiKey": "YOUR_API_KEY_HERE" },
       "models": {
         "auto": { "modelID": "auto", "name": "mervkoa auto", "limit": { "context": 256000, "output": 32768 }, "capabilities": { "tools": true, "input": ["text"], "output": ["text"] } }
       }
