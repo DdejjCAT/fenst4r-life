@@ -109,7 +109,7 @@ try {
   "small_model": "mervkoa-nvidia/nemotron-ultra",
   "providers": {
     "mervkoa-auto": {
-      "name": "mervkoa $dash Auto router (free)",
+      "name": "mervkoa $dash auto router (free)",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "$u1", "apiKey": "$keyJson" },
       "models": {
